@@ -2609,6 +2609,12 @@ function seed() {
     }
   };
 }
+const BootState = {
+  phase: "initializing",
+  error: null,
+  source: null,
+  dirty: false
+};
 const NolvyaServer = (() => {
   const boot = window.__NOLVYA_BOOTSTRAP__ || {};
   let version = Number(boot.workspaceVersion || 0);
@@ -2639,6 +2645,7 @@ const NolvyaServer = (() => {
       version = Number(data.version ?? version + 1);
       boot.workspaceVersion = version;
       boot.workspaceState = cloneSafe(state);
+      if (!queued && !pendingState && typeof BootState !== "undefined") BootState.dirty = false;
     } catch (err) {
       notify(currentLocale() === "pt-BR" ? "Não foi possível salvar no servidor. Verifique sua conexão." : "Could not save to the server. Check your connection.");
       console.error("Nolvya save failed", err);
@@ -2716,12 +2723,7 @@ function baseValidate(s) {
   return s;
 }
 
-const BootState = {
-  phase: "initializing",
-  error: null,
-  source: null,
-  dirty: false
-};
+// BootState moved up
 let AppState = null;
 
 
@@ -6417,7 +6419,7 @@ function normalizeBills() {
     currency:"BRL", reminderDays:3, reminderTime:"09:00", notify:true, paid:false, notes:"", createdAt:dateAgo(), updatedAt:dateAgo(), ...b
   }));
 }
-normalizeBills();
+// normalizeBills() will be called during initialization
 let billFilter = "open";
 
 function billMetrics() {
@@ -7979,16 +7981,20 @@ render = function() {
 
 
 // Pin and favorites are ordinary entity properties; existing exports remain valid.
-function renderErrorScreen(msg) {
+function renderErrorScreen(err) {
+  const errorId = "ERR_" + Math.random().toString(36).substr(2, 6).toUpperCase();
+  console.error(`[Boot Diagnostic ${errorId}] Boot failure:`, err);
   document.body.innerHTML = `
     <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;text-align:center;padding:20px;font-family:system-ui,sans-serif;">
       <h2>Não foi possível carregar este espaço com segurança.</h2>
       <p>Seus dados no servidor não foram alterados.</p>
       <p style="margin-bottom:24px;color:var(--muted, #98a2ad);">Recarregue a página ou exporte/investigue o estado antes de continuar.</p>
-      <button onclick="location.reload()" style="padding:10px 20px;border-radius:6px;background:var(--green, #00ff87);color:#000;border:none;cursor:pointer;font-weight:bold;">Recarregar página</button>
-      <small style="margin-top:20px;color:var(--muted);font-family:monospace;">${esc(String(msg))}</small>
+      <button id="recoveryReloadBtn" style="padding:10px 20px;border-radius:6px;background:var(--green, #00ff87);color:#000;border:none;cursor:pointer;font-weight:bold;">Recarregar página</button>
+      <small style="margin-top:20px;color:var(--muted);font-family:monospace;">Diagnostic ID: ${errorId}</small>
     </div>
   `;
+  const btn = document.getElementById("recoveryReloadBtn");
+  if (btn) btn.addEventListener("click", () => location.reload());
 }
 
 function initializeWorkspace() {
@@ -8000,6 +8006,7 @@ function initializeWorkspace() {
       AppState = seed();
       BootState.phase = "new";
       BootState.source = "seed";
+      if (typeof normalizeBills === "function") normalizeBills();
       AppState.settings = { ...AppState.settings, ...Repository.load("nolvya_settings") };
       committedDomain = domain(AppState);
       historyRevision = AppState.history.changes.length;
@@ -8009,7 +8016,7 @@ function initializeWorkspace() {
       console.error("Failed to initialize new workspace seed", err);
       BootState.phase = "error";
       BootState.error = err;
-      renderErrorScreen(err.message);
+      renderErrorScreen(err);
     }
     return;
   }
@@ -8028,7 +8035,7 @@ function initializeWorkspace() {
     BootState.phase = "ready";
     BootState.source = "server";
     BootState.dirty = false;
-
+    if (typeof normalizeBills === "function") normalizeBills();
     AppState.settings = { ...AppState.settings, ...Repository.load("nolvya_settings") };
     committedDomain = domain(AppState);
     historyRevision = AppState.history.changes.length;
@@ -8039,12 +8046,23 @@ function initializeWorkspace() {
     console.error("Boot failure:", err);
     BootState.phase = "error";
     BootState.error = err;
-    renderErrorScreen(err.message);
+    renderErrorScreen(err);
   }
 }
 
 // A load failure must never fall back to seed because doing so could overwrite a valid remote workspace.
 initializeWorkspace();
+
+if (typeof Nolvya !== "undefined") {
+  Nolvya.bootStatus = function() {
+    return {
+      phase: BootState.phase,
+      source: BootState.source,
+      workspaceVersion: Number(NolvyaServer.boot?.workspaceVersion || 0),
+      dirty: BootState.dirty
+    };
+  };
+}
 </script>
   </body>
 </html>

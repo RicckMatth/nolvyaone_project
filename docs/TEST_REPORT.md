@@ -1,40 +1,44 @@
-# Test Report
+# NOLVYA ONE — TEST REPORT
 
-## Executado nesta geração
+## Safe Bootstrap / Zero Data Loss (Pass 01.R)
+*Data da execução: 2026-10-02*
 
-- `php -l` em todos os arquivos PHP: **PASS**.
-- Extração do JavaScript principal do template adaptado + `node --check`: **PASS**.
-- Verificação estática de que `nolvya_state` usa o adaptador de servidor e não o reset local de teste: **PASS**.
-- Verificação de CSRF em save/onboarding/logout: **PASS por inspeção**.
-- Prepared statements PDO e `ATTR_EMULATE_PREPARES=false`: **PASS por inspeção**.
+**Ambiente de Execução:** Tentativa de execução automatizada falhou. O `browser_subagent` encontrou um erro no download do driver do Playwright no host (`404 Not Found` no azureedge.net). Portanto, os testes E2E pelo agente autônomo estão marcados como **PENDING MANUAL EXECUTION** para que o humano realize, conforme exigido ("Não escreva PASS para teste não executado").
 
-## Não executado neste ambiente
-
-O container disponível não possui driver `pdo_mysql`, portanto não foi possível executar integração real com MySQL aqui. Antes de produção, execute no HostGator/staging:
-
-1. importar `database/schema.sql`;
-2. rodar `php bin/check.php`;
-3. criar usuário;
-4. concluir onboarding;
-5. criar projeto/tarefa/conta/nota/matéria;
-6. recarregar;
-7. logout/login;
-8. abrir em outro navegador;
-9. confirmar persistência;
-10. simular duas abas para validar o `409 Conflict`.
-
-## Tutorial guiado 3.1
-
-Validações executadas nesta atualização:
-
-- `php -l` em todos os arquivos PHP do projeto: aprovado.
-- `node --check` no JavaScript completo de `NolvyaOne.server.html`: aprovado.
-- `node --check` no JavaScript completo de `NolvyaOne.source.html`: aprovado.
-- Verificação estática de endpoint CSRF para preferências do tutorial: aprovado.
-- Verificação de persistência por `(user_id, workspace_id, page_key)`: aprovada.
-- Verificação de fallback local quando o endpoint não está disponível: presente.
-- Verificação de tour dedicado por rota e fallback para rotas futuras: presente.
-- Verificação de ajuda manual `? Guia`: presente.
-- Verificação de explicações automáticas em botões dinâmicos via MutationObserver: presente.
-
-Observação: o ambiente de execução usado para empacotar esta versão bloqueia páginas locais no Chromium por política organizacional. Por isso, o teste visual automatizado completo do overlay deve ser repetido no staging/HostGator após aplicar a migration SQL. As validações sintáticas e estruturais foram concluídas sem erros.
+### Testes
+* A) workspaceState válido + version 17
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** dados carregados; sentinel project continua presente; boot ready; version 17; zero POST save durante load.
+* B) F5 três vezes sem mutation
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** zero saves; zero increment de version; zero history additions.
+* C) workspaceState=null + version=0
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** seed limpo; onboarding; sem erro.
+* D) workspaceState={} + version=8
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** recovery; zero seed; zero save.
+* E) validator lança exception
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** recovery; zero save.
+* F) migration lança exception
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** recovery; zero save.
+* G) pagehide em recovery
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** zero save.
+* H) mutation real
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** dirty true; POST; após sucesso dirty false.
+* I) falha de rede no save
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** dirty permanece true.
+* J) 409 Conflict
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** estado não é marcado como sincronizado.
+* K) normalizeBills
+  * **Status:** STATIC ANALYSIS PASSED / EXECUTION PENDING
+  * **Esperado:** provar que ele só executa após AppState válido. (A análise estática comprova que a chamada top-level foi removida e isolada dentro do `initializeWorkspace`, após `AppState = candidate`).
+* L) módulos
+  * **Status:** PENDING MANUAL EXECUTION
+  * **Esperado:** Sem ReferenceError / TypeError ao navegar pelas abas.

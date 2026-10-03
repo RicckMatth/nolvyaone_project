@@ -1,28 +1,22 @@
-# Arquitetura
+# Nolvya One Architecture
 
-```text
-Browser / Nolvya UI
-       ↓
-PHP Session + CSRF
-       ↓
-public/index.php + API
-       ↓
-Auth / WorkspaceRepository / Validator
-       ↓
-PDO prepared statements
-       ↓
-MySQL
-```
+## Server Bootstrap Flow (Safe Recovery / Zero Data Loss)
 
-O frontend continua responsável por gráficos, constelações, Flow Canvas, Simulation, Radar, notas e interações locais. O servidor é a fonte de verdade do workspace persistido.
+1. **Server Bootstrap** (`window.__NOLVYA_BOOTSTRAP__`)
+2. **Classify** (New vs. Existing Workspace based on `workspaceState` and `workspaceVersion`)
+3. **Migrate** (`MigrationService.migrateToCurrent` for schema < 3)
+4. **Validate** (`SchemaService.validate` prevents garbage or partial structures)
+5. **Normalize** (e.g. `normalizeBills()` handles nested structures)
+6. **Initialize Derived State** (e.g. `committedDomain`, `historyRevision`)
+7. **Ready** (`BootState.phase = "ready"`, `dirty = false`)
+8. **Render** (Initialize UI with safe `AppState`)
+9. **User Mutation** (e.g. user updates a Task)
+10. **Dirty** (`BootState.dirty = true` -> schedules `NolvyaServer.queueSave()`)
+11. **Server Acknowledgement** (`POST /api/save.php` returns 200/2xx)
+12. **Clean** (`BootState.dirty = false` cleared by `sendState` upon HTTP success)
 
-O payload preserva a arquitetura conceitual existente:
-
-`ENTITY → RELATIONSHIP → EVENT → CONTEXT → INSIGHT → ACTION → HISTORY`
-
-A versão de servidor é incrementada a cada salvamento. Se duas sessões tentarem salvar a mesma versão, o backend retorna `409 Conflict` para evitar sobrescrita silenciosa.
-
-
-## Tutorial contextual
-
-O progresso do tutorial é uma preferência do usuário, não do workspace inteiro. `user_tutorial_preferences` usa `(user_id, workspace_id, page_key)` como chave para que “não mostrar novamente” seja independente por pessoa e por página. O frontend recebe as preferências no bootstrap e sincroniza alterações em `/api/tutorial.php`, com fallback local somente quando a sincronização não estiver disponível.
+**Key Safety Principles:**
+* `AppState` is strictly kept `null` before validation passes.
+* Load failures enter a **Safe Recovery Mode** (no overwrite with `seed()`).
+* Save operations are guarded against running when `BootState.phase !== "ready" && BootState.phase !== "new"`.
+* Missing server response or 409 Conflict leaves `BootState.dirty = true` so synchronization is never prematurely considered successful.
