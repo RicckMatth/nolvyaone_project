@@ -100,28 +100,30 @@ final class WorkspaceRepository
         }
 
         return Database::transaction(function (PDO $pdo) use ($workspaceId, $userId, $json, $expectedVersion): int {
-            $stmt = $pdo->prepare('SELECT version FROM workspace_states WHERE workspace_id = :workspace_id');
-            $stmt->execute([':workspace_id' => $workspaceId]);
-            $current = $stmt->fetchColumn();
-            if ($current === false) {
-                throw new RuntimeException('Estado do workspace não encontrado.');
-            }
-            $currentVersion = (int)$current;
-            if ($expectedVersion !== $currentVersion) {
-                throw new DomainException('VERSION_CONFLICT');
-            }
-            $newVersion = $currentVersion + 1;
+            $newVersion = $expectedVersion + 1;
+
             $update = $pdo->prepare(
                 'UPDATE workspace_states
-                 SET version = :version, payload = :payload, updated_by = :updated_by, updated_at = CURRENT_TIMESTAMP
-                 WHERE workspace_id = :workspace_id'
+                 SET version = :new_version, payload = :payload, updated_by = :updated_by, updated_at = CURRENT_TIMESTAMP
+                 WHERE workspace_id = :workspace_id AND version = :expected_version'
             );
             $update->execute([
-                ':version' => $newVersion,
+                ':new_version' => $newVersion,
                 ':payload' => $json,
                 ':updated_by' => $userId,
                 ':workspace_id' => $workspaceId,
+                ':expected_version' => $expectedVersion,
             ]);
+
+            if ($update->rowCount() === 0) {
+                $stmt = $pdo->prepare('SELECT version FROM workspace_states WHERE workspace_id = :workspace_id');
+                $stmt->execute([':workspace_id' => $workspaceId]);
+                $current = $stmt->fetchColumn();
+                if ($current === false) {
+                    throw new RuntimeException('WORKSPACE_STATE_NOT_FOUND');
+                }
+                throw new WorkspaceVersionConflictException((int)$current);
+            }
 
             if ($newVersion === 1 || $newVersion % 25 === 0) {
                 $snap = $pdo->prepare(

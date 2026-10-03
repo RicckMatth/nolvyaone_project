@@ -30,3 +30,15 @@ PHP 8.2+
   ↓ PDO MySQL Extension
 MySQL 8.x / MariaDB (InnoDB)
 ```
+
+## Atomic Workspace Versioning (Optimistic Locking)
+
+A segurança concorrencial durante gravações simultâneas de estado do workspace baseia-se num padrão estrito de **Atomic Compare-and-Swap** no banco de dados.
+
+O fluxo de sincronização obedece as seguintes invariantes:
+1. Cliente envia `expectedVersion` (a versão em que o estado atual se baseia).
+2. O servidor prepara um `UPDATE workspace_states SET version = new_version ... WHERE version = expectedVersion`.
+3. O servidor analisa a quantidade de linhas afetadas:
+   - Se `rowCount() === 1`: O _lock_ teve sucesso, a versão evoluiu para `N+1` e o payload foi persistido, sendo a transação finalizada com a eventual gravação do Snapshot.
+   - Se `rowCount() === 0`: Ocorre falha estrita (ou não existe o workspace `STATE_NOT_FOUND` ou a versão já foi defasada por uma requisição concorrente `VERSION_CONFLICT`).
+4. Em conflito (409 Conflict), as alterações perdedoras na disputa não corrompem o estado da base nem os timestamps (`updated_at`), forçando o cliente a recarregar o sistema e tentar novamente. O versionamento garante integridade atômica independentemente do comportamento no Node/JS Frontend.

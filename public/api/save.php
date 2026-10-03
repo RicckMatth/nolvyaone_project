@@ -22,18 +22,19 @@ Csrf::requireValid($input['csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null));
 $workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
 $state = $input['state'] ?? null;
 $version = $input['version'] ?? null;
-if (!is_array($state) || !is_int($version)) {
+if (!is_array($state) || !is_int($version) || $version < 0 || $version >= 4294967295) {
     Response::json(['error' => 'Payload inválido.'], 422);
 }
 
 try {
     $newVersion = WorkspaceRepository::saveState((int)$workspace['id'], (int)$user['id'], $state, $version);
     Response::json(['ok' => true, 'version' => $newVersion, 'savedAt' => gmdate('c')]);
-} catch (DomainException $e) {
-    if ($e->getMessage() === 'VERSION_CONFLICT') {
-        Response::json(['error' => 'CONFLICT', 'message' => 'O workspace foi alterado em outra sessão. Recarregue antes de continuar.'], 409);
-    }
-    throw $e;
+} catch (WorkspaceVersionConflictException $e) {
+    Response::json([
+        'error' => 'CONFLICT',
+        'message' => 'O workspace foi alterado em outra sessão. Recarregue antes de continuar.',
+        'currentVersion' => $e->currentVersion()
+    ], 409);
 } catch (LengthException|InvalidArgumentException $e) {
     Response::json(['error' => $e->getMessage()], 422);
 } catch (Throwable $e) {

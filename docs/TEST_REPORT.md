@@ -68,3 +68,12 @@
 - **CSRF STATUS**: Intacto. O bypass altera apenas a resolução de id; o CSRF atua independentemente da flag.
 - **WORKSPACE AUTHORIZATION STATUS**: Intacto. O usuário injetado obedece à listagem em `workspace_members`.
 - **LIMITATIONS**: O `logout` de uma sessão injetada por bypass apenas limpa a session (se houver), mas a flag no request seguinte reautentica no `user_id` de teste, o que é um comportamento esperado da conveniência de teste em ambiente local.
+
+## Phase 04 — Atomic Optimistic Locking
+*Data da execução: 2026-10-02*
+
+- **STATIC ANALYSIS**: Sim, analisado via AST/Search. A operação de `SELECT version FROM workspace_states` anterior à mutation foi completamente erradicada. A operação agora ocorre numa janela atômica em nível de Engine transacional de UPDATE. Os checkups de snapshot e rollback de dados cumprem estritamente as regras de arquitetura. O payload de conflito do request (409) inclui explicitamente a versão recuperada (currentVersion) quando disponível sem tocar nos dados do concorrente.
+- **PHP LINT**: Executado e validado nos arquivos `app/WorkspaceRepository.php`, `public/api/save.php` e a nova classe `app/WorkspaceVersionConflictException.php`.
+- **MYSQL INTEGRATION**: NOT EXECUTED. Não há serviço MySQL subindo dinamicamente para os agentes testarem PDO concorrente multithread.
+- **CONCURRENCY TEST**: NOT EXECUTED. Mesma restrição de runtime do banco citado acima.
+- **PENDING HOSTGATOR**: Manual check do comportamento da concorrência de 409 em ambiente final.
