@@ -128,7 +128,8 @@
 *Data da execução: 2026-10-03*
 
 - **STATIC CONFIG LOGIC**: PASS. Código refatorado sem duplicação de lógicas de sessão e checagens estritas semânticas validadas em todo o codebase.
-- **BIN CHECK FULL RUN**: NOT EXECUTED / FAIL DUE TO MISSING MYSQL.
+- **BIN CHECK FULL RUN**: EXECUTED — FAIL (MySQL unavailable).
 - **MYSQL INTEGRATION**: NOT EXECUTED. PDO não sobe sem instância ativa.
 - **AUTH INTEGRATION**: NOT EXECUTED. Não há framework rodando requisições com curl autônomas para validação e2e da rotação de token do Login neste ambiente.
 - **HTTP LIVE TEST**: NOT EXECUTED. Validações visuais dependem de Playwright na cloud ou intervenção manual de Dev tools perante UI de erro de autenticação.
+- **SECURITY BOUNDARY TEST**: EXECUTED — `php tests/SecurityBoundaryTest.php` 11 PASS / 0 FAIL.

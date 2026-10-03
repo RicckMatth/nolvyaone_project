@@ -4,12 +4,13 @@ require_once dirname(__DIR__) . '/app/bootstrap.php';
 if (!Env::bool('ALLOW_REGISTRATION', true)) {
     http_response_code(404); exit('Cadastro desativado.');
 }
-if (Auth::user()) {
-    Response::redirect('/');
-}
 $error = null;
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    try {
+try {
+    if (Auth::user()) {
+        Response::redirect('/');
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Csrf::requireValid($_POST['csrf'] ?? null);
         $password = (string)($_POST['password'] ?? '');
         if (!hash_equals($password, (string)($_POST['password_confirm'] ?? ''))) {
@@ -18,12 +19,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $userId = Auth::register((string)($_POST['name'] ?? ''), (string)($_POST['email'] ?? ''), $password);
         Auth::loginUserId($userId);
         Response::redirect('/');
-    } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
-    } catch (Throwable $e) {
-        $requestId = Security::logException('register', $e);
-        $error = 'Não foi possível criar a conta. Código: ' . $requestId;
     }
+} catch (InvalidArgumentException $e) {
+    $error = $e->getMessage();
+} catch (Throwable $e) {
+    $requestId = Security::logException('register', $e);
+    $error = 'Não foi possível carregar ou processar a requisição. Código: ' . $requestId;
 }
 $nonce = Security::nonce();
 Security::sendHeaders($nonce);

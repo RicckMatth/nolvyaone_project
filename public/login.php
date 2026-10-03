@@ -1,27 +1,25 @@
 <?php
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
-if (Auth::user()) {
-    Response::redirect('/');
-}
 $error = null;
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    try {
+try {
+    if (Auth::user()) {
+        Response::redirect('/');
+    }
+
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Csrf::requireValid($_POST['csrf'] ?? null);
         if (!Auth::attempt((string)($_POST['email'] ?? ''), (string)($_POST['password'] ?? ''))) {
             $error = 'E-mail ou senha inválidos.';
         } else {
-            $user = Auth::user();
-            $workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
-            Auth::audit((int)$user['id'], (int)$workspace['id'], 'login', []);
             Response::redirect('/');
         }
-    } catch (InvalidArgumentException $e) {
-        $error = $e->getMessage();
-    } catch (Throwable $e) {
-        $requestId = Security::logException('login', $e);
-        $error = 'Não foi possível entrar. Tente novamente. Código: ' . $requestId;
     }
+} catch (InvalidArgumentException $e) {
+    $error = $e->getMessage();
+} catch (Throwable $e) {
+    $requestId = Security::logException('login', $e);
+    $error = 'Não foi possível processar a requisição. Tente novamente. Código: ' . $requestId;
 }
 $nonce = Security::nonce();
 Security::sendHeaders($nonce);

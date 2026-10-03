@@ -63,10 +63,13 @@ final class Auth
             $u->execute([':hash' => $rehash, ':id' => $row['id']]);
         }
 
+        $workspaceId = WorkspaceRepository::firstWorkspaceIdForUser((int)$row['id']);
+
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int)$row['id'];
-        $_SESSION['workspace_id'] = WorkspaceRepository::firstWorkspaceIdForUser((int)$row['id']);
+        $_SESSION['workspace_id'] = $workspaceId;
         Csrf::rotate();
+        self::auditSafely((int)$row['id'], $workspaceId, 'login');
         return true;
     }
 
@@ -145,19 +148,19 @@ final class Auth
 
     public static function loginUserId(int $userId): void
     {
+        $workspaceId = WorkspaceRepository::firstWorkspaceIdForUser($userId);
         session_regenerate_id(true);
         $_SESSION['user_id'] = $userId;
-        $_SESSION['workspace_id'] = WorkspaceRepository::firstWorkspaceIdForUser($userId);
+        $_SESSION['workspace_id'] = $workspaceId;
         Csrf::rotate();
+        self::auditSafely($userId, $workspaceId, 'login');
     }
 
     public static function logout(): void
     {
         $userId = $_SESSION['user_id'] ?? null;
         $workspaceId = $_SESSION['workspace_id'] ?? null;
-        if ($userId && $workspaceId) {
-            self::audit((int)$userId, (int)$workspaceId, 'logout', []);
-        }
+
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
@@ -171,11 +174,24 @@ final class Auth
             ]);
         }
         session_destroy();
+
+        if ($userId && $workspaceId) {
+            self::auditSafely((int)$userId, (int)$workspaceId, 'logout');
+        }
     }
 
-    public static function audit(int $userId, int $workspaceId, string $event, array $meta): void
+    public static function audit(int $userId, int $workspaceId, string $event, array $meta = []): void
     {
         self::auditWithPdo(Database::connection(), $userId, $workspaceId, $event, $meta);
+    }
+
+    public static function auditSafely(int $userId, int $workspaceId, string $event, array $meta = []): void
+    {
+        try {
+            self::audit($userId, $workspaceId, $event, $meta);
+        } catch (Throwable $e) {
+            Security::logException("audit.{$event}", $e);
+        }
     }
 
     private static function auditWithPdo(PDO $pdo, int $userId, int $workspaceId, string $event, array $meta): void
