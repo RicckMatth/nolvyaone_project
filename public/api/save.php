@@ -27,6 +27,7 @@ if (!is_array($state) || !is_int($version) || $version < 0 || $version >= 429496
 }
 
 try {
+    WorkspacePolicy::requireWriteState($workspace['role'] ?? null);
     $newVersion = WorkspaceRepository::saveState((int)$workspace['id'], (int)$user['id'], $state, $version);
     Response::json(['ok' => true, 'version' => $newVersion, 'savedAt' => gmdate('c')]);
 } catch (WorkspaceVersionConflictException $e) {
@@ -35,6 +36,8 @@ try {
         'message' => 'O workspace foi alterado em outra sessão. Recarregue antes de continuar.',
         'currentVersion' => $e->currentVersion()
     ], 409);
+} catch (WorkspaceAccessDeniedException $e) {
+    Response::json(['error' => 'FORBIDDEN', 'message' => $e->getMessage()], 403);
 } catch (LengthException|InvalidArgumentException $e) {
     Response::json(['error' => $e->getMessage()], 422);
 } catch (Throwable $e) {

@@ -42,3 +42,23 @@ O fluxo de sincronização obedece as seguintes invariantes:
    - Se `rowCount() === 1`: O _lock_ teve sucesso, a versão evoluiu para `N+1` e o payload foi persistido, sendo a transação finalizada com a eventual gravação do Snapshot.
    - Se `rowCount() === 0`: Ocorre falha estrita (ou não existe o workspace `STATE_NOT_FOUND` ou a versão já foi defasada por uma requisição concorrente `VERSION_CONFLICT`).
 4. Em conflito (409 Conflict), as alterações perdedoras na disputa não corrompem o estado da base nem os timestamps (`updated_at`), forçando o cliente a recarregar o sistema e tentar novamente. O versionamento garante integridade atômica independentemente do comportamento no Node/JS Frontend.
+
+## Workspace Authorization Flow
+
+O fluxo garante que a segurança seja aplicada antes de qualquer processamento de persistência de negócio:
+
+```
+Auth (Identidade do Usuário)
+↓
+CSRF (Prevenção de Requisição Falsa)
+↓
+Membership (Resolvido no Banco: Usuário pertence ao Workspace?)
+↓
+Role (Obtido de workspace_members.role)
+↓
+WorkspacePolicy (Garante que a Role possui permissão para a mutation, Fail Closed para desconhecidos)
+↓
+Mutation (Ex: saveState, saveOnboarding)
+```
+
+Quaisquer novos endpoints de escopo global no workspace com permissões de gravação (`WORKSPACE-SCOPED WRITE`) devem obrigatoriamente validar a ação através da `WorkspacePolicy`.

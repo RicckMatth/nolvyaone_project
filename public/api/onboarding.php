@@ -16,5 +16,10 @@ $workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
 $data = is_array($input['data'] ?? null) ? $input['data'] : [];
 $complete = (bool)($data['complete'] ?? false);
 unset($data['complete']);
-WorkspaceRepository::saveOnboarding((int)$workspace['id'], $complete, $data);
-Response::json(['ok' => true]);
+try {
+    WorkspacePolicy::requireManageOnboarding($workspace['role'] ?? null);
+    WorkspaceRepository::saveOnboarding((int)$workspace['id'], $complete, $data);
+    Response::json(['ok' => true]);
+} catch (WorkspaceAccessDeniedException $e) {
+    Response::json(['error' => 'FORBIDDEN', 'message' => $e->getMessage()], 403);
+}

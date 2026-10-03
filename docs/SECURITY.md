@@ -46,3 +46,14 @@ APP_ENV=local
 AUTH_TEST_BYPASS=true
 AUTH_TEST_USER_ID=1
 ```
+
+## Workspace Roles & ACL
+
+A segurança de autorização do workspace é garantida estritamente no backend. O nível de acesso (Role) provém da tabela de relacionamento `workspace_members`.
+
+- **owner**: Pode ler o workspace, salvar o estado compartilhado, gerenciar o onboarding e salvar a própria preferência de tutorial.
+- **admin**: Pode ler o workspace, salvar o estado compartilhado, gerenciar o onboarding e salvar a própria preferência de tutorial.
+- **member**: Pode ler o workspace e salvar o estado compartilhado, mas não pode gerenciar o onboarding. Pode salvar a própria preferência de tutorial.
+- **viewer**: Pode apenas ler o workspace e salvar a própria preferência de tutorial. Não pode alterar o estado compartilhado ou o onboarding.
+
+Qualquer tentativa de alteração não autorizada é bloqueada antes de tocar no banco de dados e de incrementar o controle de versão (`optimistic locking`), retornando `403 Forbidden`. O backend ignora completamente qualquer payload ou header que tente forjar um "role" diferente do registrado em banco.

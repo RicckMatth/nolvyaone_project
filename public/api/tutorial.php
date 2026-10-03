@@ -20,6 +20,7 @@ if (!preg_match('/^[a-z0-9._-]{1,80}$/', $pageKey)) {
 
 $workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
 try {
+    WorkspacePolicy::requireSaveOwnTutorialPreference($workspace['role'] ?? null);
     WorkspaceRepository::saveTutorialPreference(
         (int)$workspace['id'],
         (int)$user['id'],
@@ -28,6 +29,8 @@ try {
         (bool)($input['completed'] ?? false)
     );
     Response::json(['ok' => true, 'pageKey' => $pageKey, 'dismissed' => (bool)($input['dismissed'] ?? false)]);
+} catch (WorkspaceAccessDeniedException $e) {
+    Response::json(['error' => 'FORBIDDEN', 'message' => $e->getMessage()], 403);
 } catch (InvalidArgumentException $e) {
     Response::json(['error' => $e->getMessage()], 422);
 }

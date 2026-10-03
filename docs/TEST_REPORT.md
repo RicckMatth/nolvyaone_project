@@ -80,3 +80,19 @@
 - **MYSQL INTEGRATION**: NOT EXECUTED. Não há serviço MySQL subindo dinamicamente para os agentes testarem PDO concorrente multithread.
 - **CONCURRENCY TEST**: NOT EXECUTED. Mesma restrição de runtime do banco citado acima.
 - **PENDING HOSTGATOR**: Manual check do comportamento da concorrência de 409 em ambiente final.
+
+## Phase 05 — Workspace Roles & ACL
+*Data da execução: 2026-10-03*
+
+- **STATIC POLICY TEST**: Sim, matriz de roles validada usando array de controle in-memory na `WorkspacePolicy` contra os métodos `canWriteState`, `canManageOnboarding` e `canSaveOwnTutorialPreference`. Fail-closed implementado para roles null, empty ou 'unknown'.
+- **PHP LINT**: Executado (`php -l`) com sucesso em `app/WorkspacePolicy.php`, `app/WorkspaceAccessDeniedException.php`, `public/api/save.php`, `public/api/onboarding.php`, `public/api/tutorial.php` e `app/bootstrap.php`. Nenhuma anomalia de sintaxe.
+- **API INTEGRATION**: NOT EXECUTED. Validação do fail fast no array em requisição direta não foi simulada com curl.
+- **MYSQL INTEGRATION**: NOT EXECUTED. Mutation real restrita por ausência de database vivo.
+- **MANUAL PENDING**:
+  - `owner` save (200)
+  - `admin` save (200)
+  - `member` save (200)
+  - `viewer` save (403), assegurando não avanço de `version` ou data de commit e sem alteração de DB.
+  - `member` onboarding (403)
+  - `viewer` onboarding (403)
+  - Validação contra manipulação de DevTools (forged role).
