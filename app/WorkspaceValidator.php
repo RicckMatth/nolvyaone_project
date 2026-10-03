@@ -92,6 +92,25 @@ final class WorkspaceValidator
         self::walk($state, 0);
     }
 
+    private static function isValidDate(mixed $value): bool
+    {
+        if (!is_string($value)) return false;
+        $d = DateTime::createFromFormat('Y-m-d', $value);
+        return $d && $d->format('Y-m-d') === $value;
+    }
+
+    private static function isValidTime(mixed $value): bool
+    {
+        if (!is_string($value)) return false;
+        return (bool)preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/', $value);
+    }
+
+    private static function isValidTimestamp(mixed $value): bool
+    {
+        if (!is_string($value)) return false;
+        return (bool)strtotime($value);
+    }
+
     private static function validateUser(mixed $user): void
     {
         if (!is_array($user) || empty($user['name']) || !is_string($user['name'])) {
@@ -109,10 +128,10 @@ final class WorkspaceValidator
         }
         if (isset($settings['collapsed']) && !is_bool($settings['collapsed'])) throw new WorkspaceValidationException('Invalid setting: collapsed.');
         if (isset($settings['reducedMotion']) && !is_bool($settings['reducedMotion'])) throw new WorkspaceValidationException('Invalid setting: reducedMotion.');
-        if (isset($settings['theme']) && !is_string($settings['theme'])) throw new WorkspaceValidationException('Invalid setting: theme.');
+        if (isset($settings['theme']) && !in_array($settings['theme'], ['Dark', 'Light', 'System'], true)) throw new WorkspaceValidationException('Invalid setting: theme.');
         if (isset($settings['accent']) && !in_array($settings['accent'], ['Green', 'Blue', 'Violet'], true)) throw new WorkspaceValidationException('Invalid setting: accent.');
         if (isset($settings['density']) && !in_array($settings['density'], ['Compact', 'Comfortable'], true)) throw new WorkspaceValidationException('Invalid setting: density.');
-        if (isset($settings['language']) && !is_string($settings['language'])) throw new WorkspaceValidationException('Invalid setting: language.');
+        if (isset($settings['language']) && !in_array($settings['language'], ['pt-BR', 'en-US'], true)) throw new WorkspaceValidationException('Invalid setting: language.');
         if (isset($settings['highContrast']) && !is_bool($settings['highContrast'])) throw new WorkspaceValidationException('Invalid setting: highContrast.');
     }
 
@@ -121,7 +140,7 @@ final class WorkspaceValidator
         if (!is_array($recentlyViewed)) throw new WorkspaceValidationException('Coleção inválida: recentlyViewed.');
         if (count($recentlyViewed) > 24) throw new WorkspaceValidationException('recentlyViewed excede o limite.');
         foreach ($recentlyViewed as $rv) {
-            if (!is_array($rv) || empty($rv['entityId']) || !is_string($rv['entityId']) || empty($rv['timestamp']) || !strtotime($rv['timestamp'])) {
+            if (!is_array($rv) || empty($rv['entityId']) || !is_string($rv['entityId']) || empty($rv['timestamp']) || !self::isValidTimestamp($rv['timestamp'])) {
                 throw new WorkspaceValidationException('Item inválido em recentlyViewed.');
             }
         }
@@ -132,8 +151,8 @@ final class WorkspaceValidator
         if (!is_array($insightRegistry)) throw new WorkspaceValidationException('Coleção inválida: insightRegistry.');
         foreach ($insightRegistry as $k => $v) {
             if (!is_array($v)) throw new WorkspaceValidationException('Valor inválido no insightRegistry.');
-            if (isset($v['firstSeen']) && !strtotime($v['firstSeen'])) throw new WorkspaceValidationException('Invalid firstSeen no insightRegistry.');
-            if (isset($v['lastSeen']) && !strtotime($v['lastSeen'])) throw new WorkspaceValidationException('Invalid lastSeen no insightRegistry.');
+            if (isset($v['firstSeen']) && !self::isValidTimestamp($v['firstSeen'])) throw new WorkspaceValidationException('Invalid firstSeen no insightRegistry.');
+            if (isset($v['lastSeen']) && !self::isValidTimestamp($v['lastSeen'])) throw new WorkspaceValidationException('Invalid lastSeen no insightRegistry.');
         }
     }
 
@@ -147,8 +166,8 @@ final class WorkspaceValidator
             if (!is_string($t)) throw new WorkspaceValidationException("Tag deve ser string em {$expectedType}.");
         }
         if (!isset($entity['status']) || !is_string($entity['status'])) throw new WorkspaceValidationException("Invalid status for type {$expectedType}.");
-        if (empty($entity['createdAt']) || !strtotime($entity['createdAt'])) throw new WorkspaceValidationException("Invalid createdAt for type {$expectedType}.");
-        if (empty($entity['updatedAt']) || !strtotime($entity['updatedAt'])) throw new WorkspaceValidationException("Invalid updatedAt for type {$expectedType}.");
+        if (empty($entity['createdAt']) || !self::isValidTimestamp($entity['createdAt'])) throw new WorkspaceValidationException("Invalid createdAt for type {$expectedType}.");
+        if (empty($entity['updatedAt']) || !self::isValidTimestamp($entity['updatedAt'])) throw new WorkspaceValidationException("Invalid updatedAt for type {$expectedType}.");
     }
 
     private static function validateTask(array $task, array $projectIds): void
@@ -163,7 +182,7 @@ final class WorkspaceValidator
 
     private static function validateGoal(array $goal): void
     {
-        if (!isset($goal['progress']) || !is_numeric($goal['progress']) || is_nan($goal['progress']) || is_infinite($goal['progress']) || $goal['progress'] < 0 || $goal['progress'] > 100) {
+        if (!isset($goal['progress']) || (!is_int($goal['progress']) && !is_float($goal['progress'])) || is_nan((float)$goal['progress']) || is_infinite((float)$goal['progress']) || $goal['progress'] < 0 || $goal['progress'] > 100) {
             throw new WorkspaceValidationException('Invalid goal progress.');
         }
     }
@@ -174,21 +193,21 @@ final class WorkspaceValidator
             if (!is_array($bill)) throw new WorkspaceValidationException('Bill malformado.');
             if (empty($bill['id']) || !is_string($bill['id'])) throw new WorkspaceValidationException('Invalid bill id.');
             if (empty($bill['title']) || !is_string($bill['title']) || mb_strlen($bill['title']) < 1 || mb_strlen($bill['title']) > 100) throw new WorkspaceValidationException('Invalid bill title.');
-            if (!isset($bill['amount']) || !is_numeric($bill['amount']) || is_nan($bill['amount']) || is_infinite($bill['amount']) || $bill['amount'] < 0) throw new WorkspaceValidationException('Invalid bill amount.');
+            if (!isset($bill['amount']) || (!is_int($bill['amount']) && !is_float($bill['amount'])) || is_nan((float)$bill['amount']) || is_infinite((float)$bill['amount']) || $bill['amount'] < 0) throw new WorkspaceValidationException('Invalid bill amount.');
             if (empty($bill['currency']) || !in_array($bill['currency'], self::BILL_CURRENCIES, true)) throw new WorkspaceValidationException('Invalid bill currency.');
-            if (empty($bill['dueDate']) || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $bill['dueDate'])) throw new WorkspaceValidationException('Invalid bill dueDate.');
+            if (empty($bill['dueDate']) || !self::isValidDate($bill['dueDate'])) throw new WorkspaceValidationException('Invalid bill dueDate.');
             if (isset($bill['reminderDays'])) {
                 if (!is_int($bill['reminderDays']) || $bill['reminderDays'] < 0 || $bill['reminderDays'] > 365) throw new WorkspaceValidationException('Invalid bill reminderDays.');
             }
-            if (isset($bill['reminderTime']) && !is_string($bill['reminderTime'])) throw new WorkspaceValidationException('Invalid bill reminderTime.');
+            if (isset($bill['reminderTime']) && !self::isValidTime($bill['reminderTime'])) throw new WorkspaceValidationException('Invalid bill reminderTime.');
             if (isset($bill['notify']) && !is_bool($bill['notify'])) throw new WorkspaceValidationException('Invalid bill notify.');
             if (isset($bill['notes']) && (!is_string($bill['notes']) || mb_strlen($bill['notes']) > 500)) throw new WorkspaceValidationException('Invalid bill notes.');
             if (empty($bill['recurrence']) || !in_array($bill['recurrence'], self::BILL_RECURRENCES, true)) throw new WorkspaceValidationException('Invalid bill recurrence.');
             if (isset($bill['paid']) && !is_bool($bill['paid'])) throw new WorkspaceValidationException('Invalid bill paid.');
-            if (isset($bill['paidAt']) && $bill['paidAt'] !== null && !strtotime($bill['paidAt'])) throw new WorkspaceValidationException('Invalid bill paidAt.');
-            if (empty($bill['createdAt']) || !strtotime($bill['createdAt'])) throw new WorkspaceValidationException('Invalid bill createdAt.');
-            if (empty($bill['updatedAt']) || !strtotime($bill['updatedAt'])) throw new WorkspaceValidationException('Invalid bill updatedAt.');
-            if (isset($bill['lastNotifiedDate']) && $bill['lastNotifiedDate'] !== null && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $bill['lastNotifiedDate'])) throw new WorkspaceValidationException('Invalid bill lastNotifiedDate.');
+            if (isset($bill['paidAt']) && $bill['paidAt'] !== null && !self::isValidTimestamp($bill['paidAt'])) throw new WorkspaceValidationException('Invalid bill paidAt.');
+            if (empty($bill['createdAt']) || !self::isValidTimestamp($bill['createdAt'])) throw new WorkspaceValidationException('Invalid bill createdAt.');
+            if (empty($bill['updatedAt']) || !self::isValidTimestamp($bill['updatedAt'])) throw new WorkspaceValidationException('Invalid bill updatedAt.');
+            if (isset($bill['lastNotifiedDate']) && $bill['lastNotifiedDate'] !== null && !self::isValidDate($bill['lastNotifiedDate'])) throw new WorkspaceValidationException('Invalid bill lastNotifiedDate.');
         }
     }
 
@@ -230,7 +249,7 @@ final class WorkspaceValidator
             if (empty($e['type']) || !is_string($e['type'])) throw new WorkspaceValidationException('Invalid event type.');
             if (!isset($e['description']) || !is_string($e['description'])) throw new WorkspaceValidationException('Invalid event description.');
             if (!isset($e['importance']) || !in_array($e['importance'], self::EVENT_IMPORTANCES, true)) throw new WorkspaceValidationException('Invalid event importance.');
-            if (empty($e['timestamp']) || !strtotime($e['timestamp'])) throw new WorkspaceValidationException('Invalid event timestamp.');
+            if (empty($e['timestamp']) || !self::isValidTimestamp($e['timestamp'])) throw new WorkspaceValidationException('Invalid event timestamp.');
             if (isset($e['entityId']) && $e['entityId'] !== null && !is_string($e['entityId'])) throw new WorkspaceValidationException('Invalid event entityId.');
         }
     }
@@ -245,21 +264,29 @@ final class WorkspaceValidator
             if (empty($f['action']) || !in_array($f['action'], self::FLOW_ACTIONS, true)) throw new WorkspaceValidationException('Invalid flow action.');
             if (!isset($f['enabled']) || !is_bool($f['enabled'])) throw new WorkspaceValidationException('Invalid flow enabled.');
             
-            if (isset($f['graph']) && is_array($f['graph'])) {
-                $nodes = $f['graph']['nodes'] ?? [];
-                $edges = $f['graph']['edges'] ?? [];
+            if (isset($f['graph'])) {
+                if (!is_array($f['graph'])) throw new WorkspaceValidationException('Invalid flow graph type.');
+                $nodes = $f['graph']['nodes'] ?? null;
+                $edges = $f['graph']['edges'] ?? null;
                 if (!is_array($nodes) || count($nodes) > 100) throw new WorkspaceValidationException('Invalid flow graph nodes.');
                 if (!is_array($edges) || count($edges) > 300) throw new WorkspaceValidationException('Invalid flow graph edges.');
                 $nodeIds = [];
                 foreach ($nodes as $n) {
-                    if (empty($n['id']) || !is_string($n['id'])) throw new WorkspaceValidationException('Invalid flow graph node.');
+                    if (!is_array($n)) throw new WorkspaceValidationException('Invalid flow graph node.');
+                    if (empty($n['id']) || !is_string($n['id'])) throw new WorkspaceValidationException('Invalid flow graph node id.');
+                    if (empty($n['type']) || !in_array($n['type'], ['trigger', 'condition', 'action'], true)) throw new WorkspaceValidationException('Invalid flow graph node type.');
+                    if (!isset($n['label']) || !is_string($n['label'])) throw new WorkspaceValidationException('Invalid flow graph node label.');
+                    if (!isset($n['x']) || (!is_int($n['x']) && !is_float($n['x'])) || is_nan((float)$n['x']) || is_infinite((float)$n['x'])) throw new WorkspaceValidationException('Invalid flow graph node x.');
+                    if (!isset($n['y']) || (!is_int($n['y']) && !is_float($n['y'])) || is_nan((float)$n['y']) || is_infinite((float)$n['y'])) throw new WorkspaceValidationException('Invalid flow graph node y.');
                     if (isset($nodeIds[$n['id']])) throw new WorkspaceValidationException('Duplicate flow graph node.');
                     $nodeIds[$n['id']] = true;
                 }
                 foreach ($edges as $edge) {
+                    if (!is_array($edge)) throw new WorkspaceValidationException('Invalid flow graph edge.');
                     if (empty($edge['source']) || !isset($nodeIds[$edge['source']])) throw new WorkspaceValidationException('Invalid flow graph edge source.');
                     if (empty($edge['target']) || !isset($nodeIds[$edge['target']])) throw new WorkspaceValidationException('Invalid flow graph edge target.');
                     if ($edge['source'] === $edge['target']) throw new WorkspaceValidationException('Self-edge is invalid.');
+                    if (isset($edge['port']) && !is_string($edge['port'])) throw new WorkspaceValidationException('Invalid flow graph edge port.');
                 }
             }
         }
@@ -268,7 +295,7 @@ final class WorkspaceValidator
     private static function validateHistory(mixed $history): void
     {
         if (!is_array($history)) throw new WorkspaceValidationException('Histórico ausente.');
-        if (empty($history['baselineAt']) || !strtotime($history['baselineAt'])) throw new WorkspaceValidationException('Invalid baselineAt.');
+        if (empty($history['baselineAt']) || !self::isValidTimestamp($history['baselineAt'])) throw new WorkspaceValidationException('Invalid baselineAt.');
         if (!isset($history['baseline']) || !is_array($history['baseline'])) throw new WorkspaceValidationException('Histórico sem baseline.');
         if (!isset($history['changes']) || !is_array($history['changes'])) throw new WorkspaceValidationException('Histórico sem changes.');
         if (count($history['changes']) > 50000) throw new WorkspaceValidationException('Histórico excede o limite.');
@@ -306,7 +333,7 @@ final class WorkspaceValidator
                 if (!is_array($c['after']) || array_is_list($c['after'])) throw new WorkspaceValidationException('History after must be object.');
                 if (($c['after']['id'] ?? '') !== $c['entityId']) throw new WorkspaceValidationException('History identity mismatch (after).');
             }
-            if (isset($c['timestamp']) && !strtotime($c['timestamp'])) throw new WorkspaceValidationException('Invalid history timestamp.');
+            if (empty($c['timestamp']) || !self::isValidTimestamp($c['timestamp'])) throw new WorkspaceValidationException('Invalid history timestamp.');
         }
     }
 

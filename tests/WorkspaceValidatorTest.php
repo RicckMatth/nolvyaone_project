@@ -154,5 +154,51 @@ $state = buildValidState();
 $state['history']['changes'][] = ['sequence' => 1, 'eventType' => 'delete', 'collection' => 'projects', 'entityId' => 'p1'];
 runTest('change_without_before_after', $state, true);
 
+// TEST: numeric string goal progress -> fail controlled
+$state = buildValidState();
+$state['goals'][] = ['id' => 'g1', 'type' => 'goal', 'name' => 'G1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c'), 'progress' => "50"];
+runTest('numeric_string_goal_progress', $state, true);
+
+// TEST: numeric string bill amount -> fail controlled
+$state = buildValidState();
+$state['bills'][] = [
+    'id' => 'b1', 'title' => 'Netflix', 'amount' => "55.90", 'currency' => 'BRL', 'dueDate' => '2026-10-10', 
+    'recurrence' => 'monthly', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')
+];
+runTest('numeric_string_bill_amount', $state, true);
+
+// TEST: array timestamp -> fail controlled
+$state = buildValidState();
+$state['events'][] = ['id' => 'ev1', 'type' => 'user_login', 'description' => 'Login', 'importance' => 'Low', 'timestamp' => []];
+runTest('array_timestamp', $state, true);
+
+// TEST: invalid real date
+$state = buildValidState();
+$state['bills'][] = [
+    'id' => 'b1', 'title' => 'Netflix', 'amount' => 55.90, 'currency' => 'BRL', 'dueDate' => '2026-99-99', 
+    'recurrence' => 'monthly', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')
+];
+runTest('invalid_real_date', $state, true);
+
+// TEST: invalid reminder time
+$state = buildValidState();
+$state['bills'][] = [
+    'id' => 'b1', 'title' => 'Netflix', 'amount' => 55.90, 'currency' => 'BRL', 'dueDate' => '2026-10-10', 
+    'reminderTime' => '25:90', 'recurrence' => 'monthly', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')
+];
+runTest('invalid_reminder_time', $state, true);
+
+// TEST: history missing timestamp
+$state = buildValidState();
+$state['projects'][] = ['id' => 'p1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['history']['changes'][] = ['sequence' => 1, 'eventType' => 'create', 'collection' => 'projects', 'entityId' => 'p1', 'after' => $state['projects'][0]];
+// Notice timestamp is missing
+runTest('history_missing_timestamp', $state, true);
+
+// TEST: invalid flow graph type
+$state = buildValidState();
+$state['flows'][] = ['id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true, 'graph' => 'invalid_string'];
+runTest('invalid_flow_graph_type', $state, true);
+
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);

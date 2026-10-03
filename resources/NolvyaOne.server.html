@@ -2739,12 +2739,16 @@ function baseValidate(s) {
   const ids = new Set(all);
   for (const key of ["relationships", "events", "flows", "constellations", "bills", "recentlyViewed"]) if (!Array.isArray(s[key])) throw Error("Invalid " + key);
   if (!s.insightRegistry || typeof s.insightRegistry !== "object") throw Error("Invalid insightRegistry");
-  if (!s.history || !s.history.baselineAt || !s.history.baseline || !Array.isArray(s.history.changes)) throw Error("Invalid history");
-  for (const r of s.relationships) if (!ids.has(r.source) || !ids.has(r.target) || typeof r.type !== "string") throw Error("Invalid relationship");
+  for (const r of s.relationships) if (!ids.has(r.source) || !ids.has(r.target) || typeof r.type !== "string" || !["blocks", "depends_on", "supports", "belongs_to", "part_of", "created_by", "related_to", "connected_to"].includes(r.type)) throw Error("Invalid relationship");
   for (const t of s.tasks) if (t.project && !s.projects.some(p => p.id === t.project)) throw Error("Invalid project reference");
   for (const c of s.constellations) if (typeof c.id !== "string" || typeof c.name !== "string" || !/^#[0-9a-f]{6}$/i.test(c.color) || !Array.isArray(c.entities) || c.entities.some(id => !ids.has(id))) throw Error("Invalid constellation");
   for (const e of s.events) if (typeof e.description !== "string" || typeof e.type !== "string" || !["Low", "Medium", "High", "Critical"].includes(e.importance) || !Number.isFinite(Date.parse(e.timestamp))) throw Error("Invalid activity");
-  for (const f of s.flows) if (typeof f.name !== "string" || !["task_blocked", "task_completed", "goal_updated", "connection_created"].includes(f.trigger) || !["Any", "High", "Medium", "Low"].includes(f.condition) || !["pulse", "timeline"].includes(f.action) || typeof f.enabled !== "boolean") throw Error("Invalid flow");
+  for (const f of s.flows) {
+    if (typeof f.name !== "string" || !["task_blocked", "task_completed", "goal_updated", "connection_created"].includes(f.trigger) || !["Any", "High", "Medium", "Low"].includes(f.condition) || !["pulse", "timeline"].includes(f.action) || typeof f.enabled !== "boolean") throw Error("Invalid flow");
+    if (f.graph) {
+      if (!f.graph.nodes || !f.graph.edges || !Array.isArray(f.graph.nodes) || !Array.isArray(f.graph.edges)) throw Error("Invalid flow graph type");
+    }
+  }
   return s;
 }
 
@@ -4151,9 +4155,10 @@ MigrationService.migrateLegacy = function(s) {
   return s;
 }
 SchemaService.validate = function(s) {
+  if (!s.history || !s.history.baselineAt || !s.history.baseline || !Array.isArray(s.history.changes)) throw Error("Invalid history");
   baseValidate(s);
   if (s.history) {
-    if (!Number.isFinite(Date.parse(s.history.baselineAt)) || !s.history.baseline || !Array.isArray(s.history.changes) || s.history.changes.length > 50000) throw Error("Invalid history");
+    if (!Number.isFinite(Date.parse(s.history.baselineAt)) || s.history.changes.length > 50000) throw Error("Invalid history limits");
     for (const k of domainKeys) if (!Array.isArray(s.history.baseline[k])) throw Error("Invalid history baseline");
     let seq = 0;
     for (const h of s.history.changes) {
@@ -4447,7 +4452,9 @@ async function importWorkspace(file) {
     if (file.size > 10 * 1024 * 1024) throw Error("Workspace file must be under 10 MB");
     const parsed = JSON.parse(await file.text());
     let candidate = parsed;
-    if (SchemaService.detectVersion(parsed) < 3) candidate = MigrationService.migrateToCurrent(parsed);
+    const detected = SchemaService.detectVersion(candidate);
+    if (detected > 3) throw Error("Unsupported future schema version");
+    if (candidate.schemaVersion !== 3) candidate = MigrationService.migrateToCurrent(candidate);
     SchemaService.validate(candidate);
     const pHTML = "<p>Schema: " + candidate.schemaVersion + "</p>" + "<p>" + (candidate.projects?.length || 0) + " Projects</p><p>Replace this workspace?</p>";
     modal(t("settings.importWs"), pHTML, button(t("common.cancel"), "close-modal") + button("Import", "phase-import", "primary"));
@@ -8058,9 +8065,9 @@ function initializeWorkspace() {
     if (!rawState) throw new Error("No remote state found to load.");
 
     let candidate = rawState;
-    if (SchemaService.detectVersion(candidate) < 3) {
-      candidate = MigrationService.migrateToCurrent(candidate);
-    }
+    const detected = SchemaService.detectVersion(candidate);
+    if (detected > 3) throw Error("Unsupported future schema version");
+    if (candidate.schemaVersion !== 3) candidate = MigrationService.migrateToCurrent(candidate);
     candidate = SchemaService.validate(candidate);
 
     AppState = candidate;
