@@ -412,5 +412,65 @@ $state['flows'][] = [
 ];
 runTest('disconnected_node', $state, true);
 
+// TEST: missing theme -> FAIL
+$state = buildValidState();
+unset($state['settings']['theme']);
+runTest('missing_theme', $state, true);
+
+// TEST: missing accent -> FAIL
+$state = buildValidState();
+unset($state['settings']['accent']);
+runTest('missing_accent', $state, true);
+
+// TEST: missing density -> FAIL
+$state = buildValidState();
+unset($state['settings']['density']);
+runTest('missing_density', $state, true);
+
+// TEST: missing language -> FAIL
+$state = buildValidState();
+unset($state['settings']['language']);
+runTest('missing_language', $state, true);
+
+// TEST: user.name="" -> PASS
+$state = buildValidState();
+$state['user']['name'] = "";
+runTest('user_name_empty_string', $state, false);
+
+// TEST: user.name=[] -> FAIL
+$state = buildValidState();
+$state['user']['name'] = [];
+runTest('user_name_array', $state, true);
+
+// TEST: user.name>60 -> FAIL
+$state = buildValidState();
+$state['user']['name'] = str_repeat("A", 61);
+runTest('user_name_too_long', $state, true);
+
+// TEST: ISO Z -> PASS
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T04:19:12Z";
+runTest('timestamp_iso_z', $state, false);
+
+// TEST: ISO com milliseconds -> PASS
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T04:19:12.123Z";
+runTest('timestamp_iso_ms', $state, false);
+
+// TEST: ISO offset -> PASS
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T04:19:12+00:00";
+runTest('timestamp_iso_offset', $state, false);
+
+// TEST: "tomorrow" -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "tomorrow";
+runTest('timestamp_tomorrow', $state, true);
+
+// TEST: "abc" -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "abc";
+runTest('timestamp_abc', $state, true);
+
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);

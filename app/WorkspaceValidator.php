@@ -108,14 +108,13 @@ final class WorkspaceValidator
     private static function isValidTimestamp(mixed $value): bool
     {
         if (!is_string($value)) return false;
-        return (bool)strtotime($value);
+        return (bool)preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/', $value);
     }
 
     private static function validateUser(mixed $user): void
     {
-        if (!is_array($user) || empty($user['name']) || !is_string($user['name'])) {
-            throw new WorkspaceValidationException('Workspace sem usuário válido.');
-        }
+        if (!is_array($user)) throw new WorkspaceValidationException('Workspace sem usuário válido.');
+        if (!isset($user['name']) || !is_string($user['name'])) throw new WorkspaceValidationException('Nome de usuário inválido.');
         if (mb_strlen($user['name']) > 60) {
             throw new WorkspaceValidationException('Nome de usuário excede limite.');
         }
@@ -128,10 +127,10 @@ final class WorkspaceValidator
         }
         if (isset($settings['collapsed']) && !is_bool($settings['collapsed'])) throw new WorkspaceValidationException('Invalid setting: collapsed.');
         if (isset($settings['reducedMotion']) && !is_bool($settings['reducedMotion'])) throw new WorkspaceValidationException('Invalid setting: reducedMotion.');
-        if (isset($settings['theme']) && !in_array($settings['theme'], ['Dark', 'Black', 'System'], true)) throw new WorkspaceValidationException('Invalid setting: theme.');
-        if (isset($settings['accent']) && !in_array($settings['accent'], ['Green', 'Blue', 'Violet'], true)) throw new WorkspaceValidationException('Invalid setting: accent.');
-        if (isset($settings['density']) && !in_array($settings['density'], ['Compact', 'Comfortable'], true)) throw new WorkspaceValidationException('Invalid setting: density.');
-        if (isset($settings['language']) && !in_array($settings['language'], ['pt-BR', 'en'], true)) throw new WorkspaceValidationException('Invalid setting: language.');
+        if (!isset($settings['theme']) || !in_array($settings['theme'], ['Dark', 'Black', 'System'], true)) throw new WorkspaceValidationException('Invalid setting: theme.');
+        if (!isset($settings['accent']) || !in_array($settings['accent'], ['Green', 'Blue', 'Violet'], true)) throw new WorkspaceValidationException('Invalid setting: accent.');
+        if (!isset($settings['density']) || !in_array($settings['density'], ['Compact', 'Comfortable'], true)) throw new WorkspaceValidationException('Invalid setting: density.');
+        if (!isset($settings['language']) || !in_array($settings['language'], ['pt-BR', 'en'], true)) throw new WorkspaceValidationException('Invalid setting: language.');
         if (isset($settings['highContrast']) && !is_bool($settings['highContrast'])) throw new WorkspaceValidationException('Invalid setting: highContrast.');
     }
 
