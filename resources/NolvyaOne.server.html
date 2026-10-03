@@ -2730,10 +2730,14 @@ let AppState = null;
 function baseSave() {
   if (BootState.phase !== "ready" && BootState.phase !== "new") return;
   if (!BootState.dirty) return;
+  
+  try {
+    Repository.save("nolvya_state", AppState);
+  } catch {}
+
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      Repository.save("nolvya_state", AppState);
       Repository.save("nolvya_settings", AppState.settings);
     } catch {
       toast("Storage unavailable or full. Export your workspace to keep changes.", "error");

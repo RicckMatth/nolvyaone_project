@@ -39,6 +39,12 @@
 * J2) Saves encadeados (pending state)
   * **Status:** NODE UNIT TEST PASSED
   * **Esperado:** dirty permanece true até o último acknowledgement.
+* M) Race Condition (Janela debounce mutation vs ACK)
+  * **Status:** NODE UNIT TEST PASSED
+  * **Esperado:** Ao sofrer mutation durante um save pendente, `pendingState` é atualizado sem debounce extra em `baseSave`. O ACK do save original NÃO altera `dirty = false`, aguardando envio e ACK da nova mutação.
+* N) Pagehide sob race condition
+  * **Status:** NODE UNIT TEST PASSED
+  * **Esperado:** Uma mutation imediata preenche `pendingState`. Um evento `pagehide` imediatamente subsequente despacha `pendingState` via keepalive=true (enviando a mutação antes do fim da sessão).
 * K) normalizeBills
   * **Status:** STATIC ANALYSIS PASSED / EXECUTION PENDING
   * **Esperado:** provar que ele só executa após AppState válido. (A análise estática comprova que a chamada top-level foi removida e isolada dentro do `initializeWorkspace`, após `AppState = candidate`).
