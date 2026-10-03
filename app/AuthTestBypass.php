@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 final class AuthTestBypass
 {
+    private static array $allowedEnvironments = ['local', 'development', 'testing'];
+
     public static function enabled(): bool
     {
         $bypass = Env::bool('AUTH_TEST_BYPASS', false);
@@ -11,8 +13,8 @@ final class AuthTestBypass
         }
 
         $env = Env::get('APP_ENV', 'production');
-        if ($env === 'production') {
-            throw new RuntimeException('AUTH_TEST_BYPASS cannot be enabled in production.');
+        if (!in_array($env, self::$allowedEnvironments, true)) {
+            throw new RuntimeException("AUTH_TEST_BYPASS cannot be enabled in environment '{$env}'.");
         }
 
         return true;
@@ -29,11 +31,10 @@ final class AuthTestBypass
             throw new RuntimeException('AUTH_TEST_USER_ID must be configured when bypass is enabled.');
         }
 
-        $idInt = (int)$id;
-        if ($idInt <= 0) {
-            throw new RuntimeException('AUTH_TEST_USER_ID must be a positive integer.');
+        if (!preg_match('/^[1-9][0-9]*$/', (string)$id)) {
+            throw new RuntimeException('AUTH_TEST_USER_ID must be a strict positive integer.');
         }
 
-        return $idInt;
+        return (int)$id;
     }
 }

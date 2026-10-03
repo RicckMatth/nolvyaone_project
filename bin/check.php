@@ -58,11 +58,25 @@ try {
 $checks['auth_test_bypass'] = Env::bool('AUTH_TEST_BYPASS', false);
 if ($checks['auth_test_bypass']) {
     $env = Env::get('APP_ENV', 'production');
-    $checks['auth_bypass_environment'] = $env === 'production' ? 'invalid (production)' : 'valid';
-    $checks['auth_test_user_id'] = Env::get('AUTH_TEST_USER_ID', 'not configured');
-    if ($env === 'production') {
-        $checks['security_error'] = 'AUTH_TEST_BYPASS is forbidden in production.';
+    $allowedEnvironments = ['local', 'development', 'testing'];
+    $envValid = in_array($env, $allowedEnvironments, true);
+    $checks['auth_bypass_environment'] = $envValid ? 'valid' : "invalid ({$env})";
+
+    $userIdRaw = Env::get('AUTH_TEST_USER_ID');
+    $idValid = $userIdRaw !== null && preg_match('/^[1-9][0-9]*$/', (string)$userIdRaw);
+    $checks['auth_test_user_id'] = $idValid ? 'configured' : 'invalid';
+
+    $userExists = false;
+    if ($idValid && isset($pdo)) {
+        try {
+            $stmt = $pdo->prepare('SELECT 1 FROM users WHERE id = :id LIMIT 1');
+            $stmt->execute([':id' => (int)$userIdRaw]);
+            $userExists = (bool)$stmt->fetchColumn();
+        } catch (Throwable $e) {
+            $userExists = false;
+        }
     }
+    $checks['auth_test_user_exists'] = $userExists;
 }
 
 foreach ($checks as $k => $v) {
@@ -76,6 +90,10 @@ if (!$checks['database'] || !$checks['pdo_mysql']) {
     exit(1);
 }
 
-if (($checks['auth_test_bypass'] ?? false) && Env::get('APP_ENV', 'production') === 'production') {
-    exit(1);
+if ($checks['auth_test_bypass'] ?? false) {
+    if ($checks['auth_bypass_environment'] !== 'valid' ||
+        $checks['auth_test_user_id'] !== 'configured' ||
+        !$checks['auth_test_user_exists']) {
+        exit(1);
+    }
 }

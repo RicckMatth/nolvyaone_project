@@ -5,7 +5,8 @@ final class Auth
 {
     public static function user(): ?array
     {
-        if (AuthTestBypass::enabled()) {
+        $bypassEnabled = AuthTestBypass::enabled();
+        if ($bypassEnabled) {
             $id = AuthTestBypass::userId();
         } else {
             $id = $_SESSION['user_id'] ?? null;
@@ -19,7 +20,7 @@ final class Auth
         $stmt->execute([':id' => $id]);
         $user = $stmt->fetch() ?: null;
         
-        if (AuthTestBypass::enabled() && $user === null) {
+        if ($bypassEnabled && $user === null) {
             throw new RuntimeException("Test bypass user with ID {$id} does not exist in database.");
         }
         

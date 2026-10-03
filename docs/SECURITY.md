@@ -23,7 +23,8 @@ Esta funcionalidade é controlada puramente via variáveis de ambiente. O códig
 
 **Regras estritas:**
 - Serve somente para desenvolvimento/testes.
-- **Nunca deve ser habilitado em produção**. O bypass falhará imediatamente se `APP_ENV=production` e `AUTH_TEST_BYPASS=true`.
+- O bypass falhará imediatamente se `APP_ENV` não for `local`, `development` ou `testing`. Staging e outros não são suportados.
+- **Nunca deve ser habilitado em produção**. O bypass falhará com erro.
 - Não desabilita a proteção CSRF. As chamadas à API continuam seguras contra requests não intencionais.
 - Não ignora a autorização baseada em workspace (WorkspaceRepository continua validando).
 - Não cria usuários fake, exigindo que você configure explicitamente o `AUTH_TEST_USER_ID` para um usuário real existente no banco de dados.
