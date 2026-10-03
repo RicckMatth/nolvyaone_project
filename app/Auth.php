@@ -64,12 +64,7 @@ final class Auth
         }
 
         $workspaceId = WorkspaceRepository::firstWorkspaceIdForUser((int)$row['id']);
-
-        session_regenerate_id(true);
-        $_SESSION['user_id'] = (int)$row['id'];
-        $_SESSION['workspace_id'] = $workspaceId;
-        Csrf::rotate();
-        self::auditSafely((int)$row['id'], $workspaceId, 'login');
+        self::establishSession((int)$row['id'], $workspaceId);
         return true;
     }
 
@@ -149,10 +144,17 @@ final class Auth
     public static function loginUserId(int $userId): void
     {
         $workspaceId = WorkspaceRepository::firstWorkspaceIdForUser($userId);
-        session_regenerate_id(true);
+        self::establishSession($userId, $workspaceId);
+    }
+
+    private static function establishSession(int $userId, int $workspaceId): void
+    {
+        if (!session_regenerate_id(true)) {
+            throw new RuntimeException('Failed to regenerate session ID.');
+        }
+        Csrf::rotate();
         $_SESSION['user_id'] = $userId;
         $_SESSION['workspace_id'] = $workspaceId;
-        Csrf::rotate();
         self::auditSafely($userId, $workspaceId, 'login');
     }
 

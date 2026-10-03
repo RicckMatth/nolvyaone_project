@@ -132,4 +132,5 @@
 - **MYSQL INTEGRATION**: NOT EXECUTED. PDO não sobe sem instância ativa.
 - **AUTH INTEGRATION**: NOT EXECUTED. Não há framework rodando requisições com curl autônomas para validação e2e da rotação de token do Login neste ambiente.
 - **HTTP LIVE TEST**: NOT EXECUTED. Validações visuais dependem de Playwright na cloud ou intervenção manual de Dev tools perante UI de erro de autenticação.
+- **AUTH SESSION/LOGOUT WITH DB FAILURE**: NOT EXECUTED
 - **SECURITY BOUNDARY TEST**: EXECUTED — `php tests/SecurityBoundaryTest.php` 11 PASS / 0 FAIL.

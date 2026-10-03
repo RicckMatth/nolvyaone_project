@@ -29,7 +29,7 @@ try {
 
     $template = file_get_contents(dirname(__DIR__) . '/resources/NolvyaOne.server.html');
     if ($template === false) {
-        http_response_code(500); exit('Template não encontrado.');
+        throw new RuntimeException('Template não encontrado.');
     }
     $template = str_replace('<style>', '<style nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">', $template);
     $template = str_replace('<script>', '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">', $template);
@@ -40,5 +40,10 @@ try {
 } catch (Throwable $e) {
     $requestId = Security::logException('index', $e);
     http_response_code(500);
+    header('Cache-Control: no-store, private, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Request-ID: ' . $requestId);
     echo "Um erro interno ocorreu. Código: " . htmlspecialchars($requestId, ENT_QUOTES, 'UTF-8');
 }
