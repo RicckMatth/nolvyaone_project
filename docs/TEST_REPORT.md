@@ -103,3 +103,14 @@
 - **STATIC TEST**: Validada a alteração da ordem das instruções no código. Em `public/api/save.php` e `public/api/onboarding.php`, a validação de permissão via `WorkspacePolicy` (ACL) ocorre estritamente antes da validação da estrutura do payload e da lógica da mutation, garantindo que "viewers" com payloads inválidos, malformados ou defasados (stale version) recebam um retorno estrito de `403 FORBIDDEN` em vez de `422` ou `409`, sem jamais instanciar as regras de persistência.
 - **PHP LINT**: Executado após a reordenação em `save.php` e `onboarding.php` com sucesso absoluto.
 - **API INTEGRATION / MYSQL**: NOT EXECUTED. Não houve deploy em database real nesta thread, pendente teste humano no ambiente final para atestar comportamento prático dos Status Codes perante a concorrência.
+
+## Phase 06 — Canonical Workspace Schema & Semantic Validation
+*Data da execução: 2026-10-03*
+
+- **JS STATIC TEST**: PASS. Atualizado `SchemaService.detectVersion` para refletir `schemaVersion` e heuristics; e lógicas de `MigrationService` ajustadas para não perder `history` ou dados do legado. `seed()` foi refatorado para entregar um state válido canônico (`schemaVersion: 3`) contendo domain completo para History. BaseValidate não exige mais schema version hardcoded 1.
+- **PHP VALIDATOR TEST**: PASS. `tests/WorkspaceValidatorTest.php` foi criado e executado estaticamente via script mock. A suite de 6 assertions atesta a rejeição global para anomalias como Duplicate Entity IDs, moedas de bills desconhecidas, relationships órfãos, invalid task project, sequences the history não incrementais. Todos retornaram `WorkspaceValidationException`. `php -l` em todos arquivos passou.
+- **MIGRATION TEST**: PASS (Static in JS).
+- **BOOT TEST**: NOT EXECUTED.
+- **API TEST**: NOT EXECUTED. Requer chamadas via cURL simuladas para testar transação 422 versus Database update.
+- **MYSQL TEST**: NOT EXECUTED.
+- **E2E**: NOT EXECUTED.

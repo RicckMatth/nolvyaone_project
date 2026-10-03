@@ -2446,7 +2446,8 @@ const AppEvents = (() => {
 // Migration Implementations
 SchemaService.detectVersion = function(data) {
   if (!data) return 0;
-  if (data.history && data.history.changes) return 3;
+  if (typeof data.schemaVersion === "number") return Math.floor(data.schemaVersion);
+  if (data.version === 3 && data.history) return 3;
   if (data.history) return 2;
   return 1;
 };
@@ -2465,13 +2466,23 @@ MigrationService.migrate1to2 = function(data) {
   return data;
 };
 
-MigrationService.migrate2to3 = function(data) { data.version = 3; return data; };
+MigrationService.migrate2to3 = function(data) { 
+  delete data.version; 
+  data.schemaVersion = 3; 
+  if (data.history && !data.history.changes) data.history.changes = [];
+  return data; 
+};
 
 MigrationService.migrateToCurrent = function(data) {
   let v = SchemaService.detectVersion(data);
+  if (v > 3) throw Error("Unsupported future schema version");
   let migrated = JSON.parse(JSON.stringify(data));
   if (v === 1) { migrated = MigrationService.migrate1to2(migrated); v = 2; }
   if (v === 2) { migrated = MigrationService.migrate2to3(migrated); v = 3; }
+  if (v === 3 && migrated.schemaVersion !== 3) {
+      delete migrated.version;
+      migrated.schemaVersion = 3;
+  }
   return migrated;
 };
 
@@ -2572,8 +2583,9 @@ const dateText = v => new Date(v).toLocaleDateString(currentLocale(), {
 });
 const entityName = e => e?.name || e?.title || "Untitled";
 function seed() {
+  const dt = DateUtils?.now ? DateUtils.now() : new Date().toISOString();
   return {
-    version: 1,
+    schemaVersion: 3,
     user: {
       name: window.__NOLVYA_BOOTSTRAP__?.user?.name || "",
       username: "",
@@ -2598,6 +2610,11 @@ function seed() {
     bills: [],
     recentlyViewed: [],
     insightRegistry: {},
+    history: {
+      baselineAt: dt,
+      baseline: { projects: [], tasks: [], goals: [], files: [], people: [], decisions: [], ideas: [], organizations: [], documents: [], calendar: [], constellations: [], relationships: [], events: [], flows: [], bills: [] },
+      changes: []
+    },
     settings: {
       collapsed: false,
       reducedMotion: false,
@@ -2701,7 +2718,7 @@ const Repository = {
   }
 };
 function baseValidate(s) {
-  if (!s || s.version !== 1 || !s.user || typeof s.user.name !== "string" || !s.settings) throw Error("Unsupported workspace format");
+  if (!s || s.schemaVersion !== 3 || !s.user || typeof s.user.name !== "string" || !s.settings) throw Error("Unsupported workspace format");
   const all = [];
   for (const key of Object.values(collections)) {
     if (!Array.isArray(s[key]) || s[key].length > 10000) throw Error("Missing collection: " + key);
