@@ -72,9 +72,17 @@ try {
 $appEnv = Env::get('APP_ENV', 'production');
 $checks['app_env'] = $appEnv;
 
+$recognizedEnvs = ['production', 'local', 'development', 'testing'];
+$checks['app_env_recognized'] = in_array($appEnv, $recognizedEnvs, true);
+if (!$checks['app_env_recognized']) {
+    $healthy = false;
+}
+
+$isProductionLike = !Env::isDevelopmentEnvironment();
+
 $appDebug = Env::bool('APP_DEBUG', false);
 $checks['app_debug'] = $appDebug;
-if ($appEnv === 'production' && $appDebug) {
+if ($isProductionLike && $appDebug) {
     $healthy = false;
 }
 
@@ -82,19 +90,19 @@ $appUrl = Env::get('APP_URL', '');
 $parsedUrl = parse_url($appUrl);
 $checks['app_url'] = $appUrl;
 $checks['app_url_https'] = isset($parsedUrl['scheme']) && $parsedUrl['scheme'] === 'https' && !empty($parsedUrl['host']);
-if ($appEnv === 'production' && !$checks['app_url_https']) {
+if ($isProductionLike && !$checks['app_url_https']) {
     $healthy = false;
 }
 
 $sessionSecureConfig = Env::bool('SESSION_SECURE_COOKIE', false);
 $checks['session_secure_cookie_config'] = $sessionSecureConfig;
-if ($appEnv === 'production' && !$sessionSecureConfig) {
+if ($isProductionLike && !$sessionSecureConfig) {
     $healthy = false;
 }
 
 $displayErrors = ini_get('display_errors');
 $checks['display_errors'] = $displayErrors;
-if ($appEnv === 'production' && ($displayErrors === '1' || strtolower((string)$displayErrors) === 'on' || strtolower((string)$displayErrors) === 'true')) {
+if ($isProductionLike && ($displayErrors === '1' || strtolower((string)$displayErrors) === 'on' || strtolower((string)$displayErrors) === 'true')) {
     $healthy = false;
 }
 
@@ -115,16 +123,14 @@ $checks['cookie_samesite'] = strtolower((string)$cookieParams['samesite']) === '
 if (!$checks['cookie_samesite']) $healthy = false;
 
 $checks['cookie_secure'] = $cookieParams['secure'] === true;
-if ($appEnv === 'production' && !$checks['cookie_secure']) {
+if ($isProductionLike && !$checks['cookie_secure']) {
     $healthy = false;
 }
 
 $checks['auth_test_bypass'] = Env::bool('AUTH_TEST_BYPASS', false);
 if ($checks['auth_test_bypass']) {
-    $env = Env::get('APP_ENV', 'production');
-    $allowedEnvironments = ['local', 'development', 'testing'];
-    $envValid = in_array($env, $allowedEnvironments, true);
-    $checks['auth_bypass_environment'] = $envValid ? 'valid' : "invalid ({$env})";
+    $envValid = Env::isDevelopmentEnvironment();
+    $checks['auth_bypass_environment'] = $envValid ? 'valid' : "invalid ({$appEnv})";
     if (!$envValid) $healthy = false;
 
     $userIdRaw = Env::get('AUTH_TEST_USER_ID');

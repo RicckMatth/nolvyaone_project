@@ -12,8 +12,8 @@ try {
     Response::json(['error' => 'JSON inválido.'], 400);
 }
 Csrf::requireValid($input['csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null));
-$workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
 try {
+    $workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
     WorkspacePolicy::requireManageOnboarding($workspace['role'] ?? null);
 
     $data = is_array($input['data'] ?? null) ? $input['data'] : [];
@@ -24,4 +24,7 @@ try {
     Response::json(['ok' => true]);
 } catch (WorkspaceAccessDeniedException $e) {
     Response::json(['error' => 'FORBIDDEN', 'message' => $e->getMessage()], 403);
+} catch (Throwable $e) {
+    $requestId = Security::logException('onboarding', $e);
+    Response::json(['error' => 'Erro interno ao salvar onboarding. Código: ' . $requestId], 500);
 }

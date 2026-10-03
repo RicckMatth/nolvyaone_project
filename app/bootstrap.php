@@ -5,10 +5,8 @@ $root = dirname(__DIR__);
 require_once $root . '/app/Env.php';
 Env::load($root . '/.env');
 
-$appEnv = Env::get('APP_ENV', 'production');
 $debugRequested = Env::bool('APP_DEBUG', false);
-
-$effectiveDebug = $appEnv !== 'production' && $debugRequested;
+$effectiveDebug = Env::isDevelopmentEnvironment() && $debugRequested;
 ini_set('display_errors', $effectiveDebug ? '1' : '0');
 error_reporting(E_ALL);
 

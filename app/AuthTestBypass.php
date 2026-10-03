@@ -12,8 +12,8 @@ final class AuthTestBypass
             return false;
         }
 
-        $env = Env::get('APP_ENV', 'production');
-        if (!in_array($env, self::$allowedEnvironments, true)) {
+        if (!Env::isDevelopmentEnvironment()) {
+            $env = Env::get('APP_ENV', 'production');
             throw new RuntimeException("AUTH_TEST_BYPASS cannot be enabled in environment '{$env}'.");
         }
 

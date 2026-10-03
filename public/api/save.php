@@ -19,8 +19,8 @@ try {
 }
 
 Csrf::requireValid($input['csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null));
-$workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
 try {
+    $workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
     WorkspacePolicy::requireWriteState($workspace['role'] ?? null);
 
     $state = $input['state'] ?? null;
@@ -42,7 +42,6 @@ try {
 } catch (LengthException|InvalidArgumentException $e) {
     Response::json(['error' => $e->getMessage()], 422);
 } catch (Throwable $e) {
-    $requestId = Security::requestId();
-    error_log(sprintf('[Nolvya][request=%s][save] %s code=%s in %s:%d', $requestId, get_class($e), $e->getCode(), $e->getFile(), $e->getLine()));
+    $requestId = Security::logException('save', $e);
     Response::json(['error' => 'Não foi possível salvar o workspace. Código: ' . $requestId], 500);
 }

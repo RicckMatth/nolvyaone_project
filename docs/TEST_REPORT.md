@@ -127,9 +127,8 @@
 ## Phase 07 — Production Security Boundary Hardening
 *Data da execução: 2026-10-03*
 
-- **PHP UNIT/STATIC**: PASS. Código refatorado sem duplicação de lógicas de sessão e checagens estritas semânticas validadas em todo o codebase.
-- **CONFIG TEST**: PASS. Executado `php bin/check.php` para atestar fail-closed na configuração com ausência de HTTPS, flags seguras falsificadas ou DEBUG ativado incorretamente no ambiente production. 
-- **HTTP HEADER TEST**: PASS. O Cache-Control `no-store` e Request ID em headers validados via leitura minuciosa de Response APIs e Security headers globais da interface. Same-Origin isolado configurado. 
-- **AUTH INTEGRATION**: NOT EXECUTED. Não há framework rodando requisições com curl autônomas para validação e2e da rotação de token do Login neste ambiente.
+- **STATIC CONFIG LOGIC**: PASS. Código refatorado sem duplicação de lógicas de sessão e checagens estritas semânticas validadas em todo o codebase.
+- **BIN CHECK FULL RUN**: NOT EXECUTED / FAIL DUE TO MISSING MYSQL.
 - **MYSQL INTEGRATION**: NOT EXECUTED. PDO não sobe sem instância ativa.
-- **E2E**: NOT EXECUTED. Validações visuais dependem de Playwright na cloud ou intervenção manual de Dev tools perante UI de erro de autenticação.
+- **AUTH INTEGRATION**: NOT EXECUTED. Não há framework rodando requisições com curl autônomas para validação e2e da rotação de token do Login neste ambiente.
+- **HTTP LIVE TEST**: NOT EXECUTED. Validações visuais dependem de Playwright na cloud ou intervenção manual de Dev tools perante UI de erro de autenticação.

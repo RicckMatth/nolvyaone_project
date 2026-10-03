@@ -40,4 +40,10 @@ final class Env
         }
         return filter_var($value, FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? $default;
     }
+
+    public static function isDevelopmentEnvironment(): bool
+    {
+        $env = self::get('APP_ENV', 'production');
+        return in_array($env, ['local', 'development', 'testing'], true);
+    }
 }

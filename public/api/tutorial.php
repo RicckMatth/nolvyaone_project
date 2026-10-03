@@ -18,8 +18,8 @@ if (!preg_match('/^[a-z0-9._-]{1,80}$/', $pageKey)) {
     Response::json(['error' => 'Página de tutorial inválida.'], 422);
 }
 
-$workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
 try {
+    $workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
     WorkspacePolicy::requireSaveOwnTutorialPreference($workspace['role'] ?? null);
     WorkspaceRepository::saveTutorialPreference(
         (int)$workspace['id'],
@@ -33,4 +33,7 @@ try {
     Response::json(['error' => 'FORBIDDEN', 'message' => $e->getMessage()], 403);
 } catch (InvalidArgumentException $e) {
     Response::json(['error' => $e->getMessage()], 422);
+} catch (Throwable $e) {
+    $requestId = Security::logException('tutorial', $e);
+    Response::json(['error' => 'Erro interno ao salvar progresso do tutorial. Código: ' . $requestId], 500);
 }

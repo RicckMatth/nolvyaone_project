@@ -19,8 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (InvalidArgumentException $e) {
         $error = $e->getMessage();
     } catch (Throwable $e) {
-        $requestId = Security::requestId();
-        error_log(sprintf('[Nolvya][request=%s][login] %s code=%s in %s:%d', $requestId, get_class($e), $e->getCode(), $e->getFile(), $e->getLine()));
+        $requestId = Security::logException('login', $e);
         $error = 'Não foi possível entrar. Tente novamente. Código: ' . $requestId;
     }
 }

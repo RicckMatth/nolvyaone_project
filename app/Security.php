@@ -16,9 +16,8 @@ final class Security
         ini_set('session.use_trans_sid', '0');
 
         $https = self::isHttps();
-        $env = Env::get('APP_ENV', 'production');
         $secureCookie = Env::bool('SESSION_SECURE_COOKIE', $https);
-        if ($env === 'production') {
+        if (!Env::isDevelopmentEnvironment()) {
             $secureCookie = true;
         }
 
@@ -54,7 +53,7 @@ final class Security
         header('Pragma: no-cache');
         header('Expires: 0');
 
-        if (self::isHttps() && Env::get('APP_ENV', 'production') === 'production') {
+        if (self::isHttps() && !Env::isDevelopmentEnvironment()) {
             header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
         }
     }
@@ -78,5 +77,19 @@ final class Security
             self::$requestId = bin2hex(random_bytes(8));
         }
         return self::$requestId;
+    }
+
+    public static function logException(string $context, Throwable $e): string
+    {
+        $id = self::requestId();
+        error_log(sprintf('[Nolvya][request=%s][%s] %s code=%s in %s:%d', 
+            $id, 
+            $context, 
+            get_class($e), 
+            $e->getCode(), 
+            $e->getFile(), 
+            $e->getLine()
+        ));
+        return $id;
     }
 }
