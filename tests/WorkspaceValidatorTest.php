@@ -472,5 +472,35 @@ $state = buildValidState();
 $state['history']['baselineAt'] = "abc";
 runTest('timestamp_abc', $state, true);
 
+// TEST: invalid semantic date (Feb 31) -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-02-31T12:00:00Z";
+runTest('timestamp_invalid_semantic_date_feb_31', $state, true);
+
+// TEST: invalid semantic date (99-99) -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-99-99T12:00:00Z";
+runTest('timestamp_invalid_semantic_date_99_99', $state, true);
+
+// TEST: invalid time (25:00:00) -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T25:00:00Z";
+runTest('timestamp_invalid_time_25_hours', $state, true);
+
+// TEST: invalid time (23:99:00) -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T23:99:00Z";
+runTest('timestamp_invalid_time_99_minutes', $state, true);
+
+// TEST: invalid time (23:59:99) -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T23:59:99Z";
+runTest('timestamp_invalid_time_99_seconds', $state, true);
+
+// TEST: non ISO format (missing T) -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03 04:19:12";
+runTest('timestamp_missing_t', $state, true);
+
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);

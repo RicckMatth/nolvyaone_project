@@ -108,7 +108,20 @@ final class WorkspaceValidator
     private static function isValidTimestamp(mixed $value): bool
     {
         if (!is_string($value)) return false;
-        return (bool)preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/', $value);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/', $value)) {
+            return false;
+        }
+
+        try {
+            new \DateTimeImmutable($value);
+            $errors = \DateTimeImmutable::getLastErrors();
+            if ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+                return false;
+            }
+            return true;
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     private static function validateUser(mixed $user): void
