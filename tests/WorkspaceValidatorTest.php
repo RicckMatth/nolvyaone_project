@@ -502,5 +502,30 @@ $state = buildValidState();
 $state['history']['baselineAt'] = "2026-10-03 04:19:12";
 runTest('timestamp_missing_t', $state, true);
 
+// TEST: ISO offset valid (+23:59) -> PASS
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T04:19:12+23:59";
+runTest('timestamp_iso_offset_plus_2359', $state, false);
+
+// TEST: ISO offset valid (-23:59) -> PASS
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T04:19:12-23:59";
+runTest('timestamp_iso_offset_minus_2359', $state, false);
+
+// TEST: ISO offset invalid (+24:00) -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T04:19:12+24:00";
+runTest('timestamp_iso_offset_plus_2400', $state, true);
+
+// TEST: ISO offset invalid (-24:00) -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T04:19:12-24:00";
+runTest('timestamp_iso_offset_minus_2400', $state, true);
+
+// TEST: ISO offset invalid (+23:60) -> FAIL
+$state = buildValidState();
+$state['history']['baselineAt'] = "2026-10-03T04:19:12+23:60";
+runTest('timestamp_iso_offset_plus_2360', $state, true);
+
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);
