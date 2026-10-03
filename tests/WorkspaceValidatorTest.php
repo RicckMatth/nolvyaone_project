@@ -4,10 +4,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/../app/WorkspaceValidator.php';
 
 function buildValidState(): array {
+    $domainKeys = ['projects', 'tasks', 'goals', 'files', 'people', 'decisions', 'ideas', 'organizations', 'documents', 'calendar', 'constellations', 'relationships', 'flows'];
+    $baseline = [];
+    foreach ($domainKeys as $dk) {
+        $baseline[$dk] = [];
+    }
+
     return [
         'schemaVersion' => 3,
         'user' => ['name' => 'Test User'],
-        'settings' => ['theme' => 'dark'],
+        'settings' => ['collapsed' => false, 'reducedMotion' => false, 'theme' => 'Dark', 'accent' => 'Green', 'density' => 'Comfortable', 'language' => 'pt-BR', 'highContrast' => false],
         'projects' => [],
         'tasks' => [],
         'goals' => [],
@@ -27,7 +33,7 @@ function buildValidState(): array {
         'insightRegistry' => [],
         'history' => [
             'baselineAt' => gmdate('c'),
-            'baseline' => [],
+            'baseline' => $baseline,
             'changes' => []
         ]
     ];
@@ -61,37 +67,92 @@ function runTest(string $name, array $state, bool $expectException): void {
     }
 }
 
-// TEST A: Valid schema 3
+// TEST: valid canonical state
 runTest('valid_schema3', buildValidState(), false);
 
-// TEST B: Duplicate ID
+// TEST: duplicate IDs
 $state = buildValidState();
-$state['projects'][] = ['id' => 'dup_1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active'];
-$state['tasks'][] = ['id' => 'dup_1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done'];
-runTest('duplicate_id', $state, true);
+$state['projects'][] = ['id' => 'dup_1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['tasks'][] = ['id' => 'dup_1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+runTest('duplicate_ids', $state, true);
 
-// TEST C: Orphan Relationship
+// TEST: wrong collection type
 $state = buildValidState();
-$state['relationships'][] = ['id' => 'r1', 'source' => 'non_existent_1', 'target' => 'non_existent_2', 'type' => 'depends_on'];
-runTest('orphan_relationship', $state, true);
+$state['projects'][] = ['id' => 'p1', 'type' => 'task', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+runTest('wrong_collection_type', $state, true);
 
-// TEST D: Invalid Task Project
+// TEST: invalid current schema
 $state = buildValidState();
-$state['tasks'][] = ['id' => 't1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'project' => 'non_existent_project'];
-runTest('invalid_task_project', $state, true);
+$state['schemaVersion'] = 4;
+runTest('invalid_current_schema', $state, true);
 
-// TEST E: Invalid Bill Currency
+// TEST: valid real UI bill
 $state = buildValidState();
-$state['bills'][] = ['id' => 'b1', 'type' => 'bill', 'name' => 'B1', 'tags' => [], 'status' => 'active', 'amount' => 10, 'currency' => 'BTC', 'recurrence' => 'none'];
+$state['bills'][] = [
+    'id' => 'b1', 'title' => 'Netflix', 'amount' => 55.90, 'currency' => 'BRL', 'dueDate' => '2026-10-10', 
+    'reminderDays' => 3, 'reminderTime' => '10:00', 'notify' => true, 'notes' => 'Subscription', 
+    'recurrence' => 'monthly', 'paid' => false, 'paidAt' => null, 'createdAt' => gmdate('c'), 
+    'updatedAt' => gmdate('c'), 'lastNotifiedDate' => null
+];
+runTest('valid_bill_from_ui', $state, false);
+
+// TEST: invalid bill currency (fail test based on UI shape)
+$state = buildValidState();
+$state['bills'][] = [
+    'id' => 'b1', 'title' => 'Netflix', 'amount' => 55.90, 'currency' => 'BTC', 'dueDate' => '2026-10-10', 
+    'reminderDays' => 3, 'reminderTime' => '10:00', 'notify' => true, 'notes' => 'Subscription', 
+    'recurrence' => 'monthly', 'paid' => false, 'paidAt' => null, 'createdAt' => gmdate('c'), 
+    'updatedAt' => gmdate('c'), 'lastNotifiedDate' => null
+];
 runTest('invalid_bill_currency', $state, true);
 
-// TEST F: Invalid History Sequence
+// TEST: task project points to non-project
 $state = buildValidState();
-$state['history']['changes'] = [
-    ['sequence' => 1, 'entityId' => 'e1'],
-    ['sequence' => 1, 'entityId' => 'e2']
-];
-runTest('invalid_history_sequence', $state, true);
+$state['tasks'][] = ['id' => 't1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c'), 'project' => 'non_existent'];
+runTest('task_non_project', $state, true);
+
+// TEST: task project points to person
+$state = buildValidState();
+$state['people'][] = ['id' => 'person_1', 'type' => 'person', 'name' => 'John', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['tasks'][] = ['id' => 't1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c'), 'project' => 'person_1'];
+runTest('task_project_to_person', $state, true);
+
+// TEST: invalid relationship type
+$state = buildValidState();
+$state['projects'][] = ['id' => 'p1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['tasks'][] = ['id' => 't1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['relationships'][] = ['id' => 'r1', 'source' => 'p1', 'target' => 't1', 'type' => 'invalid_type'];
+runTest('invalid_relationship_type', $state, true);
+
+// TEST: invalid event
+$state = buildValidState();
+$state['events'][] = ['id' => 'ev1', 'type' => 'user_login', 'description' => 'Login', 'importance' => 'invalid', 'timestamp' => gmdate('c')];
+runTest('invalid_event', $state, true);
+
+// TEST: invalid flow
+$state = buildValidState();
+$state['flows'][] = ['id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'invalid', 'enabled' => true];
+runTest('invalid_flow', $state, true);
+
+// TEST: missing history baseline
+$state = buildValidState();
+unset($state['history']['baseline']);
+runTest('missing_history_baseline', $state, true);
+
+// TEST: invalid baselineAt
+$state = buildValidState();
+$state['history']['baselineAt'] = 'not-a-date';
+runTest('invalid_baselineAt', $state, true);
+
+// TEST: sequence zero
+$state = buildValidState();
+$state['history']['changes'][] = ['sequence' => 0, 'eventType' => 'create', 'collection' => 'projects', 'entityId' => 'p1', 'after' => ['id' => 'p1']];
+runTest('sequence_zero', $state, true);
+
+// TEST: change without before/after
+$state = buildValidState();
+$state['history']['changes'][] = ['sequence' => 1, 'eventType' => 'delete', 'collection' => 'projects', 'entityId' => 'p1'];
+runTest('change_without_before_after', $state, true);
 
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);

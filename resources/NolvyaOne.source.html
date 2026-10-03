@@ -2445,7 +2445,10 @@ const AppEvents = (() => {
 // Migration Implementations
 SchemaService.detectVersion = function(data) {
   if (!data) return 0;
-  if (typeof data.schemaVersion === "number") return Math.floor(data.schemaVersion);
+  if ("schemaVersion" in data) {
+    if (!Number.isInteger(data.schemaVersion) || data.schemaVersion < 1) throw Error("Invalid schema version");
+    return data.schemaVersion;
+  }
   if (data.version === 3 && data.history) return 3;
   if (data.history) return 2;
   return 1;
@@ -2454,7 +2457,7 @@ SchemaService.detectVersion = function(data) {
 MigrationService.migrate1to2 = function(data) {
   if (MigrationService.migrateLegacy) return MigrationService.migrateLegacy(data);
 
-  data.history = { baselineAt: DateUtils?.now ? DateUtils.now() : new Date().toISOString(), baseline: {}, changes: [] };
+  data.history = { baselineAt: new Date().toISOString(), baseline: {}, changes: [] };
   for (const k of ["projects", "tasks", "goals", "files", "people", "decisions", "ideas", "organizations", "documents", "calendar"]) {
     if (data[k]) data.history.baseline[k] = JSON.parse(JSON.stringify(data[k]));
   }
@@ -2469,6 +2472,9 @@ MigrationService.migrate2to3 = function(data) {
   delete data.version; 
   data.schemaVersion = 3; 
   if (data.history && !data.history.changes) data.history.changes = [];
+  if (!data.bills) data.bills = [];
+  if (!data.recentlyViewed) data.recentlyViewed = [];
+  if (!data.insightRegistry) data.insightRegistry = {};
   return data; 
 };
 
@@ -2582,7 +2588,7 @@ const dateText = v => new Date(v).toLocaleDateString(currentLocale(), {
 });
 const entityName = e => e?.name || e?.title || "Untitled";
 function seed() {
-  const dt = DateUtils?.now ? DateUtils.now() : new Date().toISOString();
+  const dt = new Date().toISOString();
   return {
     schemaVersion: 3,
     user: {
@@ -2611,7 +2617,7 @@ function seed() {
     insightRegistry: {},
     history: {
       baselineAt: dt,
-      baseline: { projects: [], tasks: [], goals: [], files: [], people: [], decisions: [], ideas: [], organizations: [], documents: [], calendar: [], constellations: [], relationships: [], events: [], flows: [], bills: [] },
+      baseline: { projects: [], tasks: [], goals: [], files: [], people: [], decisions: [], ideas: [], organizations: [], documents: [], calendar: [], constellations: [], relationships: [], flows: [] },
       changes: []
     },
     settings: {
@@ -2651,7 +2657,9 @@ function baseValidate(s) {
   }
   if (new Set(all).size !== all.length) throw Error("Duplicate entity IDs");
   const ids = new Set(all);
-  for (const key of ["relationships", "events", "flows", "constellations"]) if (!Array.isArray(s[key]) || s[key].length > 50000) throw Error("Invalid " + key);
+  for (const key of ["relationships", "events", "flows", "constellations", "bills", "recentlyViewed"]) if (!Array.isArray(s[key])) throw Error("Invalid " + key);
+  if (!s.insightRegistry || typeof s.insightRegistry !== "object") throw Error("Invalid insightRegistry");
+  if (!s.history || !s.history.baselineAt || !s.history.baseline || !Array.isArray(s.history.changes)) throw Error("Invalid history");
   for (const r of s.relationships) if (!ids.has(r.source) || !ids.has(r.target) || typeof r.type !== "string") throw Error("Invalid relationship");
   for (const t of s.tasks) if (t.project && !s.projects.some(p => p.id === t.project)) throw Error("Invalid project reference");
   for (const c of s.constellations) if (typeof c.id !== "string" || typeof c.name !== "string" || !/^#[0-9a-f]{6}$/i.test(c.color) || !Array.isArray(c.entities) || c.entities.some(id => !ids.has(id))) throw Error("Invalid constellation");
@@ -2674,10 +2682,13 @@ const CLEAN_TEST_RESET_KEY = "nolvya_clean_test_20261002_v2";
 StorageService.load = function() {
   try {
     const s = Repository.load("nolvya_state");
-    return s ? SchemaService.validate(s) : seed();
+    if (s) return SchemaService.validate(s);
+    const candidate = seed();
+    return SchemaService.validate(candidate);
   } catch {
     setTimeout(() => toast("Saved data could not be loaded. A fresh demo is open.", "error"), 500);
-    return seed();
+    const candidate = seed();
+    return SchemaService.validate(candidate);
   }
 }
 let AppState = StorageService.load();
@@ -4353,7 +4364,9 @@ function resetState() {
   selectedId = null;
   contextPath = [];
   graphFocus = null;
-  AppState = MigrationService.migrateToCurrent(seed());
+  const candidate = seed();
+  SchemaService.validate(candidate);
+  AppState = candidate;
   AppState.settings.language = "pt-BR";
   committedDomain = domain(AppState);
   historyRevision = AppState.history?.changes?.length || 0;
@@ -4372,7 +4385,7 @@ async function importWorkspace(file) {
     let candidate = parsed;
     if (SchemaService.detectVersion(parsed) < 3) candidate = MigrationService.migrateToCurrent(parsed);
     SchemaService.validate(candidate);
-    const pHTML = "<p>Schema: " + (candidate.schemaVersion || candidate.version || CURRENT_SCHEMA_VERSION) + "</p>" + "<p>" + (candidate.projects?.length || 0) + " Projects</p><p>Replace this workspace?</p>";
+    const pHTML = "<p>Schema: " + candidate.schemaVersion + "</p>" + "<p>" + (candidate.projects?.length || 0) + " Projects</p><p>Replace this workspace?</p>";
     modal(t("settings.importWs"), pHTML, button(t("common.cancel"), "close-modal") + button("Import", "phase-import", "primary"));
     $('[data-action="phase-import"]').addEventListener("click", () => {
       const backup = AppStore.getRealState() ? JSON.parse(JSON.stringify(AppStore.getRealState())) : null;
