@@ -1,0 +1,21 @@
+<?php
+declare(strict_types=1);
+
+$root = dirname(__DIR__);
+require_once $root . '/app/Env.php';
+Env::load($root . '/.env');
+
+$debug = Env::bool('APP_DEBUG', false);
+ini_set('display_errors', $debug ? '1' : '0');
+error_reporting(E_ALL);
+
+require_once $root . '/app/Database.php';
+require_once $root . '/app/Response.php';
+require_once $root . '/app/Security.php';
+require_once $root . '/app/Csrf.php';
+require_once $root . '/app/RateLimiter.php';
+require_once $root . '/app/WorkspaceValidator.php';
+require_once $root . '/app/WorkspaceRepository.php';
+require_once $root . '/app/Auth.php';
+
+Security::bootstrapSession();

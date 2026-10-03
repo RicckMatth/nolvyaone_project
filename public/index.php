@@ -1,0 +1,38 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__) . '/app/bootstrap.php';
+$user = Auth::requireUser();
+$workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
+$state = WorkspaceRepository::state((int)$workspace['id']);
+$onboarding = WorkspaceRepository::onboarding((int)$workspace['id']);
+$tutorialProgress = WorkspaceRepository::tutorialPreferences((int)$workspace['id'], (int)$user['id']);
+$nonce = Security::nonce();
+Security::sendHeaders($nonce);
+
+$bootstrap = [
+    'user' => ['publicId' => $user['public_id'], 'name' => $user['name'], 'email' => $user['email']],
+    'workspace' => ['publicId' => $workspace['public_id'], 'name' => $workspace['name'], 'role' => $workspace['role']],
+    'workspaceState' => $state['state'],
+    'workspaceVersion' => $state['version'],
+    'onboarding' => $onboarding,
+    'tutorialProgress' => $tutorialProgress,
+    'csrf' => Csrf::token(),
+    'endpoints' => [
+        'save' => '/api/save.php',
+        'onboarding' => '/api/onboarding.php',
+        'tutorial' => '/api/tutorial.php',
+        'health' => '/api/health.php',
+        'logout' => '/logout.php',
+    ],
+];
+
+$template = file_get_contents(dirname(__DIR__) . '/resources/NolvyaOne.server.html');
+if ($template === false) {
+    http_response_code(500); exit('Template não encontrado.');
+}
+$template = str_replace('<style>', '<style nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">', $template);
+$template = str_replace('<script>', '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">', $template);
+$bootstrapScript = '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">window.__NOLVYA_BOOTSTRAP__=' . json_encode($bootstrap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>';
+$template = str_replace('</head>', $bootstrapScript . '</head>', $template);
+
+echo $template;
