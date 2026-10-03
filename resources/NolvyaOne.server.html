@@ -2716,32 +2716,32 @@ function baseValidate(s) {
   return s;
 }
 
-StorageService.load = function() {
-  try {
-    const s = Repository.load("nolvya_state");
-    return s ? SchemaService.validate(s) : seed();
-  } catch {
-    setTimeout(() => toast("Saved data could not be loaded. A fresh demo is open.", "error"), 500);
-    return seed();
-  }
-}
-let AppState = StorageService.load();
-AppState.settings = {
-  ...AppState.settings,
-  ...Repository.load("nolvya_settings")
+const BootState = {
+  phase: "initializing",
+  error: null,
+  source: null,
+  dirty: false
 };
+let AppState = null;
+
+
 function baseSave() {
+  if (BootState.phase !== "ready" && BootState.phase !== "new") return;
+  if (!BootState.dirty) return;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
       Repository.save("nolvya_state", AppState);
       Repository.save("nolvya_settings", AppState.settings);
+      BootState.dirty = false;
     } catch {
       toast("Storage unavailable or full. Export your workspace to keep changes.", "error");
     }
   }, 180);
 }
 window.addEventListener("pagehide", () => {
+  if (BootState.phase !== "ready" && BootState.phase !== "new") return;
+  if (!BootState.dirty) return;
   try {
     Repository.save("nolvya_state", AppState);
   } catch {}
@@ -4195,6 +4195,8 @@ HistoryService.record = function(reason = "workspace_changed") {
   committedDomain = now;
 }
 StorageService.save = function() {
+  if (BootState.phase !== "ready" && BootState.phase !== "new") return;
+  BootState.dirty = true;
   HistoryService.record();
   baseSave();
 }
@@ -7977,12 +7979,72 @@ render = function() {
 
 
 // Pin and favorites are ordinary entity properties; existing exports remain valid.
-AppState = MigrationService.migrateToCurrent(AppState);
-committedDomain = domain(AppState);
-historyRevision = AppState.history.changes.length;
-render();
-if (!Repository.load("nolvya_onboarding")?.complete) welcome();
-StorageService.save();
+function renderErrorScreen(msg) {
+  document.body.innerHTML = `
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;text-align:center;padding:20px;font-family:system-ui,sans-serif;">
+      <h2>Não foi possível carregar este espaço com segurança.</h2>
+      <p>Seus dados no servidor não foram alterados.</p>
+      <p style="margin-bottom:24px;color:var(--muted, #98a2ad);">Recarregue a página ou exporte/investigue o estado antes de continuar.</p>
+      <button onclick="location.reload()" style="padding:10px 20px;border-radius:6px;background:var(--green, #00ff87);color:#000;border:none;cursor:pointer;font-weight:bold;">Recarregar página</button>
+      <small style="margin-top:20px;color:var(--muted);font-family:monospace;">${esc(String(msg))}</small>
+    </div>
+  `;
+}
+
+function initializeWorkspace() {
+  const boot = NolvyaServer.boot;
+  const version = Number(boot.workspaceVersion || 0);
+
+  if (!boot.workspaceState && version === 0) {
+    try {
+      AppState = seed();
+      BootState.phase = "new";
+      BootState.source = "seed";
+      AppState.settings = { ...AppState.settings, ...Repository.load("nolvya_settings") };
+      committedDomain = domain(AppState);
+      historyRevision = AppState.history.changes.length;
+      render();
+      if (!Repository.load("nolvya_onboarding")?.complete) welcome();
+    } catch (err) {
+      console.error("Failed to initialize new workspace seed", err);
+      BootState.phase = "error";
+      BootState.error = err;
+      renderErrorScreen(err.message);
+    }
+    return;
+  }
+
+  try {
+    const rawState = Repository.load("nolvya_state"); 
+    if (!rawState) throw new Error("No remote state found to load.");
+
+    let candidate = rawState;
+    if (SchemaService.detectVersion(candidate) < 3) {
+      candidate = MigrationService.migrateToCurrent(candidate);
+    }
+    candidate = SchemaService.validate(candidate);
+
+    AppState = candidate;
+    BootState.phase = "ready";
+    BootState.source = "server";
+    BootState.dirty = false;
+
+    AppState.settings = { ...AppState.settings, ...Repository.load("nolvya_settings") };
+    committedDomain = domain(AppState);
+    historyRevision = AppState.history.changes.length;
+
+    render();
+    if (!Repository.load("nolvya_onboarding")?.complete) welcome();
+  } catch (err) {
+    console.error("Boot failure:", err);
+    BootState.phase = "error";
+    BootState.error = err;
+    renderErrorScreen(err.message);
+  }
+}
+
+// A load failure must never fall back to seed because doing so could overwrite a valid remote workspace.
+initializeWorkspace();
 </script>
   </body>
 </html>
