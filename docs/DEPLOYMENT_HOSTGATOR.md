@@ -52,6 +52,7 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://seudominio.com.br
 SESSION_SECURE_COOKIE=true
+AUTH_TEST_BYPASS=false
 DB_HOST=localhost # Use o host indicado no painel (pode não ser localhost)
 DB_DATABASE=seuusuario_nolvya
 DB_USERNAME=seuusuario_dbuser
@@ -63,6 +64,16 @@ MAX_WORKSPACE_BYTES=8388608
 > `MAX_WORKSPACE_BYTES` não deve superar o limite configurado em `max_allowed_packet` no MySQL ou `memory_limit`/tamanho de requisição do PHP. O valor de 8388608 (~8MB) é tipicamente seguro, mas pode ser ajustado se o host permitir limites maiores.
 
 Nunca coloque `.env` dentro de `public_html`.
+
+## Produção Checklist
+
+Antes de disponibilizar para acesso real, confirme os seguintes itens em seu ambiente:
+- [ ] `APP_ENV=production`
+- [ ] `APP_DEBUG=false`
+- [ ] `AUTH_TEST_BYPASS=false`
+- [ ] `SESSION_SECURE_COOKIE=true`
+- [ ] HTTPS ativo no servidor
+- [ ] Banco de dados conectado corretamente
 
 ## Permissões
 

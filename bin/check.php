@@ -55,6 +55,16 @@ try {
     $checks['database_error'] = $e->getMessage();
 }
 
+$checks['auth_test_bypass'] = Env::bool('AUTH_TEST_BYPASS', false);
+if ($checks['auth_test_bypass']) {
+    $env = Env::get('APP_ENV', 'production');
+    $checks['auth_bypass_environment'] = $env === 'production' ? 'invalid (production)' : 'valid';
+    $checks['auth_test_user_id'] = Env::get('AUTH_TEST_USER_ID', 'not configured');
+    if ($env === 'production') {
+        $checks['security_error'] = 'AUTH_TEST_BYPASS is forbidden in production.';
+    }
+}
+
 foreach ($checks as $k => $v) {
     if (is_bool($v)) {
         $v = $v ? 'true' : 'false';
@@ -63,5 +73,9 @@ foreach ($checks as $k => $v) {
 }
 
 if (!$checks['database'] || !$checks['pdo_mysql']) {
+    exit(1);
+}
+
+if (($checks['auth_test_bypass'] ?? false) && Env::get('APP_ENV', 'production') === 'production') {
     exit(1);
 }

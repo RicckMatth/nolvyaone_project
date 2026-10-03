@@ -16,6 +16,7 @@ require_once $root . '/app/Csrf.php';
 require_once $root . '/app/RateLimiter.php';
 require_once $root . '/app/WorkspaceValidator.php';
 require_once $root . '/app/WorkspaceRepository.php';
+require_once $root . '/app/AuthTestBypass.php';
 require_once $root . '/app/Auth.php';
 
 Security::bootstrapSession();

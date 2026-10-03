@@ -5,13 +5,25 @@ final class Auth
 {
     public static function user(): ?array
     {
-        $id = 1; // $_SESSION['user_id'] ?? null;
+        if (AuthTestBypass::enabled()) {
+            $id = AuthTestBypass::userId();
+        } else {
+            $id = $_SESSION['user_id'] ?? null;
+        }
+
         if (!$id) {
             return null;
         }
+        
         $stmt = Database::connection()->prepare('SELECT id, public_id, name, email, created_at FROM users WHERE id = :id LIMIT 1');
         $stmt->execute([':id' => $id]);
-        return $stmt->fetch() ?: null;
+        $user = $stmt->fetch() ?: null;
+        
+        if (AuthTestBypass::enabled() && $user === null) {
+            throw new RuntimeException("Test bypass user with ID {$id} does not exist in database.");
+        }
+        
+        return $user;
     }
 
     public static function requireUser(): array

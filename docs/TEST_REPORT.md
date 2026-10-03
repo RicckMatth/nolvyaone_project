@@ -59,3 +59,12 @@
 - **UNIT PASS**: N/A
 - **MYSQL INTEGRATION**: NOT EXECUTED (Testes não executados porque não há serviço MySQL subindo dinamicamente para os agentes nesta run, mas todos os arquivos `schema.sql` validados, `bin/check.php` reportou os checks perfeitamente, e PDO emulações removidas).
 - **PENDING HOSTGATOR**: Manual check.
+
+## Secure Auth Test Bypass — Phase 03
+*Data da execução: 2026-10-02*
+
+- **STATIC PASS**: Sim. O hardcode `$id = 1` não foi encontrado globalmente; tudo substituído pela flag segura em variável de ambiente via AuthTestBypass.
+- **SECURITY GUARD (PRODUCTION)**: `bin/check.php` rejeita configuração que combine `APP_ENV=production` e `AUTH_TEST_BYPASS=true`. Além disso, a aplicação falhará early ao identificar a violação no fluxo de autenticação.
+- **CSRF STATUS**: Intacto. O bypass altera apenas a resolução de id; o CSRF atua independentemente da flag.
+- **WORKSPACE AUTHORIZATION STATUS**: Intacto. O usuário injetado obedece à listagem em `workspace_members`.
+- **LIMITATIONS**: O `logout` de uma sessão injetada por bypass apenas limpa a session (se houver), mas a flag no request seguinte reautentica no `user_id` de teste, o que é um comportamento esperado da conveniência de teste em ambiente local.

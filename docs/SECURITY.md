@@ -15,3 +15,23 @@
 ## Limitação consciente desta entrega
 
 As regras avançadas de domínio ainda são executadas majoritariamente no frontend atual e o backend valida o envelope/estrutura do workspace antes de persistir. Para um ambiente com múltiplos colaboradores simultâneos, a próxima etapa ideal é normalizar entidades críticas (projects/tasks/goals/bills/relationships) e mover cada mutation para endpoints específicos com Policies/ACLs.
+
+## Secure Auth Test Bypass
+
+Para facilitar o desenvolvimento e os testes do frontend, é possível configurar um bypass seguro que evita a tela de login.
+Esta funcionalidade é controlada puramente via variáveis de ambiente. O código-fonte nunca deve ser alterado (`$id = 1`) para testes.
+
+**Regras estritas:**
+- Serve somente para desenvolvimento/testes.
+- **Nunca deve ser habilitado em produção**. O bypass falhará imediatamente se `APP_ENV=production` e `AUTH_TEST_BYPASS=true`.
+- Não desabilita a proteção CSRF. As chamadas à API continuam seguras contra requests não intencionais.
+- Não ignora a autorização baseada em workspace (WorkspaceRepository continua validando).
+- Não cria usuários fake, exigindo que você configure explicitamente o `AUTH_TEST_USER_ID` para um usuário real existente no banco de dados.
+
+**Para habilitar localmente:**
+No seu arquivo `.env`:
+```env
+APP_ENV=local
+AUTH_TEST_BYPASS=true
+AUTH_TEST_USER_ID=1
+```
