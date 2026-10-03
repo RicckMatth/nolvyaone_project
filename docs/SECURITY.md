@@ -12,6 +12,16 @@
 - Logs: não registrar senha, CSRF, cookies ou segredo do banco.
 - Produção: `APP_DEBUG=false` e HTTPS obrigatório.
 
+## Database Runtime Security
+
+A inicialização e validação de comunicação com o banco de dados impõe segurança através de regras estritas:
+- MySQL/MariaDB único runtime (sem fallback para SQLite).
+- Uso obrigatório do driver `pdo_mysql`.
+- Preservação do `native prepares` e desativação do emulador PDO.
+- Configuração obrigatória do Charset para `utf8mb4`.
+- Configuração obrigatória da sessão do banco para `UTC` (`+00:00`).
+- Configuração inválida falha fechada (fail-closed), rejeitando completamente instâncias de `PDO` parciais no Singleton local do sistema se qualquer erro ocorrer na validação de rede ou driver.
+
 ## Limitação consciente desta entrega
 
 As regras avançadas de domínio ainda são executadas majoritariamente no frontend atual e o backend valida o envelope/estrutura do workspace antes de persistir. Para um ambiente com múltiplos colaboradores simultâneos, a próxima etapa ideal é normalizar entidades críticas (projects/tasks/goals/bills/relationships) e mover cada mutation para endpoints específicos com Policies/ACLs.

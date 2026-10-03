@@ -53,10 +53,12 @@ APP_DEBUG=false
 APP_URL=https://seudominio.com.br
 SESSION_SECURE_COOKIE=true
 AUTH_TEST_BYPASS=false
-DB_HOST=localhost # Use o host indicado no painel (pode não ser localhost)
+DB_HOST=localhost # Use o host fornecido pelo painel (pode não ser localhost)
+DB_PORT=3306
 DB_DATABASE=seuusuario_nolvya
 DB_USERNAME=seuusuario_dbuser
 DB_PASSWORD=senha-forte
+DB_CHARSET=utf8mb4
 MAX_WORKSPACE_BYTES=8388608
 ```
 
@@ -68,12 +70,17 @@ Nunca coloque `.env` dentro de `public_html`.
 ## Produção Checklist
 
 Antes de disponibilizar para acesso real, confirme os seguintes itens em seu ambiente:
+- [ ] PHP >= 8.2
 - [ ] `APP_ENV=production`
 - [ ] `APP_DEBUG=false`
 - [ ] `AUTH_TEST_BYPASS=false`
 - [ ] `SESSION_SECURE_COOKIE=true`
 - [ ] HTTPS ativo no servidor
+- [ ] PDO MySQL ativo
+- [ ] schema importado
 - [ ] Banco de dados conectado corretamente
+- [ ] php bin/check.php retorna PASS
+- [ ] exit code do check = 0
 
 ## Permissões
 

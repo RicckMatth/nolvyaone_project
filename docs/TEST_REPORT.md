@@ -57,7 +57,10 @@
 
 - **STATIC PASS**: Sim, PHP `php -l` executado em todos os arquivos (`.php`) da aplicação, nenhum erro de sintaxe. A auditoria identificou uso de SQLite em `Database.php`, `setup_sqlite.php` e `WorkspaceRepository.php` que foram convertidos e/ou removidos. Apenas `CURRENT_TIMESTAMP` e `NOW()` foram validados em queries e garantidos que operam perfeitamente para MySQL.
 - **UNIT PASS**: N/A
-- **MYSQL INTEGRATION**: NOT EXECUTED (Testes não executados porque não há serviço MySQL subindo dinamicamente para os agentes nesta run, mas todos os arquivos `schema.sql` validados, `bin/check.php` reportou os checks perfeitamente, e PDO emulações removidas).
+- **MYSQL INTEGRATION**: NOT EXECUTED.
+  - PHP lint executado;
+  - Validação estática executada atestando fail-closed no Singleton;
+  - Integração real pendente (Não há serviço MySQL subindo dinamicamente para execução plena e autônoma do bin/check.php nesta thread).
 - **PENDING HOSTGATOR**: Manual check.
 
 ## Secure Auth Test Bypass — Phase 03
