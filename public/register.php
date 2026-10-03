@@ -18,8 +18,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $userId = Auth::register((string)($_POST['name'] ?? ''), (string)($_POST['email'] ?? ''), $password);
         Auth::loginUserId($userId);
         Response::redirect('/');
-    } catch (Throwable $e) {
+    } catch (InvalidArgumentException $e) {
         $error = $e->getMessage();
+    } catch (Throwable $e) {
+        $requestId = Security::requestId();
+        error_log(sprintf('[Nolvya][request=%s][register] %s code=%s in %s:%d', $requestId, get_class($e), $e->getCode(), $e->getFile(), $e->getLine()));
+        $error = 'Não foi possível criar a conta. Código: ' . $requestId;
     }
 }
 $nonce = Security::nonce();

@@ -12,6 +12,16 @@
 - Logs: não registrar senha, CSRF, cookies ou segredo do banco.
 - Produção: `APP_DEBUG=false` e HTTPS obrigatório.
 
+## Production Boundary Hardening
+
+- **Production Debug Fail-safe:** Em produção (`APP_ENV=production`), o `display_errors` é forçado a `0`, mesmo se `APP_DEBUG=true` for definido acidentalmente. O `bin/check.php` detectará e reprovará a aplicação.
+- **Session Strict Mode:** `session.use_strict_mode = 1`, `session.use_only_cookies = 1` e `session.use_trans_sid = 0` garantem mitigação avançada de fixação de sessão.
+- **Secure Cookies:** O cookie de sessão tem os atributos `HttpOnly`, `SameSite=Lax` e, em produção, `Secure` é obrigatório.
+- **CSRF Rotation:** O token CSRF é explicitamente rotacionado em transições de autenticação (login e registro).
+- **No-Store:** Páginas autenticadas e com dados sensíveis utilizam cabeçalhos de controle de cache `Cache-Control: no-store, private, max-age=0` e `Pragma: no-cache`.
+- **Exception Hygiene:** Exceções internas (PDOException, RuntimeException) são ocultadas da interface. Mensagens genéricas com ID de requisição são devolvidas, evitando vazamento de SQLSTATE ou nomes de tabelas.
+- **Safe Logging:** Erros não esperados são registrados localmente no servidor junto ao Request ID, sem exposição de payload sensível (senhas, cookies ou DB passwords).
+
 ## Database Runtime Security
 
 A inicialização e validação de comunicação com o banco de dados impõe segurança através de regras estritas:

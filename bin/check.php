@@ -69,6 +69,56 @@ try {
     $healthy = false;
 }
 
+$appEnv = Env::get('APP_ENV', 'production');
+$checks['app_env'] = $appEnv;
+
+$appDebug = Env::bool('APP_DEBUG', false);
+$checks['app_debug'] = $appDebug;
+if ($appEnv === 'production' && $appDebug) {
+    $healthy = false;
+}
+
+$appUrl = Env::get('APP_URL', '');
+$parsedUrl = parse_url($appUrl);
+$checks['app_url'] = $appUrl;
+$checks['app_url_https'] = isset($parsedUrl['scheme']) && $parsedUrl['scheme'] === 'https' && !empty($parsedUrl['host']);
+if ($appEnv === 'production' && !$checks['app_url_https']) {
+    $healthy = false;
+}
+
+$sessionSecureConfig = Env::bool('SESSION_SECURE_COOKIE', false);
+$checks['session_secure_cookie_config'] = $sessionSecureConfig;
+if ($appEnv === 'production' && !$sessionSecureConfig) {
+    $healthy = false;
+}
+
+$displayErrors = ini_get('display_errors');
+$checks['display_errors'] = $displayErrors;
+if ($appEnv === 'production' && ($displayErrors === '1' || strtolower((string)$displayErrors) === 'on' || strtolower((string)$displayErrors) === 'true')) {
+    $healthy = false;
+}
+
+$checks['session.use_strict_mode'] = ini_get('session.use_strict_mode') === '1';
+if (!$checks['session.use_strict_mode']) $healthy = false;
+
+$checks['session.use_only_cookies'] = ini_get('session.use_only_cookies') === '1';
+if (!$checks['session.use_only_cookies']) $healthy = false;
+
+$checks['session.use_trans_sid'] = ini_get('session.use_trans_sid') === '0';
+if (!$checks['session.use_trans_sid']) $healthy = false;
+
+$cookieParams = session_get_cookie_params();
+$checks['cookie_httponly'] = $cookieParams['httponly'] === true;
+if (!$checks['cookie_httponly']) $healthy = false;
+
+$checks['cookie_samesite'] = strtolower((string)$cookieParams['samesite']) === 'lax';
+if (!$checks['cookie_samesite']) $healthy = false;
+
+$checks['cookie_secure'] = $cookieParams['secure'] === true;
+if ($appEnv === 'production' && !$checks['cookie_secure']) {
+    $healthy = false;
+}
+
 $checks['auth_test_bypass'] = Env::bool('AUTH_TEST_BYPASS', false);
 if ($checks['auth_test_bypass']) {
     $env = Env::get('APP_ENV', 'production');

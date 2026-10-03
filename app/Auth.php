@@ -44,7 +44,7 @@ final class Auth
         $email = mb_strtolower(trim($email));
         $ip = Security::clientIp();
         if (RateLimiter::tooManyLoginAttempts($email, $ip)) {
-            throw new RuntimeException('Muitas tentativas. Aguarde alguns minutos e tente novamente.');
+            throw new InvalidArgumentException('Muitas tentativas. Aguarde alguns minutos e tente novamente.');
         }
 
         $stmt = Database::connection()->prepare('SELECT id, password_hash FROM users WHERE email = :email LIMIT 1');
@@ -66,7 +66,7 @@ final class Auth
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int)$row['id'];
         $_SESSION['workspace_id'] = WorkspaceRepository::firstWorkspaceIdForUser((int)$row['id']);
-        Csrf::token();
+        Csrf::rotate();
         return true;
     }
 
@@ -88,7 +88,7 @@ final class Auth
             $check = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
             $check->execute([':email' => $email]);
             if ($check->fetch()) {
-                throw new RuntimeException('Este e-mail já está cadastrado.');
+                throw new InvalidArgumentException('Não foi possível criar a conta com esses dados. Se você já possui uma conta, tente entrar.');
             }
 
             $stmt = $pdo->prepare(
@@ -138,7 +138,7 @@ final class Auth
             );
             $prefs->execute([':workspace_id' => $workspaceId]);
 
-            self::auditWithPdo($pdo, $userId, $workspaceId, 'user_registered', ['email' => $email]);
+            self::auditWithPdo($pdo, $userId, $workspaceId, 'user_registered', []);
             return $userId;
         });
     }
@@ -148,7 +148,7 @@ final class Auth
         session_regenerate_id(true);
         $_SESSION['user_id'] = $userId;
         $_SESSION['workspace_id'] = WorkspaceRepository::firstWorkspaceIdForUser($userId);
-        Csrf::token();
+        Csrf::rotate();
     }
 
     public static function logout(): void
@@ -161,7 +161,14 @@ final class Auth
         $_SESSION = [];
         if (ini_get('session.use_cookies')) {
             $params = session_get_cookie_params();
-            setcookie(session_name(), '', time() - 42000, $params['path'], $params['domain'], $params['secure'], $params['httponly']);
+            setcookie(session_name(), '', [
+                'expires' => time() - 42000,
+                'path' => $params['path'],
+                'domain' => $params['domain'],
+                'secure' => $params['secure'],
+                'httponly' => $params['httponly'],
+                'samesite' => $params['samesite']
+            ]);
         }
         session_destroy();
     }

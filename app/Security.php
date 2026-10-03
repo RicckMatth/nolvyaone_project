@@ -3,17 +3,31 @@ declare(strict_types=1);
 
 final class Security
 {
+    public static function isHttps(): bool
+    {
+        return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    }
+
     public static function bootstrapSession(): void
     {
-        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        ini_set('session.use_trans_sid', '0');
+
+        $https = self::isHttps();
+        $env = Env::get('APP_ENV', 'production');
+        $secureCookie = Env::bool('SESSION_SECURE_COOKIE', $https);
+        if ($env === 'production') {
+            $secureCookie = true;
+        }
 
         session_name(Env::get('SESSION_NAME', 'nolvya_session') ?: 'nolvya_session');
         session_set_cookie_params([
             'lifetime' => 0,
             'path' => '/',
             'domain' => '',
-            'secure' => Env::bool('SESSION_SECURE_COOKIE', $https),
+            'secure' => $secureCookie,
             'httponly' => true,
             'samesite' => 'Lax',
         ]);
@@ -32,10 +46,15 @@ final class Security
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
         header('X-Frame-Options: DENY');
         header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-{$nonce}'; style-src 'self' 'unsafe-inline' 'nonce-{$nonce}'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'");
+        header('Cross-Origin-Opener-Policy: same-origin');
+        header('Cross-Origin-Resource-Policy: same-origin');
+        header('X-Permitted-Cross-Domain-Policies: none');
+        header('X-Request-ID: ' . self::requestId());
+        header('Cache-Control: no-store, private, max-age=0');
+        header('Pragma: no-cache');
+        header('Expires: 0');
 
-        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
-            || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
-        if ($https && Env::get('APP_ENV', 'production') === 'production') {
+        if (self::isHttps() && Env::get('APP_ENV', 'production') === 'production') {
             header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
         }
     }
@@ -49,5 +68,15 @@ final class Security
     public static function randomPublicId(): string
     {
         return bin2hex(random_bytes(16));
+    }
+
+    private static ?string $requestId = null;
+
+    public static function requestId(): string
+    {
+        if (self::$requestId === null) {
+            self::$requestId = bin2hex(random_bytes(8));
+        }
+        return self::$requestId;
     }
 }

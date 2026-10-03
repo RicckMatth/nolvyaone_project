@@ -11,6 +11,12 @@ final class Csrf
         return $_SESSION['csrf_token'];
     }
 
+    public static function rotate(): string
+    {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        return $_SESSION['csrf_token'];
+    }
+
     public static function verify(?string $candidate): bool
     {
         return is_string($candidate)

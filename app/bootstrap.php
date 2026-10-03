@@ -5,8 +5,11 @@ $root = dirname(__DIR__);
 require_once $root . '/app/Env.php';
 Env::load($root . '/.env');
 
-$debug = Env::bool('APP_DEBUG', false);
-ini_set('display_errors', $debug ? '1' : '0');
+$appEnv = Env::get('APP_ENV', 'production');
+$debugRequested = Env::bool('APP_DEBUG', false);
+
+$effectiveDebug = $appEnv !== 'production' && $debugRequested;
+ini_set('display_errors', $effectiveDebug ? '1' : '0');
 error_reporting(E_ALL);
 
 require_once $root . '/app/Database.php';

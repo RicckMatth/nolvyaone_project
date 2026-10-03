@@ -16,8 +16,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Auth::audit((int)$user['id'], (int)$workspace['id'], 'login', []);
             Response::redirect('/');
         }
+    } catch (InvalidArgumentException $e) {
+        $error = $e->getMessage();
     } catch (Throwable $e) {
-        $error = Env::bool('APP_DEBUG', false) ? $e->getMessage() : 'Não foi possível entrar. Tente novamente.';
+        $requestId = Security::requestId();
+        error_log(sprintf('[Nolvya][request=%s][login] %s code=%s in %s:%d', $requestId, get_class($e), $e->getCode(), $e->getFile(), $e->getLine()));
+        $error = 'Não foi possível entrar. Tente novamente. Código: ' . $requestId;
     }
 }
 $nonce = Security::nonce();

@@ -42,6 +42,7 @@ try {
 } catch (LengthException|InvalidArgumentException $e) {
     Response::json(['error' => $e->getMessage()], 422);
 } catch (Throwable $e) {
-    error_log('[Nolvya save] ' . $e->getMessage());
-    Response::json(['error' => 'Não foi possível salvar o workspace.'], 500);
+    $requestId = Security::requestId();
+    error_log(sprintf('[Nolvya][request=%s][save] %s code=%s in %s:%d', $requestId, get_class($e), $e->getCode(), $e->getFile(), $e->getLine()));
+    Response::json(['error' => 'Não foi possível salvar o workspace. Código: ' . $requestId], 500);
 }

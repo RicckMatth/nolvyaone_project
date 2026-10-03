@@ -65,16 +65,17 @@ MAX_WORKSPACE_BYTES=8388608
 > [!NOTE]
 > `MAX_WORKSPACE_BYTES` não deve superar o limite configurado em `max_allowed_packet` no MySQL ou `memory_limit`/tamanho de requisição do PHP. O valor de 8388608 (~8MB) é tipicamente seguro, mas pode ser ajustado se o host permitir limites maiores.
 
-Nunca coloque `.env` dentro de `public_html`.
+Nunca coloque `.env` dentro de `public_html`. Em `production`, o runtime forçará o `display_errors` para off, exigirá cookie seguro e o `bin/check.php` falhará caso a configuração não esteja rigorosamente segura.
 
 ## Produção Checklist
 
 Antes de disponibilizar para acesso real, confirme os seguintes itens em seu ambiente:
 - [ ] PHP >= 8.2
 - [ ] `APP_ENV=production`
-- [ ] `APP_DEBUG=false`
+- [ ] `APP_DEBUG=false` (verificado ativamente pelo `bin/check.php`)
 - [ ] `AUTH_TEST_BYPASS=false`
-- [ ] `SESSION_SECURE_COOKIE=true`
+- [ ] `SESSION_SECURE_COOKIE=true` (obrigatório em produção)
+- [ ] `APP_URL` com protocolo `https://` (obrigatório em produção)
 - [ ] HTTPS ativo no servidor
 - [ ] PDO MySQL ativo
 - [ ] schema importado
