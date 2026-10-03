@@ -2725,6 +2725,7 @@ const Repository = {
 };
 function baseValidate(s) {
   if (!s || s.schemaVersion !== 3 || !s.user || typeof s.user.name !== "string" || !s.settings) throw Error("Unsupported workspace format");
+  if (!["Dark", "Black", "System"].includes(s.settings.theme) || !["Green", "Blue", "Violet"].includes(s.settings.accent) || !["Comfortable", "Compact"].includes(s.settings.density) || !["pt-BR", "en"].includes(s.settings.language)) throw Error("Invalid settings");
   const all = [];
   for (const key of Object.values(collections)) {
     if (!Array.isArray(s[key]) || s[key].length > 10000) throw Error("Missing collection: " + key);
@@ -2743,6 +2744,7 @@ function baseValidate(s) {
   for (const t of s.tasks) if (t.project && !s.projects.some(p => p.id === t.project)) throw Error("Invalid project reference");
   for (const c of s.constellations) if (typeof c.id !== "string" || typeof c.name !== "string" || !/^#[0-9a-f]{6}$/i.test(c.color) || !Array.isArray(c.entities) || c.entities.some(id => !ids.has(id))) throw Error("Invalid constellation");
   for (const e of s.events) if (typeof e.description !== "string" || typeof e.type !== "string" || !["Low", "Medium", "High", "Critical"].includes(e.importance) || !Number.isFinite(Date.parse(e.timestamp))) throw Error("Invalid activity");
+  for (const b of s.bills) if (typeof b.id !== "string" || typeof b.title !== "string" || !Number.isFinite(b.amount) || b.amount < 0 || !["BRL", "USD", "EUR"].includes(b.currency) || !Number.isFinite(Date.parse(b.dueDate)) || !["none", "weekly", "monthly", "yearly"].includes(b.recurrence)) throw Error("Invalid bill");
   for (const f of s.flows) {
     if (typeof f.name !== "string" || !["task_blocked", "task_completed", "goal_updated", "connection_created"].includes(f.trigger) || !["Any", "High", "Medium", "Low"].includes(f.condition) || !["pulse", "timeline"].includes(f.action) || typeof f.enabled !== "boolean") throw Error("Invalid flow");
     if (f.graph) {

@@ -115,11 +115,11 @@
 - **MYSQL TEST**: NOT EXECUTED.
 - **E2E**: NOT EXECUTED.
 
-## Phase 06.R / 06.R2 — Canonical Schema Final Hardening
+## Phase 06.R / 06.R2 / 06.R3 — Canonical Schema Final Hardening
 *Data da execução: 2026-10-03*
 
-- **TEST FIXTURES**: Expandido WorkspaceValidatorTest para 22 assertions cobrindo Bills UI Format, IDs duplicados, Sequence limits, Dates validation, Types rejection, Flow graphs, Edge cases de Type Mismatch, etc. Comando `php tests/WorkspaceValidatorTest.php` foi executado resultando em 22 PASS e 0 FAIL.
-- **JS VALIDATOR / PARITY**: `SchemaService.validate()` foi blindado e a responsabilidade de requerer History Validation foi movida do `baseValidate` para a raiz `SchemaService`, permitindo testes de replay consistentes no core isolando as chamadas e evitando `false-negatives` de `history: undefined`. Boot e Import rodam os mesmos schemas em Source/Server preservando migration flow.
+- **TEST FIXTURES**: Expandido WorkspaceValidatorTest para 37 assertions cobrindo Bills UI Format, IDs duplicados, Sequence limits, Dates validation, Types rejection, Edge cases de Type Mismatch. Para a fase 06.R3, adicionados testes minuciosos de validação de fluxo (Flow Nodes Value Parity, Connectivity, Cycles, Target Rules) e validação restrita de Settings Enums (`theme`, `language`). Comando `php tests/WorkspaceValidatorTest.php` foi executado resultando em 37 PASS e 0 FAIL.
+- **JS VALIDATOR / PARITY**: `SchemaService.validate()` foi blindado e a responsabilidade de requerer History Validation foi movida do `baseValidate` para a raiz `SchemaService`, permitindo testes de replay consistentes no core isolando as chamadas e evitando `false-negatives` de `history: undefined`. Bills e Settings agora sofrem a mesma assertividade rígida (`dueDate`, enum validation, etc) ainda no cliente. Boot e Import rodam os mesmos schemas em Source/Server preservando migration flow.
 - **TYPE STRICTNESS**: PHP agora proibe `array`, `string` e escalares falsificados em `numeric` checks e calls passíveis de warnings usando tipagem forçada estrita, retornando elegantemente HTTP 422 (WorkspaceValidationException).
-- **REGRESSIONS**: Preservados Safe Boot, Zero auto-save in migrations, ACL e Time Machine. 
+- **REGRESSIONS**: Preservados Safe Boot, Zero auto-save in migrations, ACL e Time Machine. O script `seed()` continua gerando state nativo com compatibilidade 100%.
 - **PHP LINT**: Executado (`php -l`) com sucesso.

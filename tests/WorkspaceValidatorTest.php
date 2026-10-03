@@ -200,5 +200,217 @@ $state = buildValidState();
 $state['flows'][] = ['id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true, 'graph' => 'invalid_string'];
 runTest('invalid_flow_graph_type', $state, true);
 
+// TEST: theme Black -> PASS
+$state = buildValidState();
+$state['settings']['theme'] = 'Black';
+runTest('theme_Black', $state, false);
+
+// TEST: theme Light -> FAIL
+$state = buildValidState();
+$state['settings']['theme'] = 'Light';
+runTest('theme_Light', $state, true);
+
+// TEST: language en -> PASS
+$state = buildValidState();
+$state['settings']['language'] = 'en';
+runTest('language_en', $state, false);
+
+// TEST: language en-US -> FAIL
+$state = buildValidState();
+$state['settings']['language'] = 'en-US';
+runTest('language_en_US', $state, true);
+
+// TEST: valid flowTemplate equivalent -> PASS
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n2', 'type' => 'condition', 'value' => 'Any', 'label' => 'Co', 'x' => 10, 'y' => 10],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'pulse', 'importance' => 'Low', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [
+            ['source' => 'n1', 'target' => 'n2', 'port' => 'next'],
+            ['source' => 'n2', 'target' => 'n3', 'port' => 'yes'],
+            ['source' => 'n2', 'target' => 'n3', 'port' => 'no']
+        ]
+    ]
+];
+runTest('valid_flow_graph', $state, false);
+
+// TEST: trigger value invalid -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'invalid_trigger_value', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [['source' => 'n1', 'target' => 'n3', 'port' => 'next']]
+    ]
+];
+runTest('trigger_value_invalid', $state, true);
+
+// TEST: condition value invalid -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n2', 'type' => 'condition', 'value' => 'invalid_cond', 'label' => 'Co', 'x' => 10, 'y' => 10],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [
+            ['source' => 'n1', 'target' => 'n2', 'port' => 'next'],
+            ['source' => 'n2', 'target' => 'n3', 'port' => 'yes'],
+            ['source' => 'n2', 'target' => 'n3', 'port' => 'no']
+        ]
+    ]
+];
+runTest('condition_value_invalid', $state, true);
+
+// TEST: action value invalid -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'invalid_act', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [['source' => 'n1', 'target' => 'n3', 'port' => 'next']]
+    ]
+];
+runTest('action_value_invalid', $state, true);
+
+// TEST: two triggers -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n1_b', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr2', 'x' => 0, 'y' => 0],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [
+            ['source' => 'n1', 'target' => 'n3', 'port' => 'next'],
+            ['source' => 'n1_b', 'target' => 'n3', 'port' => 'next']
+        ]
+    ]
+];
+runTest('two_triggers', $state, true);
+
+// TEST: trigger wrong port -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [['source' => 'n1', 'target' => 'n3', 'port' => 'invalid_port']]
+    ]
+];
+runTest('trigger_wrong_port', $state, true);
+
+// TEST: condition missing no branch -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n2', 'type' => 'condition', 'value' => 'Any', 'label' => 'Co', 'x' => 10, 'y' => 10],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [
+            ['source' => 'n1', 'target' => 'n2', 'port' => 'next'],
+            ['source' => 'n2', 'target' => 'n3', 'port' => 'yes']
+        ]
+    ]
+];
+runTest('condition_missing_no_branch', $state, true);
+
+// TEST: action outgoing edge -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20],
+            ['id' => 'n4', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [
+            ['source' => 'n1', 'target' => 'n3', 'port' => 'next'],
+            ['source' => 'n3', 'target' => 'n4', 'port' => 'next']
+        ]
+    ]
+];
+runTest('action_outgoing_edge', $state, true);
+
+// TEST: edge targets trigger -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n2', 'type' => 'condition', 'value' => 'Any', 'label' => 'Co', 'x' => 10, 'y' => 10],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [
+            ['source' => 'n1', 'target' => 'n2', 'port' => 'next'],
+            ['source' => 'n2', 'target' => 'n3', 'port' => 'yes'],
+            ['source' => 'n2', 'target' => 'n1', 'port' => 'no']
+        ]
+    ]
+];
+runTest('edge_targets_trigger', $state, true);
+
+// TEST: cycle -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n2', 'type' => 'condition', 'value' => 'Any', 'label' => 'Co', 'x' => 10, 'y' => 10],
+            ['id' => 'n3', 'type' => 'condition', 'value' => 'Any', 'label' => 'Co2', 'x' => 10, 'y' => 10],
+            ['id' => 'n4', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [
+            ['source' => 'n1', 'target' => 'n2', 'port' => 'next'],
+            ['source' => 'n2', 'target' => 'n3', 'port' => 'yes'],
+            ['source' => 'n2', 'target' => 'n4', 'port' => 'no'],
+            ['source' => 'n3', 'target' => 'n2', 'port' => 'yes'], // Cycle: n2 -> n3 -> n2
+            ['source' => 'n3', 'target' => 'n4', 'port' => 'no']
+        ]
+    ]
+];
+runTest('cycle', $state, true);
+
+// TEST: disconnected node -> FAIL
+$state = buildValidState();
+$state['flows'][] = [
+    'id' => 'f1', 'name' => 'F1', 'trigger' => 'task_completed', 'condition' => 'Any', 'action' => 'pulse', 'enabled' => true,
+    'graph' => [
+        'nodes' => [
+            ['id' => 'n1', 'type' => 'trigger', 'value' => 'task_completed', 'label' => 'Tr', 'x' => 0, 'y' => 0],
+            ['id' => 'n2', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac', 'x' => 20, 'y' => 20],
+            ['id' => 'n3', 'type' => 'action', 'value' => 'pulse', 'label' => 'Ac2', 'x' => 20, 'y' => 20]
+        ],
+        'edges' => [
+            ['source' => 'n1', 'target' => 'n2', 'port' => 'next']
+        ]
+    ]
+];
+runTest('disconnected_node', $state, true);
+
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);

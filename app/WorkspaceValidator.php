@@ -128,10 +128,10 @@ final class WorkspaceValidator
         }
         if (isset($settings['collapsed']) && !is_bool($settings['collapsed'])) throw new WorkspaceValidationException('Invalid setting: collapsed.');
         if (isset($settings['reducedMotion']) && !is_bool($settings['reducedMotion'])) throw new WorkspaceValidationException('Invalid setting: reducedMotion.');
-        if (isset($settings['theme']) && !in_array($settings['theme'], ['Dark', 'Light', 'System'], true)) throw new WorkspaceValidationException('Invalid setting: theme.');
+        if (isset($settings['theme']) && !in_array($settings['theme'], ['Dark', 'Black', 'System'], true)) throw new WorkspaceValidationException('Invalid setting: theme.');
         if (isset($settings['accent']) && !in_array($settings['accent'], ['Green', 'Blue', 'Violet'], true)) throw new WorkspaceValidationException('Invalid setting: accent.');
         if (isset($settings['density']) && !in_array($settings['density'], ['Compact', 'Comfortable'], true)) throw new WorkspaceValidationException('Invalid setting: density.');
-        if (isset($settings['language']) && !in_array($settings['language'], ['pt-BR', 'en-US'], true)) throw new WorkspaceValidationException('Invalid setting: language.');
+        if (isset($settings['language']) && !in_array($settings['language'], ['pt-BR', 'en'], true)) throw new WorkspaceValidationException('Invalid setting: language.');
         if (isset($settings['highContrast']) && !is_bool($settings['highContrast'])) throw new WorkspaceValidationException('Invalid setting: highContrast.');
     }
 
@@ -270,7 +270,10 @@ final class WorkspaceValidator
                 $edges = $f['graph']['edges'] ?? null;
                 if (!is_array($nodes) || count($nodes) > 100) throw new WorkspaceValidationException('Invalid flow graph nodes.');
                 if (!is_array($edges) || count($edges) > 300) throw new WorkspaceValidationException('Invalid flow graph edges.');
-                $nodeIds = [];
+                
+                $nodeMap = [];
+                $triggerCount = 0;
+                
                 foreach ($nodes as $n) {
                     if (!is_array($n)) throw new WorkspaceValidationException('Invalid flow graph node.');
                     if (empty($n['id']) || !is_string($n['id'])) throw new WorkspaceValidationException('Invalid flow graph node id.');
@@ -278,16 +281,91 @@ final class WorkspaceValidator
                     if (!isset($n['label']) || !is_string($n['label'])) throw new WorkspaceValidationException('Invalid flow graph node label.');
                     if (!isset($n['x']) || (!is_int($n['x']) && !is_float($n['x'])) || is_nan((float)$n['x']) || is_infinite((float)$n['x'])) throw new WorkspaceValidationException('Invalid flow graph node x.');
                     if (!isset($n['y']) || (!is_int($n['y']) && !is_float($n['y'])) || is_nan((float)$n['y']) || is_infinite((float)$n['y'])) throw new WorkspaceValidationException('Invalid flow graph node y.');
-                    if (isset($nodeIds[$n['id']])) throw new WorkspaceValidationException('Duplicate flow graph node.');
-                    $nodeIds[$n['id']] = true;
+                    
+                    if ($n['type'] === 'trigger') {
+                        $triggerCount++;
+                        if (empty($n['value']) || !in_array($n['value'], self::FLOW_TRIGGERS, true)) throw new WorkspaceValidationException('Invalid flow trigger node value.');
+                    } elseif ($n['type'] === 'condition') {
+                        if (empty($n['value']) || !in_array($n['value'], self::FLOW_CONDITIONS, true)) throw new WorkspaceValidationException('Invalid flow condition node value.');
+                    } elseif ($n['type'] === 'action') {
+                        if (empty($n['value']) || !in_array($n['value'], ['pulse', 'timeline', 'none'], true)) throw new WorkspaceValidationException('Invalid flow action node value.');
+                        if (isset($n['importance']) && !in_array($n['importance'], self::EVENT_IMPORTANCES, true)) throw new WorkspaceValidationException('Invalid flow action node importance.');
+                    }
+                    
+                    if (isset($nodeMap[$n['id']])) throw new WorkspaceValidationException('Duplicate flow graph node.');
+                    $nodeMap[$n['id']] = $n['type'];
                 }
+                
+                if ($triggerCount !== 1) throw new WorkspaceValidationException('Graph must have exactly 1 trigger node.');
+                
+                $adj = [];
+                foreach ($nodeMap as $id => $t) {
+                    $adj[$id] = [];
+                }
+                
+                $outgoingCount = [];
+                $outgoingPorts = [];
+                
                 foreach ($edges as $edge) {
                     if (!is_array($edge)) throw new WorkspaceValidationException('Invalid flow graph edge.');
-                    if (empty($edge['source']) || !isset($nodeIds[$edge['source']])) throw new WorkspaceValidationException('Invalid flow graph edge source.');
-                    if (empty($edge['target']) || !isset($nodeIds[$edge['target']])) throw new WorkspaceValidationException('Invalid flow graph edge target.');
+                    if (empty($edge['source']) || !isset($nodeMap[$edge['source']])) throw new WorkspaceValidationException('Invalid flow graph edge source.');
+                    if (empty($edge['target']) || !isset($nodeMap[$edge['target']])) throw new WorkspaceValidationException('Invalid flow graph edge target.');
                     if ($edge['source'] === $edge['target']) throw new WorkspaceValidationException('Self-edge is invalid.');
-                    if (isset($edge['port']) && !is_string($edge['port'])) throw new WorkspaceValidationException('Invalid flow graph edge port.');
+                    if (empty($edge['port']) || !is_string($edge['port'])) throw new WorkspaceValidationException('Invalid flow graph edge port.');
+                    
+                    if ($nodeMap[$edge['target']] === 'trigger') throw new WorkspaceValidationException('No edge can target a trigger.');
+                    
+                    $adj[$edge['source']][] = $edge['target'];
+                    $outgoingCount[$edge['source']] = ($outgoingCount[$edge['source']] ?? 0) + 1;
+                    $outgoingPorts[$edge['source']][] = $edge['port'];
                 }
+                
+                foreach ($nodeMap as $id => $type) {
+                    $outCount = $outgoingCount[$id] ?? 0;
+                    $ports = $outgoingPorts[$id] ?? [];
+                    if ($type === 'trigger') {
+                        if ($outCount !== 1 || $ports[0] !== 'next') throw new WorkspaceValidationException('Trigger must have exactly 1 outgoing edge with port next.');
+                    } elseif ($type === 'condition') {
+                        if ($outCount !== 2 || !in_array('yes', $ports, true) || !in_array('no', $ports, true)) throw new WorkspaceValidationException('Condition must have exactly 2 outgoing edges (yes and no).');
+                    } elseif ($type === 'action') {
+                        if ($outCount !== 0) throw new WorkspaceValidationException('Action must have zero outgoing edges.');
+                    }
+                }
+                
+                // Reachability and Cycle Detection
+                $visited = [];
+                $recStack = [];
+                $hasAction = false;
+                
+                $triggerId = null;
+                foreach ($nodeMap as $id => $type) {
+                    if ($type === 'trigger') {
+                        $triggerId = $id;
+                        break;
+                    }
+                }
+                
+                $dfs = function($u) use (&$dfs, &$visited, &$recStack, &$hasAction, &$adj, &$nodeMap) {
+                    $visited[$u] = true;
+                    $recStack[$u] = true;
+                    
+                    if ($nodeMap[$u] === 'action') $hasAction = true;
+                    
+                    foreach ($adj[$u] as $v) {
+                        if (!isset($visited[$v])) {
+                            if ($dfs($v)) return true; // Cycle found
+                        } elseif (isset($recStack[$v]) && $recStack[$v]) {
+                            return true; // Cycle found
+                        }
+                    }
+                    $recStack[$u] = false;
+                    return false;
+                };
+                
+                if ($dfs($triggerId)) throw new WorkspaceValidationException('Graph must not contain cycles.');
+                
+                if (count($visited) !== count($nodeMap)) throw new WorkspaceValidationException('All nodes must be reachable from the trigger.');
+                if (!$hasAction) throw new WorkspaceValidationException('Graph must reach at least one action.');
             }
         }
     }
