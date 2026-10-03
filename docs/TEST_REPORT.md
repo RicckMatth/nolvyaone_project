@@ -96,3 +96,10 @@
   - `member` onboarding (403)
   - `viewer` onboarding (403)
   - Validação contra manipulação de DevTools (forged role).
+
+## Phase 05.R — Authorization Order Final Hardening
+*Data da execução: 2026-10-03*
+
+- **STATIC TEST**: Validada a alteração da ordem das instruções no código. Em `public/api/save.php` e `public/api/onboarding.php`, a validação de permissão via `WorkspacePolicy` (ACL) ocorre estritamente antes da validação da estrutura do payload e da lógica da mutation, garantindo que "viewers" com payloads inválidos, malformados ou defasados (stale version) recebam um retorno estrito de `403 FORBIDDEN` em vez de `422` ou `409`, sem jamais instanciar as regras de persistência.
+- **PHP LINT**: Executado após a reordenação em `save.php` e `onboarding.php` com sucesso absoluto.
+- **API INTEGRATION / MYSQL**: NOT EXECUTED. Não houve deploy em database real nesta thread, pendente teste humano no ambiente final para atestar comportamento prático dos Status Codes perante a concorrência.

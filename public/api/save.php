@@ -20,14 +20,15 @@ try {
 
 Csrf::requireValid($input['csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null));
 $workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
-$state = $input['state'] ?? null;
-$version = $input['version'] ?? null;
-if (!is_array($state) || !is_int($version) || $version < 0 || $version >= 4294967295) {
-    Response::json(['error' => 'Payload inválido.'], 422);
-}
-
 try {
     WorkspacePolicy::requireWriteState($workspace['role'] ?? null);
+
+    $state = $input['state'] ?? null;
+    $version = $input['version'] ?? null;
+    if (!is_array($state) || !is_int($version) || $version < 0 || $version >= 4294967295) {
+        Response::json(['error' => 'Payload inválido.'], 422);
+    }
+
     $newVersion = WorkspaceRepository::saveState((int)$workspace['id'], (int)$user['id'], $state, $version);
     Response::json(['ok' => true, 'version' => $newVersion, 'savedAt' => gmdate('c')]);
 } catch (WorkspaceVersionConflictException $e) {
