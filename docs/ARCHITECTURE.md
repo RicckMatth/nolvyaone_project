@@ -20,3 +20,13 @@
 * Load failures enter a **Safe Recovery Mode** (no overwrite with `seed()`).
 * Save operations are guarded against running when `BootState.phase !== "ready" && BootState.phase !== "new"`.
 * Missing server response or 409 Conflict leaves `BootState.dirty = true` so synchronization is never prematurely considered successful.
+
+## Database Flow
+
+```
+Browser (JS AppState)
+  ↓ HTTP/HTTPS API calls
+PHP 8.2+
+  ↓ PDO MySQL Extension
+MySQL 8.x / MariaDB (InnoDB)
+```

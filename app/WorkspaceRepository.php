@@ -167,9 +167,9 @@ final class WorkspaceRepository
                 (user_id, workspace_id, page_key, dismissed, completed_at, updated_at)
              VALUES
                 (:user_id, :workspace_id, :page_key, :dismissed, :completed_at, CURRENT_TIMESTAMP)
-             ON CONFLICT (user_id, workspace_id, page_key) DO UPDATE SET
-                dismissed = excluded.dismissed,
-                completed_at = CASE WHEN excluded.completed_at IS NOT NULL THEN excluded.completed_at ELSE completed_at END,
+             ON DUPLICATE KEY UPDATE
+                dismissed = VALUES(dismissed),
+                completed_at = CASE WHEN VALUES(completed_at) IS NOT NULL THEN VALUES(completed_at) ELSE completed_at END,
                 updated_at = CURRENT_TIMESTAMP'
         );
         $stmt->execute([

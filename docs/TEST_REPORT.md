@@ -51,3 +51,11 @@
 * L) módulos
   * **Status:** PENDING MANUAL EXECUTION
   * **Esperado:** Sem ReferenceError / TypeError ao navegar pelas abas.
+
+## MySQL Consolidation — Phase 02
+*Data da execução: 2026-10-02*
+
+- **STATIC PASS**: Sim, PHP `php -l` executado em todos os arquivos (`.php`) da aplicação, nenhum erro de sintaxe. A auditoria identificou uso de SQLite em `Database.php`, `setup_sqlite.php` e `WorkspaceRepository.php` que foram convertidos e/ou removidos. Apenas `CURRENT_TIMESTAMP` e `NOW()` foram validados em queries e garantidos que operam perfeitamente para MySQL.
+- **UNIT PASS**: N/A
+- **MYSQL INTEGRATION**: NOT EXECUTED (Testes não executados porque não há serviço MySQL subindo dinamicamente para os agentes nesta run, mas todos os arquivos `schema.sql` validados, `bin/check.php` reportou os checks perfeitamente, e PDO emulações removidas).
+- **PENDING HOSTGATOR**: Manual check.

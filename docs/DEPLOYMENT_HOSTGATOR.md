@@ -21,6 +21,8 @@
   .htaccess
 ```
 
+Certifique-se de configurar a versão do PHP para 8.2 ou superior no cPanel (na opção "MultiPHP Manager" ou similar).
+
 O ideal é configurar o DocumentRoot do domínio para `nolvya-app/public`. Se isso não estiver disponível no seu plano, mantenha o core do projeto fora de `public_html` e copie **somente** `public/` para `public_html`.
 
 ### Se copiar `public/` para `public_html`
@@ -35,11 +37,11 @@ Faça o mesmo em `index.php`, `login.php`, `register.php`, `logout.php` e `api/*
 
 ## Banco
 
-1. cPanel → MySQL Databases.
-2. Crie banco.
-3. Crie usuário.
-4. Adicione o usuário ao banco com ALL PRIVILEGES.
-5. phpMyAdmin → importe `database/schema.sql`.
+1. Acesse **cPanel** → **MySQL Databases**.
+2. Crie o banco de dados. O cPanel geralmente adiciona um prefixo (ex: `seuusuario_nolvya`). Copie exatamente o nome final.
+3. Crie o usuário (ex: `seuusuario_dbuser`).
+4. Adicione o usuário ao banco de dados recém-criado, selecionando **ALL PRIVILEGES**.
+5. Acesse **phpMyAdmin** → selecione o banco criado e importe `database/schema.sql`.
 
 ## `.env`
 
@@ -50,11 +52,15 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://seudominio.com.br
 SESSION_SECURE_COOKIE=true
-DB_HOST=localhost
-DB_DATABASE=...
-DB_USERNAME=...
-DB_PASSWORD=...
+DB_HOST=localhost # Use o host indicado no painel (pode não ser localhost)
+DB_DATABASE=seuusuario_nolvya
+DB_USERNAME=seuusuario_dbuser
+DB_PASSWORD=senha-forte
+MAX_WORKSPACE_BYTES=8388608
 ```
+
+> [!NOTE]
+> `MAX_WORKSPACE_BYTES` não deve superar o limite configurado em `max_allowed_packet` no MySQL ou `memory_limit`/tamanho de requisição do PHP. O valor de 8388608 (~8MB) é tipicamente seguro, mas pode ser ajustado se o host permitir limites maiores.
 
 Nunca coloque `.env` dentro de `public_html`.
 
@@ -63,6 +69,31 @@ Nunca coloque `.env` dentro de `public_html`.
 - arquivos: normalmente 644
 - diretórios: normalmente 755
 - nunca use 777 como solução padrão
+
+## Verificando o ambiente
+
+Se você possui acesso SSH, pode executar o script de diagnóstico antes de acessar via web:
+
+```bash
+php bin/check.php
+```
+
+Exemplo de saída esperada (sem falhas):
+```text
+php: 8.3.x
+pdo: true
+pdo_mysql: true
+openssl: true
+mbstring: true
+json: true
+session: true
+database: true
+driver: mysql
+server_version: 8.0.x
+charset: utf8mb4
+timezone: +00:00
+tables: true
+```
 
 ## Smoke test
 
