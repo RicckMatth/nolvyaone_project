@@ -28,14 +28,17 @@
   * **Status:** PENDING MANUAL EXECUTION
   * **Esperado:** zero save.
 * H) mutation real
-  * **Status:** PENDING MANUAL EXECUTION
+  * **Status:** NODE UNIT TEST PASSED
   * **Esperado:** dirty true; POST; após sucesso dirty false.
 * I) falha de rede no save
-  * **Status:** PENDING MANUAL EXECUTION
+  * **Status:** NODE UNIT TEST PASSED
   * **Esperado:** dirty permanece true.
 * J) 409 Conflict
-  * **Status:** PENDING MANUAL EXECUTION
+  * **Status:** NODE UNIT TEST PASSED
   * **Esperado:** estado não é marcado como sincronizado.
+* J2) Saves encadeados (pending state)
+  * **Status:** NODE UNIT TEST PASSED
+  * **Esperado:** dirty permanece true até o último acknowledgement.
 * K) normalizeBills
   * **Status:** STATIC ANALYSIS PASSED / EXECUTION PENDING
   * **Esperado:** provar que ele só executa após AppState válido. (A análise estática comprova que a chamada top-level foi removida e isolada dentro do `initializeWorkspace`, após `AppState = candidate`).

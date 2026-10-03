@@ -2735,7 +2735,6 @@ function baseSave() {
     try {
       Repository.save("nolvya_state", AppState);
       Repository.save("nolvya_settings", AppState.settings);
-      BootState.dirty = false;
     } catch {
       toast("Storage unavailable or full. Export your workspace to keep changes.", "error");
     }
@@ -8001,7 +8000,7 @@ function initializeWorkspace() {
   const boot = NolvyaServer.boot;
   const version = Number(boot.workspaceVersion || 0);
 
-  if (!boot.workspaceState && version === 0) {
+  if (boot.workspaceState === null && version === 0 && Object.prototype.hasOwnProperty.call(boot, "workspaceState")) {
     try {
       AppState = seed();
       BootState.phase = "new";
