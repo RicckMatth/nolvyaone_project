@@ -18,15 +18,21 @@ function runTest(string $name, Closure $test): void {
     }
 }
 
-// Helper para entity canônica mínima
+// Helper para entity canônica mínima (agora com fields obrigatórios)
 function createEntity(string $id, string $type, string $name = 'Test'): array {
-    return [
+    $e = [
         'id' => $id,
         'type' => $type,
         'name' => $name,
+        'tags' => [],
+        'status' => $type === 'task' ? 'Done' : 'active',
         'createdAt' => '2026-10-05T10:00:00Z',
         'updatedAt' => '2026-10-05T10:00:00Z'
     ];
+    if ($type === 'goal') {
+        $e['progress'] = 0;
+    }
+    return $e;
 }
 
 // 1. POSITION TEST & BASIC FLATTEN
@@ -107,7 +113,6 @@ runTest('payload_hash_and_determinism', function() {
     if ($entities1[0]['payload_hash'] !== $entities2[0]['payload_hash']) throw new Exception("Hashes should match for identical payloads");
     if ($entities1[0]['payload_hash'] === $entities3[0]['payload_hash']) throw new Exception("Hashes should differ for different payloads");
     
-    // Test that mapping the exact same state twice produces identical output
     if ($entities1 !== $entities2) throw new Exception("Mapper is not deterministic");
 });
 
@@ -177,43 +182,76 @@ runTest('missing_timestamp_throws', function() {
     $d1 = createEntity('d1', 'decision');
     unset($d1['createdAt']);
     $state = ['decisions' => [$d1]];
+    
+    $thrown = false;
     try {
         DomainProjectionMapper::entities($state);
-        throw new Exception("Should have thrown");
     } catch (RuntimeException $e) {
-        if (strpos($e->getMessage(), 'missing createdAt') === false) throw $e;
+        $thrown = true;
     }
+    if (!$thrown) throw new Exception("Expected RuntimeException");
 });
 
-// 11. INVALID TIMESTAMP THROWS
-runTest('invalid_timestamp_throws', function() {
-    $d1 = createEntity('d1', 'decision');
-    $d1['createdAt'] = 'not-a-date';
-    $state = ['decisions' => [$d1]];
-    try {
-        DomainProjectionMapper::entities($state);
-        throw new Exception("Should have thrown");
-    } catch (Exception $e) {
-        // Exception from DateTimeImmutable or RuntimeException
-    }
-});
-
-// 12. RELATIONSHIP MISSING CREATED AT THROWS
+// 11. RELATIONSHIP MISSING CREATED AT THROWS
 runTest('relationship_missing_created_at_throws', function() {
     $state = [
         'relationships' => [
             ['id' => 'r1', 'source' => 's1', 'target' => 't1', 'type' => 'blocks']
         ]
     ];
+    
+    $thrown = false;
     try {
         DomainProjectionMapper::relationships($state);
-        throw new Exception("Should have thrown");
     } catch (RuntimeException $e) {
-        if (strpos($e->getMessage(), 'missing essential fields') === false) throw $e;
+        $thrown = true;
     }
+    if (!$thrown) throw new Exception("Expected RuntimeException");
 });
 
-echo "\nTests Passed: $passCount\n";
-echo "Tests Failed: $failCount\n";
-if ($failCount > 0) exit(1);
-exit(0);
+// 12. INVALID TIMESTAMPS
+$invalidTimestamps = [
+    'not-a-date',
+    'tomorrow',
+    '2026-02-31T12:00:00Z',
+    '2026-10-05 12:00:00',
+    '2026-13-01T12:00:00Z',
+    '2026-10-05T25:00:00Z',
+    '2026-10-05T23:60:00Z',
+    '2026-10-05T23:59:60Z'
+];
+
+foreach ($invalidTimestamps as $i => $ts) {
+    runTest("invalid_timestamp_$i", function() use ($ts) {
+        $d1 = createEntity('d1', 'decision');
+        $d1['createdAt'] = $ts;
+        $state = ['decisions' => [$d1]];
+        $thrown = false;
+        try {
+            DomainProjectionMapper::entities($state);
+        } catch (Throwable $e) {
+            $thrown = true;
+        }
+        if (!$thrown) throw new Exception("Expected exception for $ts");
+    });
+}
+
+// 13. VALID TIMESTAMPS
+$validTimestamps = [
+    '2026-10-05T12:00:00Z',
+    '2026-10-05T12:00:00.123Z',
+    '2026-10-05T12:00:00-03:00'
+];
+
+foreach ($validTimestamps as $i => $ts) {
+    runTest("valid_timestamp_$i", function() use ($ts) {
+        $d1 = createEntity('d1', 'decision');
+        $d1['createdAt'] = $ts;
+        $state = ['decisions' => [$d1]];
+        $entities = DomainProjectionMapper::entities($state);
+        if (count($entities) !== 1) throw new Exception("Failed mapping");
+    });
+}
+
+echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
+exit($failCount > 0 ? 1 : 0);

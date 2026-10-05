@@ -138,12 +138,20 @@ Se o banco já existia antes desta versão, importe `database/upgrade_2026_10_tu
 
 ## Atualização: Phase 08 - Transactional Domain Projection
 
-Para atualizar instalações existentes para a Phase 08:
+Para atualizar instalações para a Phase 08, a execução do banco depende do estado do seu ambiente:
 
-1. Importe o script SQL principal **ANTES** de publicar o código novo: `database/upgrade_2026_10_domain_projection.sql`
-2. Importe o script de revisão corretiva **LOGO APÓS** o principal: `database/upgrade_2026_10_domain_projection_r1.sql`
-3. Faça o deploy do código PHP.
-4. Acesse via SSH (se disponível) ou execute o script de backfill no ambiente:
+**CASO A — Phase08 nunca instalada:**
+Se o seu ambiente ainda NÃO possui as tabelas da Phase 08 (`entities`, `relationships`, `workspace_domain_projection`), importe **APENAS** o script SQL principal ANTES de publicar o código novo:
+`database/upgrade_2026_10_domain_projection.sql`
+(NÃO execute o script R1).
+
+**CASO B — Phase08 original já instalada:**
+Se você já aplicou o script inicial da Phase 08 em uma versão anterior, importe **APENAS** o script de revisão corretiva:
+`database/upgrade_2026_10_domain_projection_r1.sql`
+
+Após atualizar o banco (Caso A ou B):
+1. Faça o deploy do código PHP.
+2. Acesse via SSH (se disponível) ou execute o script de backfill no ambiente:
    - Primeiro execute o modo Dry Run para inspecionar o plano: `php bin/backfill_domain_projection.php`
    - Se tudo estiver correto, aplique a projeção: `php bin/backfill_domain_projection.php --apply`
-5. Verifique a integridade usando `php bin/check.php`.
+3. Verifique a integridade usando `php bin/check.php`.

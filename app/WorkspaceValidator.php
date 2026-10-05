@@ -66,7 +66,7 @@ final class WorkspaceValidator
         foreach (self::ENTITY_COLLECTION_MAP as $key => $expectedType) {
             foreach ($state[$key] as $entity) {
                 if (!is_array($entity)) throw new WorkspaceValidationException("Entidade malformada em {$key}.");
-                if (empty($entity['id']) || !is_string($entity['id'])) throw new WorkspaceValidationException('Invalid entity ID.');
+                if (!is_string($entity['id']) || $entity['id'] === '') throw new WorkspaceValidationException('Invalid entity ID.');
                 if (mb_strlen($entity['id'], 'UTF-8') > 128) throw new WorkspaceValidationException('Entity ID excede 128 caracteres.');
                 if (isset($entityIds[$entity['id']])) throw new WorkspaceValidationException('Duplicate entity ID.');
                 $entityIds[$entity['id']] = true;
@@ -245,15 +245,15 @@ final class WorkspaceValidator
         if (count($relationships) > 50000) throw new WorkspaceValidationException('Relacionamentos demais para esta versão.');
         $rels = [];
         foreach ($relationships as $r) {
-            if (empty($r['id']) || !is_string($r['id']) || mb_strlen($r['id'], 'UTF-8') > 128) throw new WorkspaceValidationException('Invalid relationship ID.');
-            if (empty($r['source']) || !is_string($r['source'])) throw new WorkspaceValidationException('Invalid relationship source.');
-            if (empty($r['target']) || !is_string($r['target'])) throw new WorkspaceValidationException('Invalid relationship target.');
+            if (!is_string($r['id']) || $r['id'] === '' || mb_strlen($r['id'], 'UTF-8') > 128) throw new WorkspaceValidationException('Invalid relationship ID.');
+            if (!is_string($r['source']) || $r['source'] === '') throw new WorkspaceValidationException('Invalid relationship source.');
+            if (!is_string($r['target']) || $r['target'] === '') throw new WorkspaceValidationException('Invalid relationship target.');
             if (empty($r['type']) || !in_array($r['type'], self::RELATIONSHIP_TYPES, true)) throw new WorkspaceValidationException('Invalid relationship type.');
             if ($r['source'] === $r['target']) throw new WorkspaceValidationException('Invalid self relationship.');
             if (empty($r['createdAt']) || !self::isValidTimestamp($r['createdAt'])) throw new WorkspaceValidationException('Invalid relationship createdAt.');
             if (!isset($entityIds[$r['source']]) || !isset($entityIds[$r['target']])) throw new WorkspaceValidationException('Orphan relationship.');
             
-            $key = $r['source'] . '|' . $r['target'] . '|' . $r['type'];
+            $key = json_encode([$r['source'], $r['target'], $r['type']], JSON_THROW_ON_ERROR);
             if (isset($rels[$key])) throw new WorkspaceValidationException('Duplicate relationship.');
             $rels[$key] = true;
         }

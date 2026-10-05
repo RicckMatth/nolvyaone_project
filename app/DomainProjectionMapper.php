@@ -107,17 +107,27 @@ class DomainProjectionMapper {
     }
 
     private static function toUtcDateTime(mixed $iso): string {
-        if (!is_string($iso) || $iso === '') {
+        if (!is_string($iso) || !preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/', $iso)) {
             throw new RuntimeException("Invalid timestamp format");
         }
-        $dt = new DateTimeImmutable($iso);
-        $dt = $dt->setTimezone(new DateTimeZone('UTC'));
         
-        $year = (int)$dt->format('Y');
+        try {
+            $dt = new DateTimeImmutable($iso);
+            $errors = DateTimeImmutable::getLastErrors();
+            if ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
+                throw new RuntimeException("Invalid timestamp semantics");
+            }
+        } catch (\Throwable $e) {
+            throw new RuntimeException("Invalid timestamp semantics: " . $e->getMessage());
+        }
+        
+        $dtUtc = $dt->setTimezone(new DateTimeZone('UTC'));
+        
+        $year = (int)$dtUtc->format('Y');
         if ($year < 1000 || $year > 9999) {
             throw new RuntimeException("Timestamp year out of range for DATETIME: {$year}");
         }
         
-        return $dt->format('Y-m-d H:i:s.v');
+        return $dtUtc->format('Y-m-d H:i:s.v');
     }
 }

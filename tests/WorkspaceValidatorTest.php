@@ -581,5 +581,16 @@ runTest('relationship_invalid_createdAt', $state, true);
 $state['relationships'][0]['createdAt'] = gmdate('c');
 runTest('relationship_valid_createdAt', $state, false);
 
+// TEST: ID "0"
+$state = buildValidState();
+$state['projects'][] = ['id' => "0", 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+runTest('id_zero_string', $state, false);
+
+// TEST: 129 Unicode code points
+$state = buildValidState();
+$unicodeId129 = str_repeat('🚀', 129); // 129 code points -> fail
+$state['projects'][] = ['id' => $unicodeId129, 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+runTest('unicode_entity_id_129', $state, true);
+
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);

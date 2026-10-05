@@ -138,12 +138,12 @@
 ## Phase 08 — Transactional Domain Projection
 *Data da execução: 2026-10-05*
 
-- **MAPPER UNIT TEST**: EXECUTED — `php tests/DomainProjectionMapperTest.php` 8 PASS / 0 FAIL. Cobriu flat entities, relationships, hash, displayName e conversion para UTC de todos os 10 collections.
-- **PHP LINT**: EXECUTED — `php -l` em `app/DomainProjectionRepository.php` e `bin/backfill_domain_projection.php`. Sucesso.
-- **SQL STATIC REVIEW**: EXECUTED — Design review ok, collation ASCII nas PKs de IDs, FKs com ON DELETE CASCADE ligadas perfeitamente e ON DUPLICATE KEY UPDATE em funcionamento para Projection Metadata.
-- **BACKFILL STATIC REVIEW**: PASS
-- **BACKFILL RUNTIME**: NOT EXECUTED
-- **MYSQL PROJECTION INTEGRATION**: NOT EXECUTED. Validação pendente em HostGator.
-- **CONCURRENCY**: NOT EXECUTED. Não executado localmente por ausência de MySQL vivo para testar locking for_update no backfill ou CAS real em 2 terminais simultâneos.
-- **ROLLBACK**: NOT EXECUTED. Validação pendente para garantir atomicity completa da closure transacional perante erro no repository de Projection.
-- **E2E**: NOT EXECUTED. Frontend continua dependendo unicamente da payload agregada; paridade total mantida.
+- **MAPPER UNIT TEST**: EXECUTED — `php tests/DomainProjectionMapperTest.php` 22 PASS / 0 FAIL.
+- **VALIDATOR UNIT TEST**: EXECUTED — `php tests/WorkspaceValidatorTest.php` 74 PASS / 0 FAIL.
+- **SECURITY BOUNDARY TEST**: EXECUTED — `php tests/SecurityBoundaryTest.php` 11 PASS / 0 FAIL.
+- **PHP LINT**: EXECUTED — `php -l` nos arquivos alterados. Sucesso.
+- **SQL STATIC REVIEW**: EXECUTED — Design review ok, collation `utf8mb4_bin` nas PKs/FKs de IDs (128 char Unicode compliant), sem uniqueness lock semântico.
+- **MYSQL MIGRATION TEST**: NOT EXECUTED
+- **MYSQL PROJECTION INTEGRATION**: NOT EXECUTED
+- **ROLLBACK**: NOT EXECUTED
+- **CONCURRENCY**: NOT EXECUTED
