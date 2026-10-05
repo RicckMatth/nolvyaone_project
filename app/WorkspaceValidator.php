@@ -67,6 +67,7 @@ final class WorkspaceValidator
             foreach ($state[$key] as $entity) {
                 if (!is_array($entity)) throw new WorkspaceValidationException("Entidade malformada em {$key}.");
                 if (empty($entity['id']) || !is_string($entity['id'])) throw new WorkspaceValidationException('Invalid entity ID.');
+                if (mb_strlen($entity['id'], 'UTF-8') > 128) throw new WorkspaceValidationException('Entity ID excede 128 caracteres.');
                 if (isset($entityIds[$entity['id']])) throw new WorkspaceValidationException('Duplicate entity ID.');
                 $entityIds[$entity['id']] = true;
                 
@@ -113,11 +114,14 @@ final class WorkspaceValidator
         }
 
         try {
-            new \DateTimeImmutable($value);
+            $dt = new \DateTimeImmutable($value);
             $errors = \DateTimeImmutable::getLastErrors();
             if ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) {
                 return false;
             }
+            $dtUtc = $dt->setTimezone(new DateTimeZone('UTC'));
+            $year = (int)$dtUtc->format('Y');
+            if ($year < 1000 || $year > 9999) return false;
             return true;
         } catch (\Throwable $e) {
             return false;
@@ -172,12 +176,12 @@ final class WorkspaceValidator
     {
         if (($entity['type'] ?? '') !== $expectedType) throw new WorkspaceValidationException("Invalid entity type. Expected {$expectedType}.");
         $name = $entity['name'] ?? $entity['title'] ?? null;
-        if (!is_string($name)) throw new WorkspaceValidationException("Invalid entity name for type {$expectedType}.");
+        if (!is_string($name) || mb_strlen($name, 'UTF-8') > 255) throw new WorkspaceValidationException("Invalid entity name for type {$expectedType}.");
         if (!isset($entity['tags']) || !is_array($entity['tags'])) throw new WorkspaceValidationException("Invalid tags for type {$expectedType}.");
         foreach ($entity['tags'] as $t) {
             if (!is_string($t)) throw new WorkspaceValidationException("Tag deve ser string em {$expectedType}.");
         }
-        if (!isset($entity['status']) || !is_string($entity['status'])) throw new WorkspaceValidationException("Invalid status for type {$expectedType}.");
+        if (!isset($entity['status']) || !is_string($entity['status']) || mb_strlen($entity['status'], 'UTF-8') > 64) throw new WorkspaceValidationException("Invalid status for type {$expectedType}.");
         if (empty($entity['createdAt']) || !self::isValidTimestamp($entity['createdAt'])) throw new WorkspaceValidationException("Invalid createdAt for type {$expectedType}.");
         if (empty($entity['updatedAt']) || !self::isValidTimestamp($entity['updatedAt'])) throw new WorkspaceValidationException("Invalid updatedAt for type {$expectedType}.");
     }
@@ -241,11 +245,12 @@ final class WorkspaceValidator
         if (count($relationships) > 50000) throw new WorkspaceValidationException('Relacionamentos demais para esta versão.');
         $rels = [];
         foreach ($relationships as $r) {
-            if (empty($r['id']) || !is_string($r['id'])) throw new WorkspaceValidationException('Invalid relationship ID.');
+            if (empty($r['id']) || !is_string($r['id']) || mb_strlen($r['id'], 'UTF-8') > 128) throw new WorkspaceValidationException('Invalid relationship ID.');
             if (empty($r['source']) || !is_string($r['source'])) throw new WorkspaceValidationException('Invalid relationship source.');
             if (empty($r['target']) || !is_string($r['target'])) throw new WorkspaceValidationException('Invalid relationship target.');
             if (empty($r['type']) || !in_array($r['type'], self::RELATIONSHIP_TYPES, true)) throw new WorkspaceValidationException('Invalid relationship type.');
             if ($r['source'] === $r['target']) throw new WorkspaceValidationException('Invalid self relationship.');
+            if (empty($r['createdAt']) || !self::isValidTimestamp($r['createdAt'])) throw new WorkspaceValidationException('Invalid relationship createdAt.');
             if (!isset($entityIds[$r['source']]) || !isset($entityIds[$r['target']])) throw new WorkspaceValidationException('Orphan relationship.');
             
             $key = $r['source'] . '|' . $r['target'] . '|' . $r['type'];

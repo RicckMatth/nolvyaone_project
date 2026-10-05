@@ -1,4 +1,3 @@
-
 # Segurança
 
 - Senhas: `PASSWORD_DEFAULT` do PHP.

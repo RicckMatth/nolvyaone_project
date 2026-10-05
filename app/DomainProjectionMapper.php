@@ -18,7 +18,7 @@ class DomainProjectionMapper {
 
         $flattened = [];
 
-        foreach ($collections as $key => $type) {
+        foreach ($collections as $key => $expectedType) {
             if (!isset($state[$key]) || !is_array($state[$key])) {
                 continue;
             }
@@ -26,6 +26,10 @@ class DomainProjectionMapper {
             foreach ($state[$key] as $position => $item) {
                 if (!isset($item['id'])) {
                     throw new RuntimeException("Entity in collection {$key} missing id");
+                }
+                
+                if (!isset($item['type']) || $item['type'] !== $expectedType) {
+                    throw new RuntimeException("Entity in collection {$key} has missing or invalid type");
                 }
 
                 $json = json_encode($item, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
@@ -47,15 +51,23 @@ class DomainProjectionMapper {
                     $archived = 1;
                 }
 
+                if (!isset($item['createdAt'])) {
+                    throw new RuntimeException("Entity {$item['id']} missing createdAt");
+                }
+                
+                if (!isset($item['updatedAt'])) {
+                    throw new RuntimeException("Entity {$item['id']} missing updatedAt");
+                }
+
                 $flattened[] = [
                     'entity_id' => $item['id'],
-                    'entity_type' => $item['type'] ?? $type,
+                    'entity_type' => $item['type'],
                     'position' => $position,
                     'display_name' => $displayName,
                     'status' => $status,
                     'archived' => $archived,
-                    'created_at' => self::toUtcDateTime($item['createdAt'] ?? null),
-                    'updated_at' => self::toUtcDateTime($item['updatedAt'] ?? null),
+                    'created_at' => self::toUtcDateTime($item['createdAt']),
+                    'updated_at' => self::toUtcDateTime($item['updatedAt']),
                     'payload_json' => $json,
                     'payload_hash' => hash('sha256', $json)
                 ];
@@ -73,7 +85,7 @@ class DomainProjectionMapper {
         }
 
         foreach ($state['relationships'] as $position => $rel) {
-            if (!isset($rel['id'], $rel['source'], $rel['target'], $rel['type'])) {
+            if (!isset($rel['id'], $rel['source'], $rel['target'], $rel['type'], $rel['createdAt'])) {
                 throw new RuntimeException("Relationship missing essential fields");
             }
 
@@ -85,7 +97,7 @@ class DomainProjectionMapper {
                 'source_entity_id' => $rel['source'],
                 'target_entity_id' => $rel['target'],
                 'relationship_type' => $rel['type'],
-                'created_at' => self::toUtcDateTime($rel['createdAt'] ?? null),
+                'created_at' => self::toUtcDateTime($rel['createdAt']),
                 'payload_json' => $json,
                 'payload_hash' => hash('sha256', $json)
             ];
@@ -94,16 +106,18 @@ class DomainProjectionMapper {
         return $flattened;
     }
 
-    private static function toUtcDateTime(?string $iso): string {
-        if (!$iso) {
-            return gmdate('Y-m-d H:i:s.000');
+    private static function toUtcDateTime(mixed $iso): string {
+        if (!is_string($iso) || $iso === '') {
+            throw new RuntimeException("Invalid timestamp format");
         }
-        try {
-            $dt = new DateTimeImmutable($iso);
-            $dt = $dt->setTimezone(new DateTimeZone('UTC'));
-            return $dt->format('Y-m-d H:i:s.v');
-        } catch (Throwable $e) {
-            return gmdate('Y-m-d H:i:s.000');
+        $dt = new DateTimeImmutable($iso);
+        $dt = $dt->setTimezone(new DateTimeZone('UTC'));
+        
+        $year = (int)$dt->format('Y');
+        if ($year < 1000 || $year > 9999) {
+            throw new RuntimeException("Timestamp year out of range for DATETIME: {$year}");
         }
+        
+        return $dt->format('Y-m-d H:i:s.v');
     }
 }

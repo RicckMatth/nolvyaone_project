@@ -1,7 +1,19 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../app/bootstrap.php';
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    echo "CLI ONLY\n";
+    exit(1);
+}
+
+$root = dirname(__DIR__);
+require_once $root . '/app/Env.php';
+Env::load($root . '/.env');
+require_once $root . '/app/Database.php';
+require_once $root . '/app/WorkspaceValidator.php';
+require_once $root . '/app/DomainProjectionMapper.php';
+require_once $root . '/app/DomainProjectionRepository.php';
 
 $apply = in_array('--apply', $argv, true);
 
@@ -19,6 +31,7 @@ $workspaces = $stmt->fetchAll(PDO::FETCH_COLUMN);
 $stats = [
     'processed' => 0,
     'projected' => 0,
+    'would_project' => 0,
     'up_to_date' => 0,
     'skipped_null' => 0,
     'skipped_non_canonical' => 0,
@@ -31,21 +44,18 @@ foreach ($workspaces as $workspaceId) {
 
     try {
         if ($apply) {
-            Database::transaction(function(PDO $conn) use ($workspaceId, &$stats) {
+            $result = Database::transaction(function(PDO $conn) use ($workspaceId) {
                 // Lock the row
                 $stmtLock = $conn->prepare("SELECT version, payload FROM workspace_states WHERE workspace_id = ? FOR UPDATE");
                 $stmtLock->execute([$workspaceId]);
                 $row = $stmtLock->fetch(PDO::FETCH_ASSOC);
 
                 if (!$row) {
-                    $stats['failed']++;
-                    return;
+                    return ['status' => 'failed', 'reason' => 'Row not found'];
                 }
 
                 if ($row['payload'] === null) {
-                    $stats['skipped_null']++;
-                    echo "workspace $workspaceId: SKIPPED_NULL\n";
-                    return;
+                    return ['status' => 'skipped_null'];
                 }
 
                 $version = (int)$row['version'];
@@ -56,28 +66,47 @@ foreach ($workspaces as $workspaceId) {
                 $projVersion = $stmtCheck->fetchColumn();
 
                 if ($projVersion !== false && (int)$projVersion === $version) {
-                    $stats['up_to_date']++;
-                    echo "workspace $workspaceId: UP_TO_DATE v$version\n";
-                    return;
+                    return ['status' => 'up_to_date', 'version' => $version];
                 }
 
                 $state = json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR);
                 
                 try {
                     WorkspaceValidator::validate($state);
-                } catch (Throwable $e) {
-                    $stats['skipped_non_canonical']++;
-                    echo "workspace $workspaceId: SKIPPED_NON_CANONICAL (" . get_class($e) . ")\n";
-                    return;
+                } catch (WorkspaceValidationException $e) {
+                    return ['status' => 'skipped_non_canonical', 'error' => get_class($e)];
                 }
 
                 DomainProjectionRepository::sync($conn, $workspaceId, $state, $version);
                 
-                $stats['projected']++;
                 $entitiesCount = count(DomainProjectionMapper::entities($state));
                 $relsCount = count(DomainProjectionMapper::relationships($state));
-                echo "workspace $workspaceId: PROJECTED v$version entities=$entitiesCount relationships=$relsCount\n";
+                
+                return [
+                    'status' => 'projected',
+                    'version' => $version,
+                    'entities' => $entitiesCount,
+                    'relationships' => $relsCount
+                ];
             });
+
+            if ($result['status'] === 'skipped_null') {
+                $stats['skipped_null']++;
+                echo "workspace $workspaceId: SKIPPED_NULL\n";
+            } elseif ($result['status'] === 'up_to_date') {
+                $stats['up_to_date']++;
+                echo "workspace $workspaceId: UP_TO_DATE v{$result['version']}\n";
+            } elseif ($result['status'] === 'skipped_non_canonical') {
+                $stats['skipped_non_canonical']++;
+                echo "workspace $workspaceId: SKIPPED_NON_CANONICAL ({$result['error']})\n";
+            } elseif ($result['status'] === 'projected') {
+                $stats['projected']++;
+                echo "workspace $workspaceId: PROJECTED v{$result['version']} entities={$result['entities']} relationships={$result['relationships']}\n";
+            } else {
+                $stats['failed']++;
+                echo "workspace $workspaceId: FAILED (reason: {$result['reason']})\n";
+            }
+
         } else {
             // Dry run
             $stmtRow = $pdo->prepare("SELECT version, payload FROM workspace_states WHERE workspace_id = ?");
@@ -110,26 +139,30 @@ foreach ($workspaces as $workspaceId) {
             $state = json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR);
             try {
                 WorkspaceValidator::validate($state);
-            } catch (Throwable $e) {
+            } catch (WorkspaceValidationException $e) {
                 $stats['skipped_non_canonical']++;
                 echo "workspace $workspaceId: SKIPPED_NON_CANONICAL (" . get_class($e) . ")\n";
                 continue;
             }
 
-            $stats['projected']++;
+            $stats['would_project']++;
             $entitiesCount = count(DomainProjectionMapper::entities($state));
             $relsCount = count(DomainProjectionMapper::relationships($state));
-            echo "workspace $workspaceId: [DRY RUN] PROJECTED v$version entities=$entitiesCount relationships=$relsCount\n";
+            echo "workspace $workspaceId: WOULD_PROJECT v$version entities=$entitiesCount relationships=$relsCount\n";
         }
     } catch (Throwable $e) {
         $stats['failed']++;
-        echo "workspace $workspaceId: FAILED (" . get_class($e) . " - " . $e->getMessage() . ")\n";
+        echo "workspace $workspaceId: FAILED (" . get_class($e) . ", code=" . $e->getCode() . ")\n";
     }
 }
 
 echo "\n--- Backfill Complete ---\n";
 echo "Processed:             {$stats['processed']}\n";
-echo "Projected:             {$stats['projected']}\n";
+if ($apply) {
+    echo "Projected:             {$stats['projected']}\n";
+} else {
+    echo "Would Project:         {$stats['would_project']}\n";
+}
 echo "Up to date:            {$stats['up_to_date']}\n";
 echo "Skipped (Null):        {$stats['skipped_null']}\n";
 echo "Skipped (Non-Canon):   {$stats['skipped_non_canonical']}\n";

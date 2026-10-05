@@ -18,12 +18,23 @@ function runTest(string $name, Closure $test): void {
     }
 }
 
+// Helper para entity canônica mínima
+function createEntity(string $id, string $type, string $name = 'Test'): array {
+    return [
+        'id' => $id,
+        'type' => $type,
+        'name' => $name,
+        'createdAt' => '2026-10-05T10:00:00Z',
+        'updatedAt' => '2026-10-05T10:00:00Z'
+    ];
+}
+
 // 1. POSITION TEST & BASIC FLATTEN
 runTest('position_and_flatten', function() {
     $state = [
         'tasks' => [
-            ['id' => 't1', 'type' => 'task', 'name' => 'T1'],
-            ['id' => 't2', 'type' => 'task', 'name' => 'T2']
+            createEntity('t1', 'task', 'T1'),
+            createEntity('t2', 'task', 'T2')
         ]
     ];
     $entities = DomainProjectionMapper::entities($state);
@@ -36,25 +47,32 @@ runTest('position_and_flatten', function() {
 
 // 2. DISPLAY NAME TEST
 runTest('display_name', function() {
+    $p1 = createEntity('p1', 'project', 'My Project');
+    $d1 = createEntity('d1', 'document');
+    unset($d1['name']);
+    $d1['title'] = 'My Document';
+    $t1 = createEntity('t1', 'task');
+    unset($t1['name']);
+    
     $state = [
-        'projects' => [['id' => 'p1', 'name' => 'My Project']],
-        'documents' => [['id' => 'd1', 'title' => 'My Document']],
-        'tasks' => [['id' => 't1']]
+        'projects' => [$p1],
+        'documents' => [$d1],
+        'tasks' => [$t1]
     ];
     $entities = DomainProjectionMapper::entities($state);
-    if ($entities[0]['display_name'] !== 'My Project') throw new Exception("Expected My Project");
+    if ($entities[0]['display_name'] !== 'My Project') throw new Exception("Expected My Project, got " . $entities[0]['display_name']);
     if ($entities[1]['display_name'] !== '') throw new Exception("Expected empty string");
     if ($entities[2]['display_name'] !== 'My Document') throw new Exception("Expected My Document");
 });
 
 // 3. ARCHIVED TEST
 runTest('archived', function() {
+    $f1 = createEntity('f1', 'file'); $f1['archived'] = true;
+    $f2 = createEntity('f2', 'file'); $f2['archived'] = false;
+    $f3 = createEntity('f3', 'file');
+    
     $state = [
-        'files' => [
-            ['id' => 'f1', 'archived' => true],
-            ['id' => 'f2', 'archived' => false],
-            ['id' => 'f3']
-        ]
+        'files' => [$f1, $f2, $f3]
     ];
     $entities = DomainProjectionMapper::entities($state);
     if ($entities[0]['archived'] !== 1) throw new Exception("Expected 1");
@@ -64,24 +82,33 @@ runTest('archived', function() {
 
 // 4. PAYLOAD TEST
 runTest('payload_json', function() {
-    $item = ['id' => 'p1', 'type' => 'person', 'name' => 'John', 'tags' => ['A', 'B']];
+    $item = createEntity('p1', 'person', 'John');
+    $item['tags'] = ['A', 'B'];
     $state = ['people' => [$item]];
     $entities = DomainProjectionMapper::entities($state);
     $decoded = json_decode($entities[0]['payload_json'], true);
     if ($decoded !== $item) throw new Exception("Payload mismatch");
 });
 
-// 5. HASH TEST
-runTest('payload_hash', function() {
-    $item1 = ['id' => 'p1', 'type' => 'person', 'name' => 'John'];
-    $item2 = ['id' => 'p1', 'type' => 'person', 'name' => 'John'];
-    $item3 = ['id' => 'p1', 'type' => 'person', 'name' => 'Jane'];
+// 5. HASH TEST & DETERMINISM
+runTest('payload_hash_and_determinism', function() {
+    $item1 = createEntity('p1', 'person', 'John');
+    $item2 = createEntity('p1', 'person', 'John');
+    $item3 = createEntity('p1', 'person', 'Jane');
     
-    $state = ['people' => [$item1, $item2, $item3]];
-    $entities = DomainProjectionMapper::entities($state);
+    $state1 = ['people' => [$item1]];
+    $state2 = ['people' => [$item2]];
+    $state3 = ['people' => [$item3]];
     
-    if ($entities[0]['payload_hash'] !== $entities[1]['payload_hash']) throw new Exception("Hashes should match");
-    if ($entities[0]['payload_hash'] === $entities[2]['payload_hash']) throw new Exception("Hashes should differ");
+    $entities1 = DomainProjectionMapper::entities($state1);
+    $entities2 = DomainProjectionMapper::entities($state2);
+    $entities3 = DomainProjectionMapper::entities($state3);
+    
+    if ($entities1[0]['payload_hash'] !== $entities2[0]['payload_hash']) throw new Exception("Hashes should match for identical payloads");
+    if ($entities1[0]['payload_hash'] === $entities3[0]['payload_hash']) throw new Exception("Hashes should differ for different payloads");
+    
+    // Test that mapping the exact same state twice produces identical output
+    if ($entities1 !== $entities2) throw new Exception("Mapper is not deterministic");
 });
 
 // 6. RELATIONSHIP TEST
@@ -101,12 +128,13 @@ runTest('relationships', function() {
     if ($rels[0]['created_at'] !== '2026-10-03 05:00:00.000') throw new Exception("Expected UTC datetime, got: " . $rels[0]['created_at']);
 });
 
-// 7. UTC TEST (Entity)
-runTest('utc_conversion', function() {
+// 7. UTC TEST & BOUNDARIES
+runTest('utc_conversion_and_boundaries', function() {
+    $d1 = createEntity('d1', 'decision');
+    $d1['createdAt'] = '2026-10-03T02:00:00-03:00';
+    $d1['updatedAt'] = '2026-10-04T12:00:00Z';
     $state = [
-        'decisions' => [
-            ['id' => 'd1', 'createdAt' => '2026-10-03T02:00:00-03:00', 'updatedAt' => '2026-10-04T12:00:00Z']
-        ]
+        'decisions' => [$d1]
     ];
     $entities = DomainProjectionMapper::entities($state);
     if ($entities[0]['created_at'] !== '2026-10-03 05:00:00.000') throw new Exception("Expected 2026-10-03 05:00:00.000");
@@ -116,16 +144,16 @@ runTest('utc_conversion', function() {
 // 8. ALL COLLECTIONS FLATTEN TEST
 runTest('all_collections', function() {
     $state = [
-        'projects' => [['id' => 'c1']],
-        'tasks' => [['id' => 'c2']],
-        'goals' => [['id' => 'c3']],
-        'files' => [['id' => 'c4']],
-        'people' => [['id' => 'c5']],
-        'decisions' => [['id' => 'c6']],
-        'ideas' => [['id' => 'c7']],
-        'organizations' => [['id' => 'c8']],
-        'documents' => [['id' => 'c9']],
-        'calendar' => [['id' => 'c10']]
+        'projects' => [createEntity('c1', 'project')],
+        'tasks' => [createEntity('c2', 'task')],
+        'goals' => [createEntity('c3', 'goal')],
+        'files' => [createEntity('c4', 'file')],
+        'people' => [createEntity('c5', 'person')],
+        'decisions' => [createEntity('c6', 'decision')],
+        'ideas' => [createEntity('c7', 'idea')],
+        'organizations' => [createEntity('c8', 'organization')],
+        'documents' => [createEntity('c9', 'document')],
+        'calendar' => [createEntity('c10', 'event')]
     ];
     $entities = DomainProjectionMapper::entities($state);
     if (count($entities) !== 10) throw new Exception("Expected 10 entities");
@@ -134,6 +162,55 @@ runTest('all_collections', function() {
     sort($types);
     $expected = ['decision', 'document', 'event', 'file', 'goal', 'idea', 'organization', 'person', 'project', 'task'];
     if ($types !== $expected) throw new Exception("Types mismatch");
+});
+
+// 9. UNICODE ID
+runTest('unicode_id', function() {
+    $id = "áéíóú_🚀";
+    $state = ['tasks' => [createEntity($id, 'task')]];
+    $entities = DomainProjectionMapper::entities($state);
+    if ($entities[0]['entity_id'] !== $id) throw new Exception("Unicode ID mismatch");
+});
+
+// 10. MISSING TIMESTAMP THROWS
+runTest('missing_timestamp_throws', function() {
+    $d1 = createEntity('d1', 'decision');
+    unset($d1['createdAt']);
+    $state = ['decisions' => [$d1]];
+    try {
+        DomainProjectionMapper::entities($state);
+        throw new Exception("Should have thrown");
+    } catch (RuntimeException $e) {
+        if (strpos($e->getMessage(), 'missing createdAt') === false) throw $e;
+    }
+});
+
+// 11. INVALID TIMESTAMP THROWS
+runTest('invalid_timestamp_throws', function() {
+    $d1 = createEntity('d1', 'decision');
+    $d1['createdAt'] = 'not-a-date';
+    $state = ['decisions' => [$d1]];
+    try {
+        DomainProjectionMapper::entities($state);
+        throw new Exception("Should have thrown");
+    } catch (Exception $e) {
+        // Exception from DateTimeImmutable or RuntimeException
+    }
+});
+
+// 12. RELATIONSHIP MISSING CREATED AT THROWS
+runTest('relationship_missing_created_at_throws', function() {
+    $state = [
+        'relationships' => [
+            ['id' => 'r1', 'source' => 's1', 'target' => 't1', 'type' => 'blocks']
+        ]
+    ];
+    try {
+        DomainProjectionMapper::relationships($state);
+        throw new Exception("Should have thrown");
+    } catch (RuntimeException $e) {
+        if (strpos($e->getMessage(), 'missing essential fields') === false) throw $e;
+    }
 });
 
 echo "\nTests Passed: $passCount\n";

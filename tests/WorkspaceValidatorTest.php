@@ -527,5 +527,59 @@ $state = buildValidState();
 $state['history']['baselineAt'] = "2026-10-03T04:19:12+23:60";
 runTest('timestamp_iso_offset_plus_2360', $state, true);
 
+// TEST: ID limits
+$state = buildValidState();
+$id128 = str_repeat('a', 128);
+$state['projects'][] = ['id' => $id128, 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+runTest('entity_id_128', $state, false);
+
+$state = buildValidState();
+$id129 = str_repeat('a', 129);
+$state['projects'][] = ['id' => $id129, 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+runTest('entity_id_129', $state, true);
+
+$state = buildValidState();
+$unicodeId = str_repeat('🚀', 32); // 32 chars (128 bytes in UTF-8, but 32 mb_strlen) -> <= 128
+$state['projects'][] = ['id' => $unicodeId, 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+runTest('unicode_entity_id', $state, false);
+
+$state = buildValidState();
+$state['projects'][] = ['id' => 'p1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['tasks'][] = ['id' => 't1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['relationships'][] = ['id' => str_repeat('a', 128), 'source' => 'p1', 'target' => 't1', 'type' => 'blocks', 'createdAt' => gmdate('c')];
+runTest('relationship_id_128', $state, false);
+
+$state['relationships'][0]['id'] = str_repeat('a', 129);
+runTest('relationship_id_129', $state, true);
+
+// TEST: name limits
+$state = buildValidState();
+$state['projects'][] = ['id' => 'p1', 'type' => 'project', 'name' => str_repeat('a', 255), 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+runTest('name_255', $state, false);
+
+$state['projects'][0]['name'] = str_repeat('a', 256);
+runTest('name_256', $state, true);
+
+// TEST: status limits
+$state = buildValidState();
+$state['projects'][] = ['id' => 'p1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => str_repeat('a', 64), 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+runTest('status_64', $state, false);
+
+$state['projects'][0]['status'] = str_repeat('a', 65);
+runTest('status_65', $state, true);
+
+// TEST: relationship createdAt
+$state = buildValidState();
+$state['projects'][] = ['id' => 'p1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['tasks'][] = ['id' => 't1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['relationships'][] = ['id' => 'r1', 'source' => 'p1', 'target' => 't1', 'type' => 'blocks']; // Missing createdAt
+runTest('relationship_missing_createdAt', $state, true);
+
+$state['relationships'][0]['createdAt'] = 'invalid_date';
+runTest('relationship_invalid_createdAt', $state, true);
+
+$state['relationships'][0]['createdAt'] = gmdate('c');
+runTest('relationship_valid_createdAt', $state, false);
+
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);

@@ -134,13 +134,16 @@ Antes de atualizar: exporte o banco pelo phpMyAdmin/cPanel e mantenha uma cópia
 
 ## Atualização: tutoriais guiados
 
+Se o banco já existia antes desta versão, importe `database/upgrade_2026_10_tutorials.sql` pelo phpMyAdmin ou cliente MySQL. Instalações novas que usam `database/schema.sql` já recebem a tabela automaticamente.
+
 ## Atualização: Phase 08 - Transactional Domain Projection
 
 Para atualizar instalações existentes para a Phase 08:
 
-1. Importe o script SQL **ANTES** de publicar o código novo: `database/upgrade_2026_10_domain_projection.sql`
-2. Faça o deploy do código PHP.
-3. Acesse via SSH (se disponível) ou execute o script de backfill no ambiente:
+1. Importe o script SQL principal **ANTES** de publicar o código novo: `database/upgrade_2026_10_domain_projection.sql`
+2. Importe o script de revisão corretiva **LOGO APÓS** o principal: `database/upgrade_2026_10_domain_projection_r1.sql`
+3. Faça o deploy do código PHP.
+4. Acesse via SSH (se disponível) ou execute o script de backfill no ambiente:
    - Primeiro execute o modo Dry Run para inspecionar o plano: `php bin/backfill_domain_projection.php`
    - Se tudo estiver correto, aplique a projeção: `php bin/backfill_domain_projection.php --apply`
-4. Verifique a integridade usando `php bin/check.php`.
+5. Verifique a integridade usando `php bin/check.php`.
