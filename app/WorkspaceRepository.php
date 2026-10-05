@@ -99,7 +99,7 @@ final class WorkspaceRepository
             throw new LengthException('Workspace excede o tamanho máximo configurado.');
         }
 
-        return Database::transaction(function (PDO $pdo) use ($workspaceId, $userId, $json, $expectedVersion): int {
+        return Database::transaction(function (PDO $pdo) use ($workspaceId, $userId, $json, $expectedVersion, $state): int {
             $newVersion = $expectedVersion + 1;
 
             $update = $pdo->prepare(
@@ -124,6 +124,8 @@ final class WorkspaceRepository
                 }
                 throw new WorkspaceVersionConflictException((int)$current);
             }
+
+            DomainProjectionRepository::sync($pdo, $workspaceId, $state, $newVersion);
 
             if ($newVersion === 1 || $newVersion % 25 === 0) {
                 $snap = $pdo->prepare(

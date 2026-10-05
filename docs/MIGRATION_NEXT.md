@@ -4,8 +4,8 @@ Esta entrega prioriza **paridade funcional e segurança de hospedagem**, persist
 
 A próxima evolução recomendada é migrar progressivamente do payload agregado para tabelas de domínio:
 
-- `entities`
-- `relationships`
+- [x] `entities` (Phase 08 - Projection Foundation, payload remains authoritative)
+- [x] `relationships` (Phase 08 - Projection Foundation, payload remains authoritative)
 - `constellations` + pivot
 - `bills`
 - `flows` / `flow_nodes` / `flow_edges`

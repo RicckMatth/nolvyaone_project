@@ -62,3 +62,22 @@ Mutation (Ex: saveState, saveOnboarding)
 ```
 
 Quaisquer novos endpoints de escopo global no workspace com permissões de gravação (`WORKSPACE-SCOPED WRITE`) devem obrigatoriamente validar a ação através da `WorkspacePolicy`.
+
+## Transactional Domain Projection
+
+Para viabilizar consultas relacionais eficientes no servidor, as entidades e relacionamentos contidos no agregado monolítico (payload) são normalizados no momento do salvamento. Este processo de projeção é estritamente derivado e não altera a fonte da verdade (`workspace_states.payload`).
+
+```text
+Browser AppState
+↓
+WorkspaceValidator
+↓
+Atomic workspace CAS
+├─ workspace_states.payload
+├─ entities projection
+├─ relationships projection
+├─ projection metadata
+└─ snapshot
+↓
+COMMIT
+```

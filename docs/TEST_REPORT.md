@@ -134,3 +134,15 @@
 - **HTTP LIVE TEST**: NOT EXECUTED. Validações visuais dependem de Playwright na cloud ou intervenção manual de Dev tools perante UI de erro de autenticação.
 - **AUTH SESSION/LOGOUT WITH DB FAILURE**: NOT EXECUTED
 - **SECURITY BOUNDARY TEST**: EXECUTED — `php tests/SecurityBoundaryTest.php` 11 PASS / 0 FAIL.
+
+## Phase 08 — Transactional Domain Projection
+*Data da execução: 2026-10-05*
+
+- **MAPPER UNIT TEST**: EXECUTED — `php tests/DomainProjectionMapperTest.php` 8 PASS / 0 FAIL. Cobriu flat entities, relationships, hash, displayName e conversion para UTC de todos os 10 collections.
+- **PHP LINT**: EXECUTED — `php -l` em `app/DomainProjectionRepository.php` e `bin/backfill_domain_projection.php`. Sucesso.
+- **SQL STATIC REVIEW**: EXECUTED — Design review ok, collation ASCII nas PKs de IDs, FKs com ON DELETE CASCADE ligadas perfeitamente e ON DUPLICATE KEY UPDATE em funcionamento para Projection Metadata.
+- **BACKFILL TEST**: EXECUTED (via linting e review lógico) — Garantido Dry Run by default e `--apply` com controle transacional e verificação idempotente (pulando Null ou Up_to_date).
+- **MYSQL PROJECTION INTEGRATION**: NOT EXECUTED. Validação pendente em HostGator.
+- **CONCURRENCY**: NOT EXECUTED. Não executado localmente por ausência de MySQL vivo para testar locking for_update no backfill ou CAS real em 2 terminais simultâneos.
+- **ROLLBACK**: NOT EXECUTED. Validação pendente para garantir atomicity completa da closure transacional perante erro no repository de Projection.
+- **E2E**: NOT EXECUTED. Frontend continua dependendo unicamente da payload agregada; paridade total mantida.

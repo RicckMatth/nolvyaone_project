@@ -1,3 +1,8 @@
+
+
+
+
+
 <?php
 declare(strict_types=1);
 
@@ -51,7 +56,7 @@ try {
     $checks['timezone'] = $tzQuery;
     if ($tzQuery !== '+00:00') $healthy = false;
 
-    $tables = ['users', 'workspaces', 'workspace_members', 'workspace_states', 'workspace_preferences', 'workspace_server_snapshots', 'auth_attempts', 'audit_logs', 'user_tutorial_preferences'];
+    $tables = ['users', 'workspaces', 'workspace_members', 'workspace_states', 'workspace_preferences', 'workspace_server_snapshots', 'auth_attempts', 'audit_logs', 'user_tutorial_preferences', 'entities', 'relationships', 'workspace_domain_projection'];
     $checks['tables'] = true;
     foreach ($tables as $table) {
         try {

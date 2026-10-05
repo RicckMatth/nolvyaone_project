@@ -19,6 +19,8 @@ require_once $root . '/app/WorkspaceValidator.php';
 require_once $root . '/app/WorkspaceVersionConflictException.php';
 require_once $root . '/app/WorkspaceAccessDeniedException.php';
 require_once $root . '/app/WorkspacePolicy.php';
+require_once $root . '/app/DomainProjectionMapper.php';
+require_once $root . '/app/DomainProjectionRepository.php';
 require_once $root . '/app/WorkspaceRepository.php';
 require_once $root . '/app/AuthTestBypass.php';
 require_once $root . '/app/Auth.php';
