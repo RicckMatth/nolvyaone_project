@@ -138,8 +138,8 @@
 ## Phase 08 — Transactional Domain Projection
 *Data da execução: 2026-10-05*
 
-- **MAPPER UNIT TEST**: EXECUTED — `php tests/DomainProjectionMapperTest.php` 22 PASS / 0 FAIL.
-- **VALIDATOR UNIT TEST**: EXECUTED — `php tests/WorkspaceValidatorTest.php` 74 PASS / 0 FAIL.
+- **MAPPER UNIT TEST**: EXECUTED — `php tests/DomainProjectionMapperTest.php` 23 PASS / 0 FAIL.
+- **VALIDATOR UNIT TEST**: EXECUTED — `php tests/WorkspaceValidatorTest.php` 77 PASS / 0 FAIL.
 - **SECURITY BOUNDARY TEST**: EXECUTED — `php tests/SecurityBoundaryTest.php` 11 PASS / 0 FAIL.
 - **PHP LINT**: EXECUTED — `php -l` nos arquivos alterados. Sucesso.
 - **SQL STATIC REVIEW**: EXECUTED — Design review ok, collation `utf8mb4_bin` nas PKs/FKs de IDs (128 char Unicode compliant), sem uniqueness lock semântico.

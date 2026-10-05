@@ -2760,9 +2760,13 @@ function baseValidate(s) {
   const ids = new Set(all);
   for (const key of ["relationships", "events", "flows", "constellations", "bills", "recentlyViewed"]) if (!Array.isArray(s[key])) throw Error("Invalid " + key);
   if (!s.insightRegistry || typeof s.insightRegistry !== "object") throw Error("Invalid insightRegistry");
+  const relationshipIds = new Set();
   const relSet = new Set();
   for (const r of s.relationships) {
-    if (typeof r.id !== "string" || r.id === "" || unicodeLength(r.id) > 128 || typeof r.source !== "string" || r.source === "" || typeof r.target !== "string" || r.target === "" || !ids.has(r.source) || !ids.has(r.target) || typeof r.type !== "string" || !["blocks", "depends_on", "supports", "belongs_to", "part_of", "created_by", "related_to", "connected_to"].includes(r.type) || !isValidTimestamp(r.createdAt) || r.source === r.target) throw Error("Invalid relationship");
+    if (typeof r.id !== "string" || r.id === "" || unicodeLength(r.id) > 128) throw Error("Invalid relationship");
+    if (relationshipIds.has(r.id)) throw Error("Duplicate relationship ID");
+    relationshipIds.add(r.id);
+    if (typeof r.source !== "string" || r.source === "" || typeof r.target !== "string" || r.target === "" || !ids.has(r.source) || !ids.has(r.target) || typeof r.type !== "string" || !["blocks", "depends_on", "supports", "belongs_to", "part_of", "created_by", "related_to", "connected_to"].includes(r.type) || !isValidTimestamp(r.createdAt) || r.source === r.target) throw Error("Invalid relationship");
     const relKey = JSON.stringify([r.source, r.target, r.type]);
     if (relSet.has(relKey)) throw Error("Duplicate semantic relationship");
     relSet.add(relKey);

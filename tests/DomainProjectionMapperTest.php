@@ -253,5 +253,22 @@ foreach ($validTimestamps as $i => $ts) {
     });
 }
 
+// 14. RELATIONSHIP DUPLICATE ID THROWS
+runTest('relationship_duplicate_id_throws', function() {
+    $state = [
+        'relationships' => [
+            ['id' => 'same-id', 'source' => 's1', 'target' => 't1', 'type' => 'blocks', 'createdAt' => '2026-10-03T02:00:00Z'],
+            ['id' => 'same-id', 'source' => 't1', 'target' => 's1', 'type' => 'supports', 'createdAt' => '2026-10-03T02:00:00Z']
+        ]
+    ];
+    $thrown = false;
+    try {
+        DomainProjectionMapper::relationships($state);
+    } catch (RuntimeException $e) {
+        $thrown = true;
+    }
+    if (!$thrown) throw new Exception("Expected RuntimeException for duplicate relationship ID");
+});
+
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);

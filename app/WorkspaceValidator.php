@@ -244,8 +244,11 @@ final class WorkspaceValidator
     {
         if (count($relationships) > 50000) throw new WorkspaceValidationException('Relacionamentos demais para esta versão.');
         $rels = [];
+        $relationshipIds = [];
         foreach ($relationships as $r) {
             if (!is_string($r['id']) || $r['id'] === '' || mb_strlen($r['id'], 'UTF-8') > 128) throw new WorkspaceValidationException('Invalid relationship ID.');
+            if (isset($relationshipIds[$r['id']])) throw new WorkspaceValidationException('Duplicate relationship ID.');
+            $relationshipIds[$r['id']] = true;
             if (!is_string($r['source']) || $r['source'] === '') throw new WorkspaceValidationException('Invalid relationship source.');
             if (!is_string($r['target']) || $r['target'] === '') throw new WorkspaceValidationException('Invalid relationship target.');
             if (empty($r['type']) || !in_array($r['type'], self::RELATIONSHIP_TYPES, true)) throw new WorkspaceValidationException('Invalid relationship type.');

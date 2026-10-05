@@ -592,5 +592,29 @@ $unicodeId129 = str_repeat('🚀', 129); // 129 code points -> fail
 $state['projects'][] = ['id' => $unicodeId129, 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
 runTest('unicode_entity_id_129', $state, true);
 
+// TEST: Same ID DIFFERENT SEMANTICS
+$state = buildValidState();
+$state['projects'][] = ['id' => 'p1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['tasks'][] = ['id' => 't1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['relationships'][] = ['id' => 'same-id', 'source' => 'p1', 'target' => 't1', 'type' => 'blocks', 'createdAt' => gmdate('c')];
+$state['relationships'][] = ['id' => 'same-id', 'source' => 't1', 'target' => 'p1', 'type' => 'supports', 'createdAt' => gmdate('c')];
+runTest('relationship_same_id_different_semantics', $state, true);
+
+// TEST: DIFFERENT IDS SAME SEMANTICS
+$state = buildValidState();
+$state['projects'][] = ['id' => 'p1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['tasks'][] = ['id' => 't1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['relationships'][] = ['id' => 'r1', 'source' => 'p1', 'target' => 't1', 'type' => 'blocks', 'createdAt' => gmdate('c')];
+$state['relationships'][] = ['id' => 'r2', 'source' => 'p1', 'target' => 't1', 'type' => 'blocks', 'createdAt' => gmdate('c')];
+runTest('relationship_different_ids_same_semantics', $state, true);
+
+// TEST: VALID DIFFERENT RELATIONSHIPS
+$state = buildValidState();
+$state['projects'][] = ['id' => 'p1', 'type' => 'project', 'name' => 'P1', 'tags' => [], 'status' => 'active', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['tasks'][] = ['id' => 't1', 'type' => 'task', 'name' => 'T1', 'tags' => [], 'status' => 'Done', 'createdAt' => gmdate('c'), 'updatedAt' => gmdate('c')];
+$state['relationships'][] = ['id' => 'r1', 'source' => 'p1', 'target' => 't1', 'type' => 'blocks', 'createdAt' => gmdate('c')];
+$state['relationships'][] = ['id' => 'r2', 'source' => 't1', 'target' => 'p1', 'type' => 'supports', 'createdAt' => gmdate('c')];
+runTest('relationship_valid_different_relationships', $state, false);
+
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);

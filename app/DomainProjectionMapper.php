@@ -84,10 +84,17 @@ class DomainProjectionMapper {
             return $flattened;
         }
 
+        $relationshipIds = [];
+
         foreach ($state['relationships'] as $position => $rel) {
             if (!isset($rel['id'], $rel['source'], $rel['target'], $rel['type'], $rel['createdAt'])) {
                 throw new RuntimeException("Relationship missing essential fields");
             }
+            
+            if (isset($relationshipIds[$rel['id']])) {
+                throw new RuntimeException("Duplicate relationship ID: {$rel['id']}");
+            }
+            $relationshipIds[$rel['id']] = true;
 
             $json = json_encode($rel, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
 
