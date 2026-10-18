@@ -8,10 +8,10 @@ permissions:
 
 jobs:
   test-ftps:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Verificar segredos configurados
+      - name: Verificar segredos e diagnosticar DNS
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -20,8 +20,18 @@ jobs:
           test -n "$FTP_SERVER" || { echo "FTP_SERVER ausente"; exit 1; }
           test -n "$FTP_USERNAME" || { echo "FTP_USERNAME ausente"; exit 1; }
           test -n "$FTP_PASSWORD" || { echo "FTP_PASSWORD ausente"; exit 1; }
+          case "$FTP_SERVER" in
+            *://*|*/*|*:*|*" "*)
+              echo "FTP_SERVER deve conter apenas hostname ou endereco IP, sem protocolo, porta, caminho ou espacos."
+              exit 1 ;;
+          esac
+          if ! getent ahostsv4 "$FTP_SERVER" >/dev/null; then
+            echo "Nao foi possivel resolver o FTP_SERVER via DNS. Confira o hostname no cPanel ou use o IP da hospedagem, desde que o certificado TLS seja valido para o endereco."
+            exit 1
+          fi
+          echo "DNS do servidor FTP resolvido."
 
-      - name: Enviar arquivo de teste via FTPS com TLS validado
+      - name: Enviar arquivo de teste via FTPS
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
