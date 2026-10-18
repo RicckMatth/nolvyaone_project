@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Validar secrets e conexao TCP
+      - name: Validar secrets e DNS do servidor
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -20,23 +20,20 @@ jobs:
           test -n "$FTP_SERVER" || { echo "FTP_SERVER ausente"; exit 1; }
           test -n "$FTP_USERNAME" || { echo "FTP_USERNAME ausente"; exit 1; }
           test -n "$FTP_PASSWORD" || { echo "FTP_PASSWORD ausente"; exit 1; }
-          if timeout 12 bash -c 'echo > /dev/tcp/162.241.2.198/21' 2>/dev/null; then
-            echo "Porta 21 acessivel"
-          else
-            echo "Porta 21 inacessivel"; exit 1
-          fi
+          case "$FTP_SERVER" in
+            *://*|*/*|*:*|*" "*) echo "FTP_SERVER deve conter apenas hostname, sem protocolo, porta ou caminho"; exit 1 ;;
+          esac
+          getent ahostsv4 "$FTP_SERVER" >/dev/null || { echo "Hostname FTP nao resolve no DNS"; exit 1; }
+          echo "Hostname FTP resolvido."
 
-      - name: Testar FTPS com verificacao de certificado TLS
+      - name: Testar autenticacao FTPS e validacao TLS
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
         run: |
-          # --resolve conecta ao IP sem alterar o hostname usado para SNI/certificado.
-          # Nao usar -k/--insecure. Nao transferir arquivos neste teste.
-          curl --fail --silent --show-error --ssl-reqd --ftp-pasv \
+          curl --fail --silent --show-error --ssl-reqd --ftp-ssl-reqd --ftp-pasv \
             --connect-timeout 20 --max-time 90 \
-            --resolve "${FTP_SERVER}:21:162.241.2.198" \
             --user "$FTP_USERNAME:$FTP_PASSWORD" \
-            --list-only "ftp://${FTP_SERVER}/" >/dev/null
+            --list-only "ftp://${FTP_SERVER}:21/" >/dev/null
           echo "FTPS autenticado, certificado validado e listagem concluida."
