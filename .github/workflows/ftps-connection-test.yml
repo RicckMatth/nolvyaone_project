@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Verificar secrets e diagnosticar DNS e porta 21
+      - name: Validar secrets e conexao TCP
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -20,17 +20,23 @@ jobs:
           test -n "$FTP_SERVER" || { echo "FTP_SERVER ausente"; exit 1; }
           test -n "$FTP_USERNAME" || { echo "FTP_USERNAME ausente"; exit 1; }
           test -n "$FTP_PASSWORD" || { echo "FTP_PASSWORD ausente"; exit 1; }
-          case "$FTP_SERVER" in
-            *://*|*/*|*:*|*" "*) echo "FTP_SERVER invalido: use somente hostname."; exit 1 ;;
-          esac
-          if getent ahostsv4 "$FTP_SERVER" >/dev/null; then
-            echo "DNS do hostname FTP: OK"
-          else
-            echo "DNS do hostname FTP: FALHOU"
-          fi
           if timeout 12 bash -c 'echo > /dev/tcp/162.241.2.198/21' 2>/dev/null; then
-            echo "Conexao TCP com IP da hospedagem na porta 21: OK"
+            echo "Porta 21 acessivel"
           else
-            echo "Conexao TCP com IP da hospedagem na porta 21: FALHOU"
+            echo "Porta 21 inacessivel"; exit 1
           fi
-          echo "Diagnostico concluido. Nenhuma credencial foi enviada ao servidor e nenhum arquivo foi publicado."
+
+      - name: Testar FTPS com verificacao de certificado TLS
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+        run: |
+          # --resolve conecta ao IP sem alterar o hostname usado para SNI/certificado.
+          # Nao usar -k/--insecure. Nao transferir arquivos neste teste.
+          curl --fail --silent --show-error --ssl-reqd --ftp-pasv \
+            --connect-timeout 20 --max-time 90 \
+            --resolve "${FTP_SERVER}:21:162.241.2.198" \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --list-only "ftp://${FTP_SERVER}/" >/dev/null
+          echo "FTPS autenticado, certificado validado e listagem concluida."
