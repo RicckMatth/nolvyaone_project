@@ -31,7 +31,7 @@ jobs:
           test -f database/schema.sql
           test -f .env.example
           test ! -e .env || { echo "ERRO: .env nao deve estar no repositorio"; exit 1; }
-          find app public config -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          find app public -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
           echo "Estrutura e sintaxe verificadas."
 
       - name: Preparar pacote sem arquivos privados
@@ -47,7 +47,7 @@ jobs:
             --exclude='node_modules' \
             --exclude='storage/logs/*' \
             --exclude='storage/cache/*' \
-            app config database public resources storage .env.example \
+            app database public resources storage .env.example \
             | tar -xf - -C "$RUNNER_TEMP/nolvya-package"
           echo "Pacote preparado; nenhuma credencial incluida."
 
