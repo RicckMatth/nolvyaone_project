@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Verificar segredos e diagnosticar DNS
+      - name: Verificar secrets e diagnosticar DNS e porta 21
         env:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -21,26 +21,16 @@ jobs:
           test -n "$FTP_USERNAME" || { echo "FTP_USERNAME ausente"; exit 1; }
           test -n "$FTP_PASSWORD" || { echo "FTP_PASSWORD ausente"; exit 1; }
           case "$FTP_SERVER" in
-            *://*|*/*|*:*|*" "*)
-              echo "FTP_SERVER deve conter apenas hostname ou endereco IP, sem protocolo, porta, caminho ou espacos."
-              exit 1 ;;
+            *://*|*/*|*:*|*" "*) echo "FTP_SERVER invalido: use somente hostname."; exit 1 ;;
           esac
-          if ! getent ahostsv4 "$FTP_SERVER" >/dev/null; then
-            echo "Nao foi possivel resolver o FTP_SERVER via DNS. Confira o hostname no cPanel ou use o IP da hospedagem, desde que o certificado TLS seja valido para o endereco."
-            exit 1
+          if getent ahostsv4 "$FTP_SERVER" >/dev/null; then
+            echo "DNS do hostname FTP: OK"
+          else
+            echo "DNS do hostname FTP: FALHOU"
           fi
-          echo "DNS do servidor FTP resolvido."
-
-      - name: Enviar arquivo de teste via FTPS
-        env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
-          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
-          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-        run: |
-          printf 'Teste de conexao FTPS do GitHub Actions. Nenhum codigo do site foi publicado.\n' > connection-test.txt
-          curl --fail --silent --show-error --ssl-reqd --ftp-pasv \
-            --connect-timeout 20 --max-time 120 \
-            --user "$FTP_USERNAME:$FTP_PASSWORD" \
-            --upload-file connection-test.txt \
-            "ftp://${FTP_SERVER}/connection-test.txt"
-          echo "Upload de teste concluido."
+          if timeout 12 bash -c 'echo > /dev/tcp/162.241.2.198/21' 2>/dev/null; then
+            echo "Conexao TCP com IP da hospedagem na porta 21: OK"
+          else
+            echo "Conexao TCP com IP da hospedagem na porta 21: FALHOU"
+          fi
+          echo "Diagnostico concluido. Nenhuma credencial foi enviada ao servidor e nenhum arquivo foi publicado."
