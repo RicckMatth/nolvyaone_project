@@ -1,0 +1,32 @@
+name: Validar FTPS de producao HostGator
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Validar acesso FTPS de producao (somente leitura)
+        env:
+          HOST: ${{ secrets.FTP_PROD_SERVER }}
+          USERNAME: ${{ secrets.FTP_PROD_USERNAME }}
+          PASSWORD: ${{ secrets.FTP_PROD_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$HOST" || { echo "FTP_PROD_SERVER ausente"; exit 1; }
+          test -n "$USERNAME" || { echo "FTP_PROD_USERNAME ausente"; exit 1; }
+          test -n "$PASSWORD" || { echo "FTP_PROD_PASSWORD ausente"; exit 1; }
+          case "$HOST" in
+            *://*|*/*|*:*|*" "*) echo "Hostname invalido"; exit 1 ;;
+          esac
+          getent ahostsv4 "$HOST" >/dev/null || { echo "DNS falhou"; exit 1; }
+          curl --fail --silent --show-error --ssl-reqd --ftp-pasv \
+            --connect-timeout 20 --max-time 90 \
+            --user "$USERNAME:$PASSWORD" \
+            --list-only "ftp://${HOST}:21/" > /dev/null
+          echo "FTPS de producao: autenticacao, TLS e listagem OK. Nenhum arquivo alterado."
