@@ -2644,48 +2644,154 @@ const NolvyaServer = (() => {
   let pendingState = null;
   let timer = null;
   let saving = false;
-  let queued = false;
+  let retryTimer = null;
+  let retryCount = 0;
+  let blockedByConflict = false;
+  let inFlightState = null;
+  let changeSequence = 0;
+  let acknowledgedSequence = 0;
+  const MAX_RETRY_DELAY = 30000;
+  const DRAFT_LIMIT = 8 * 1024 * 1024;
   const cloneSafe = value => value == null ? value : (globalThis.structuredClone ? structuredClone(value) : JSON.parse(JSON.stringify(value)));
+  const draftKey = `nolvya:unsaved:${boot.workspace?.publicId || "local"}`;
   const notify = (message, type = "error") => {
     try { if (typeof toast === "function") toast(message, type); else console[type === "error" ? "error" : "log"](message); }
     catch { console.error(message); }
   };
-  async function sendState(state, keepalive = false) {
-    if (saving) { queued = true; pendingState = cloneSafe(state); return; }
+  const markDirty = () => { if (typeof BootState !== "undefined") BootState.dirty = true; };
+  function persistDraft(state) {
+    try {
+      const draft = JSON.stringify({ version, state, savedLocallyAt: Date.now() });
+      if (draft.length > DRAFT_LIMIT) {
+        notify("Alterações grandes demais para o backup local. Exporte seu workspace antes de sair.", "warning");
+        return;
+      }
+      localStorage.setItem(draftKey, draft);
+    } catch (error) {
+      console.warn("Nolvya: unable to store unsaved draft", error);
+      notify("Backup local indisponível. Exporte seu workspace antes de sair.", "warning");
+    }
+  }
+  function clearDraft() {
+    try { localStorage.removeItem(draftKey); } catch {}
+  }
+  function scheduleRetry() {
+    if (blockedByConflict || !pendingState || retryTimer) return;
+    const delay = Math.min(MAX_RETRY_DELAY, 1000 * (2 ** Math.min(retryCount++, 5)));
+    retryTimer = setTimeout(() => { retryTimer = null; flush(); }, delay);
+  }
+  async function flush() {
+    if (saving || blockedByConflict || !pendingState) return;
+    clearTimeout(timer);
+    timer = null;
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    const state = pendingState;
+    const sequence = changeSequence;
+    pendingState = null;
+    inFlightState = state;
     saving = true;
     try {
       const res = await fetch(boot.endpoints.save, {
-        method: "POST", credentials: "same-origin", keepalive,
+        method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": boot.csrf },
         body: JSON.stringify({ csrf: boot.csrf, version, state })
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 409) {
-        notify(currentLocale() === "pt-BR" ? "Este espaço foi alterado em outra sessão. Recarregue a página antes de continuar." : "This workspace changed in another session. Reload before continuing.");
+        blockedByConflict = true;
+        pendingState = pendingState || inFlightState;
+        markDirty();
+        notify("Conflito de edição: os dados locais foram preservados neste navegador. Exporte seu workspace e recarregue somente após conferir as alterações.", "error");
         return;
       }
-      if (!res.ok) throw new Error(data.error || "Save failed");
-      version = Number(data.version ?? version + 1);
+      if (!res.ok) {
+        const error = new Error(data.error || "Save failed");
+        error.retryable = res.status === 429 || res.status >= 500;
+        throw error;
+      }
+      if (!Number.isSafeInteger(Number(data.version)) || Number(data.version) <= version) throw new Error("Invalid save acknowledgement");
+      version = Number(data.version);
       boot.workspaceVersion = version;
       boot.workspaceState = cloneSafe(state);
-      if (!queued && !pendingState && typeof BootState !== "undefined") BootState.dirty = false;
+      acknowledgedSequence = sequence;
+      retryCount = 0;
+      if (!pendingState && acknowledgedSequence === changeSequence) {
+        clearDraft();
+        if (typeof BootState !== "undefined") BootState.dirty = false;
+      }
     } catch (err) {
-      notify(currentLocale() === "pt-BR" ? "Não foi possível salvar no servidor. Verifique sua conexão." : "Could not save to the server. Check your connection.");
+      if (!pendingState) pendingState = inFlightState;
+      markDirty();
       console.error("Nolvya save failed", err);
+      if (err.retryable === false) {
+        blockedByConflict = true;
+        notify("O servidor rejeitou as alterações. O rascunho local foi preservado; exporte seus dados antes de recarregar.", "error");
+      } else {
+        notify("Falha ao salvar. As alterações permanecem neste navegador; uma nova tentativa será feita automaticamente.", "warning");
+        scheduleRetry();
+      }
     } finally {
       saving = false;
-      if (queued && pendingState) {
-        queued = false;
-        const next = pendingState; pendingState = null;
-        sendState(next, keepalive);
-      }
+      inFlightState = null;
+      if (!blockedByConflict && pendingState && !retryTimer) flush();
     }
   }
   function queueSave(state) {
     pendingState = cloneSafe(state);
+    changeSequence++;
+    markDirty();
+    persistDraft(pendingState);
+    if (blockedByConflict) return;
     clearTimeout(timer);
-    timer = setTimeout(() => { const next = pendingState; pendingState = null; if (next) sendState(next, false); }, 240);
+    timer = setTimeout(flush, 400);
   }
+  function unsavedDraft() {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (!raw) return null;
+      const draft = JSON.parse(raw);
+      return draft && draft.state && Number.isInteger(draft.version) ? draft : null;
+    } catch { return null; }
+  }
+  function recoverDraft() {
+    const draft = unsavedDraft();
+    if (!draft) return;
+    blockedByConflict = true;
+    markDirty();
+    // Do not silently overwrite server data: the server may have advanced in another tab.
+    const warning = document.createElement("div");
+    warning.setAttribute("role", "alert");
+    warning.style.cssText = "position:fixed;bottom:16px;left:16px;right:16px;z-index:999999;background:#261c14;color:#fff;border:1px solid #f6c453;border-radius:12px;padding:14px;font:14px system-ui";
+    const message = document.createElement("span");
+    message.textContent = "Há alterações não confirmadas pelo servidor neste navegador. Baixe o rascunho para recuperá-las antes de editar ou recarregar.";
+    const exportButton = document.createElement("button");
+    exportButton.type = "button";
+    exportButton.textContent = "Baixar rascunho JSON";
+    exportButton.style.cssText = "margin-left:12px;padding:8px;border-radius:6px;cursor:pointer";
+    exportButton.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(draft.state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "nolvya-rascunho-nao-salvo.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    warning.append(message, exportButton);
+    (document.body || document.documentElement).appendChild(warning);
+  }
+  addEventListener("online", () => {
+    if (!blockedByConflict && pendingState) { clearTimeout(retryTimer); retryTimer = null; retryCount = 0; flush(); }
+  });
+  addEventListener("pagehide", () => {
+    clearTimeout(timer);
+    if (pendingState) persistDraft(pendingState);
+    else if (inFlightState) persistDraft(inFlightState);
+    // Large workspace payloads are not reliable with fetch keepalive on pagehide.
+    // The local draft survives navigation and is offered for manual recovery.
+  });
+  setTimeout(recoverDraft, 0);
   async function saveOnboarding(data) {
     try {
       boot.onboarding = cloneSafe(data);
@@ -2700,11 +2806,7 @@ const NolvyaServer = (() => {
       notify(currentLocale() === "pt-BR" ? "Não foi possível salvar a configuração inicial no servidor." : "Could not save onboarding on the server.");
     }
   }
-  addEventListener("pagehide", () => {
-    clearTimeout(timer);
-    if (pendingState) { const next = pendingState; pendingState = null; sendState(next, true); }
-  });
-  return { boot, queueSave, saveOnboarding, cloneSafe };
+  return { boot, queueSave, saveOnboarding, cloneSafe, flush, unsavedDraft };
 })();
 
 const Repository = {
