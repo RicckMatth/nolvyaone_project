@@ -106,5 +106,9 @@ jobs:
           console.log('Workspace destructive operation guards present');
           NODE
 
+      - name: Conferir arquivos do pacote antes de liberar
+        shell: bash
+        run: php scripts/check-release-files.php
+
       - name: Verificar que a automacao nao publica em producao
         run: echo "Somente validacao; nenhum deploy executado."
