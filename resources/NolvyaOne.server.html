@@ -3750,22 +3750,34 @@ async function baseImport(file) {
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) throw Error("Workspace file must be under 10 MB");
     const candidate = SchemaService.validate(JSON.parse(await file.text()));
-    modal("Replace this workspace?", `<p>This valid export contains ${Object.values(collections).reduce((n, k) => n + candidate[k].length, 0)} entities and ${candidate.relationships.length} relationships. Current local changes will be replaced.</p>`, button("Cancel", "close-modal") + button("Import workspace", "confirm-import", "primary"));
-    $("#modalRoot").querySelector('[data-action="confirm-import"]').addEventListener("click", () => {
-      AppState = candidate;
-      StorageService.save();
-      closeModal();
-      closeInspector();
-      projectId = null;
-      render();
-      toast("Workspace imported");
-    }, {
-      once: true
-    });
+    const count = Object.values(collections).reduce((n, k) => n + (candidate[k]?.length || 0), 0);
+    modal("Substituir workspace?", destructiveConfirmationForm(`O arquivo contém ${count} entidades e ${candidate.relationships?.length || 0} relações. Os dados atuais serão substituídos.`),
+      button("Cancelar", "close-modal") + button("Baixar backup e importar", "confirm-import", "primary"));
+    $("#modalRoot").querySelector('[data-action="confirm-import"]').addEventListener("click", async event => {
+      if (!confirmDestructiveAction("antes-importacao")) return;
+      const trigger = event.currentTarget;
+      trigger.disabled = true;
+      try {
+        await NolvyaServer.captureBeforeReplacement();
+        AppState = candidate;
+        committedDomain = domain(AppState);
+        StorageService.save();
+        closeModal();
+        closeInspector();
+        projectId = null;
+        render();
+        toast("Importação iniciada. Aguarde o salvamento no servidor.", "warning");
+      } catch (err) {
+        toast("Importação bloqueada: " + err.message, "error");
+      } finally {
+        trigger.disabled = false;
+      }
+    }, { once: false });
   } catch (e) {
-    toast("Could not import workspace: " + e.message, "error");
+    toast("Não foi possível importar o workspace: " + e.message, "error");
   }
 }
+
 document.addEventListener("click", async e => {
   if (!e.target.closest(".context-menu")) $(".context-menu")?.remove();
   const el = e.target.closest("[data-action]");
