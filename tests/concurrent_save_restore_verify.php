@@ -3,7 +3,7 @@ declare(strict_types=1);
 if (getenv('NOLVYA_TEST_DB') !== 'nolvya_ci_test' || getenv('APP_ENV') !== 'testing' ||
     getenv('DB_DATABASE') !== 'nolvya_ci_test' || !in_array(getenv('DB_HOST'), ['127.0.0.1','localhost'], true)) exit(2);
 $winner=$argv[1]??''; $version=$argv[2]??'';
-if (!in_array($winner, ['A','R'], true) || !ctype_digit($version)) exit(2);
+if (!in_array($winner, ['S','R'], true) || !ctype_digit($version)) exit(2);
 require_once __DIR__ . '/../app/Env.php';
 require_once __DIR__ . '/../app/Database.php';
 $pdo=Database::connection();
@@ -11,7 +11,7 @@ if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== 'nolvya_ci_test') exit(2
 $row=$pdo->query('SELECT version,payload FROM workspace_states WHERE workspace_id=1')->fetch(PDO::FETCH_ASSOC);
 if (!$row || (int)$row['version'] !== (int)$version+1) throw new RuntimeException('Version did not advance exactly once.');
 $state=json_decode((string)$row['payload'],true,512,JSON_THROW_ON_ERROR);
-$expectedName=$winner==='A'?'Concurrent A':'CI Tester';
+$expectedName=$winner==='A'?'Concurrent S':'CI Tester';
 if (($state['user']['name']??null)!==$expectedName) throw new RuntimeException('Race winner does not match committed payload.');
 $entities=$pdo->query('SELECT entity_id,payload_json,payload_hash FROM entities WHERE workspace_id=1 ORDER BY entity_id')->fetchAll(PDO::FETCH_ASSOC);
 $projects=$state['projects']??[];
