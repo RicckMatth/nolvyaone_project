@@ -3589,7 +3589,7 @@ function identityPage() {
   return head("YOUR DIGITAL SIGNATURE", "Identity", "A small window into your connected world.", button("Edit identity", "edit-profile")) + `<div class="identity-card"><div class="row between">${logo}<span class="eyebrow">NOLVYA IDENTITY</span></div><div class="avatar" style="margin-top:40px">${esc((u.name || "NU").slice(0, 2).toUpperCase())}</div><span class="green mono">@${esc(u.username)}</span><h1>${esc(u.name)}</h1><p>${esc(u.bio)}</p>${u.location ? `<p style="margin-top:12px">${esc(u.location)}</p>` : ""}<div class="metrics"><div><strong>${AppState.projects.filter(p => !p.archived).length}</strong><small>${t("pulse.projects")}</small></div><div><strong>${AppState.relationships.length}</strong><small>${t("project.connections")}</small></div><div><strong>${AppState.constellations.length}</strong><small>Constellations</small></div></div><p class="meta">Digital identity powered by Nolvya.</p><div class="row between wrap" style="margin-top:24px"><span class="meta">nolvyaone.com.br · ${esc(u.username)} (prévia local)</span>${button("Preview public profile", "preview-profile")}</div></div>`;
 }
 function settingsPage() {
-  return head("MAKE YOURSELF AT HOME", "Settings", "Your workspace, your preferences.") + `<div style="max-width:820px"><div class="settings-row"><div><h3>Reduce motion</h3><p>Keep transitions quiet. System motion preferences are always respected.</p></div><button data-action="motion" aria-pressed="${!!AppState.settings.reducedMotion}">${AppState.settings.reducedMotion ? "Enabled" : "Disabled"}</button></div><div class="settings-row"><div><h3>${t("settings.export")}</h3><p>Download your entities, connections, activity and preferences as JSON.</p></div>${button("Export JSON", "export")}</div><div class="settings-row"><div><h3>${t("settings.importWs")}</h3><p>Validate a Nolvya export before replacing this workspace.</p></div><label style="margin:0">Choose JSON<input id="importPicker" type="file" accept="application/json,.json"></label></div><div class="settings-row"><div><h3>Onboarding</h3><p>Revisit your first constellation. Existing entities are preserved.</p></div>${button("Restart onboarding", "restart-onboarding")}</div><div class="settings-row"><div><h3>Demo workspace</h3><p>Substitui os dados do workspace conectado por um estado inicial. A alteração será enviada ao servidor; exporte um backup antes.</p></div>${button("Clear all data", "reset", "danger")}</div><div class="settings-row"><div><h3>Archived entities</h3><p>${Object.values(collections).flatMap(k => AppState[k]).filter(e => e.archived).length} archived. Restore them to your world.</p></div>${button("Manage archive", "archive-manager")}</div><p class="meta" style="margin-top:30px">Nolvya One · Frontend edition 1.0<br>Os dados do workspace são salvos no servidor quando a conexão está disponível. Algumas preferências e rascunhos podem permanecer neste navegador. O acesso exige autenticação; inteligência e simulações usam regras locais. Esta versão não publica perfis nem sincroniza diretamente com calendários externos.</p></div>`;
+  return head("MAKE YOURSELF AT HOME", "Settings", "Your workspace, your preferences.") + `<div style="max-width:820px"><div class="settings-row"><div><h3>Reduce motion</h3><p>Keep transitions quiet. System motion preferences are always respected.</p></div><button data-action="motion" aria-pressed="${!!AppState.settings.reducedMotion}">${AppState.settings.reducedMotion ? "Enabled" : "Disabled"}</button></div><div class="settings-row"><div><h3>${t("settings.export")}</h3><p>Download your entities, connections, activity and preferences as JSON.</p></div>${button("Export JSON", "export")}</div><div class="settings-row"><div><h3>${t("settings.importWs")}</h3><p>Validate a Nolvya export before replacing this workspace.</p></div><label style="margin:0">Choose JSON<input id="importPicker" type="file" accept="application/json,.json"></label></div><div class="settings-row"><div><h3>Onboarding</h3><p>Revisit your first constellation. Existing entities are preserved.</p></div>${button("Restart onboarding", "restart-onboarding")}</div><div class="settings-row"><div><h3>Demo workspace</h3><p>Substitui os dados do workspace conectado por um estado inicial. A alteração será enviada ao servidor; exporte um backup antes.</p></div>${button("Clear all data", "reset", "danger")}</div><div class="settings-row"><div><h3>Recuperação de dados</h3><p>Consultar e restaurar versões salvas no servidor.</p></div>${button("Ver pontos de recuperação", "recovery-snapshots")}</div><div class="settings-row"><div><h3>Archived entities</h3><p>${Object.values(collections).flatMap(k => AppState[k]).filter(e => e.archived).length} archived. Restore them to your world.</p></div>${button("Manage archive", "archive-manager")}</div><p class="meta" style="margin-top:30px">Nolvya One · Frontend edition 1.0<br>Os dados do workspace são salvos no servidor quando a conexão está disponível. Algumas preferências e rascunhos podem permanecer neste navegador. O acesso exige autenticação; inteligência e simulações usam regras locais. Esta versão não publica perfis nem sincroniza diretamente com calendários externos.</p></div>`;
 }
 function modal(title, body, actions = "") {
   modalReturn = document.activeElement;
@@ -4032,6 +4032,15 @@ document.addEventListener("click", async e => {
         break;
       case "reset":
         modal("Limpar workspace?", destructiveConfirmationForm("Esta ação substituirá projetos, tarefas, metas, contas, notas e demais dados do workspace."), button(t("common.cancel"), "close-modal") + button("Baixar backup e limpar", "confirm-reset", "danger"));
+        break;
+      case "recovery-snapshots":
+        await showRecoverySnapshots();
+        break;
+      case "choose-snapshot":
+        confirmSnapshotRestore(Number(id), Number(el.dataset.version));
+        break;
+      case "execute-snapshot-restore":
+        await executeSnapshotRestore(Number(id), el);
         break;
       case "confirm-reset":
         if (!confirmDestructiveAction("antes-limpeza")) break;
@@ -4642,6 +4651,54 @@ RelationshipService.create = function(a, b, type) {
   if (HistoricalState) throw Error("Historical snapshot is read-only");
   if (!getEntity(a) || !getEntity(b)) throw Error("Choose valid entities");
   baseCreateRel(a, b, type);
+}
+async function showRecoverySnapshots() {
+  try {
+    const response = await fetch(NolvyaServer.boot.endpoints.snapshotRestore, {
+      credentials: "same-origin", cache: "no-store"
+    });
+    if (!response.ok) throw new Error("Não foi possível consultar os pontos de recuperação.");
+    const result = await response.json();
+    if (!result.ok || !Array.isArray(result.snapshots)) throw new Error("Resposta inválida do servidor.");
+    const rows = result.snapshots.slice(0, 20).map(s => {
+      const id = Number(s.id);
+      const version = Number(s.state_version);
+      if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(version)) return "";
+      return `<div class="settings-row"><div><strong>Versão ${version}</strong><p>${esc(String(s.created_at || ""))} UTC</p></div><button data-action="choose-snapshot" data-id="${id}" data-version="${version}">Selecionar</button></div>`;
+    }).join("");
+    modal("Pontos de recuperação", rows || "<p>Nenhum ponto de recuperação disponível.</p>", button("Fechar", "close-modal"));
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+function confirmSnapshotRestore(id, snapshotVersion) {
+  modal("Restaurar ponto de recuperação",
+    destructiveConfirmationForm(`Restaurar a versão ${snapshotVersion}? O estado atual será substituído e o navegador será recarregado.`),
+    button("Cancelar", "close-modal") + `<button data-action="execute-snapshot-restore" data-id="${id}">Baixar backup e restaurar</button>`);
+}
+async function executeSnapshotRestore(id, trigger) {
+  if (!confirmDestructiveAction("antes-restauracao")) return;
+  trigger.disabled = true;
+  try {
+    await NolvyaServer.captureBeforeReplacement();
+    const response = await fetch(NolvyaServer.boot.endpoints.snapshotRestore, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": NolvyaServer.boot.csrf },
+      body: JSON.stringify({
+        csrf: NolvyaServer.boot.csrf,
+        snapshotId: id,
+        version: Number(NolvyaServer.boot.workspaceVersion),
+        confirmation: "RESTAURAR"
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 409) throw new Error("Conflito de versão. Recarregue antes de restaurar.");
+    if (!response.ok || !result.ok || !result.reloadRequired) throw new Error(result.error || "Restauração não concluída.");
+    window.location.reload();
+  } catch (err) {
+    toast(err.message, "error");
+    trigger.disabled = false;
+  }
 }
 function downloadWorkspaceBackup(reason = "backup") {
   const state = AppStore.getRealState();
