@@ -2719,6 +2719,9 @@ const NolvyaServer = (() => {
       if (!pendingState && acknowledgedSequence === changeSequence) {
         clearDraft();
         if (typeof BootState !== "undefined") BootState.dirty = false;
+      } else if (pendingState) {
+        // Preserve the newest unsaved state even when an older request succeeds.
+        persistDraft(pendingState);
       }
     } catch (err) {
       if (!pendingState) pendingState = inFlightState;
