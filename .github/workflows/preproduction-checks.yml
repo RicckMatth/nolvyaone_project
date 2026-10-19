@@ -106,8 +106,11 @@ jobs:
           const must = (condition, message) => { if (!condition) throw new Error(message); };
           must(html.includes('async function captureBeforeReplacement()'), 'Missing snapshot client');
           must(html.includes('await NolvyaServer.captureBeforeReplacement()'), 'Reset or import guard missing');
-          const legacy = html.match(/async function baseImport\(file\) \{([\s\S]*?)\n\}\n(?=document\.addEventListener)/);
-          must(legacy && legacy[1].includes('await NolvyaServer.captureBeforeReplacement()'), 'Legacy import bypass');
+          const legacyStart = html.indexOf('async function baseImport(file) {');
+          const legacyEnd = html.indexOf('document.addEventListener("click", async e =>', legacyStart);
+          must(legacyStart >= 0 && legacyEnd > legacyStart, 'Legacy import function missing');
+          const legacy = html.slice(legacyStart, legacyEnd);
+          must(legacy.includes('await NolvyaServer.captureBeforeReplacement()'), 'Legacy import bypass');
           must(service.includes('FOR UPDATE') && service.includes('WorkspaceVersionConflictException'), 'Missing transactional version guard');
           must(api.includes('Csrf::requireValid') && api.includes('WorkspacePolicy::requireWriteState'), 'Missing API authorization');
           must(boot.includes("'snapshot' => '/api/snapshot.php'"), 'Missing endpoint');
