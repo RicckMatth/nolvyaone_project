@@ -28,6 +28,19 @@ $state = json_decode((string)$row['payload'], true, 512, JSON_THROW_ON_ERROR);
 if (($state['user']['name'] ?? null) !== 'Concurrent ' . $winner) {
     throw new RuntimeException('Stored payload differs from the winning writer.');
 }
+$expectedEntityId = 'concurrent_project_' . $winner;
+if (count($state['projects'] ?? []) !== 1 || ($state['projects'][0]['id'] ?? null) !== $expectedEntityId) {
+    throw new RuntimeException('Losing writer project leaked into saved payload.');
+}
+$entity = $pdo->query('SELECT entity_id, entity_type, display_name, payload_json, payload_hash FROM entities WHERE workspace_id=1')->fetchAll(PDO::FETCH_ASSOC);
+if (count($entity) !== 1 || $entity[0]['entity_id'] !== $expectedEntityId ||
+    $entity[0]['entity_type'] !== 'project' || $entity[0]['display_name'] !== 'Winner project ' . $winner) {
+    throw new RuntimeException('Winning project was not projected correctly.');
+}
+if (json_decode($entity[0]['payload_json'], true, 512, JSON_THROW_ON_ERROR) !== $state['projects'][0] ||
+    hash('sha256', $entity[0]['payload_json']) !== $entity[0]['payload_hash']) {
+    throw new RuntimeException('Projected payload or hash differs from committed state.');
+}
 $projection = $pdo->query('SELECT state_version, entity_count, relationship_count FROM workspace_domain_projection WHERE workspace_id=1')->fetch(PDO::FETCH_ASSOC);
 if (!$projection || (int)$projection['state_version'] !== (int)$row['version']) {
     throw new RuntimeException('Domain projection version is inconsistent.');
