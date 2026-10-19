@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "${NOLVYA_TEST_DB:-}" == nolvya_ci_test && "${APP_ENV:-}" == testing && "${DB_DATABASE:-}" == nolvya_ci_test && "${DB_HOST:-}" == 127.0.0.1 ]] || exit 2
+tmp="$(mktemp -d)"
+a=""; r=""
+cleanup(){ [[ -z "$a" ]] || kill "$a" 2>/dev/null || true; [[ -z "$r" ]] || kill "$r" 2>/dev/null || true; rm -rf "$tmp"; }
+trap cleanup EXIT
+php tests/concurrent_save_worker.php A "$tmp" > "$tmp/a" 2>&1 & a=$!
+php tests/concurrent_save_worker.php R "$tmp" > "$tmp/r" 2>&1 & r=$!
+for _ in {1..200}; do
+  [[ -f "$tmp/ready-A" && -f "$tmp/ready-R" ]] && break
+  sleep 0.05
+done
+[[ -f "$tmp/ready-A" && -f "$tmp/ready-R" ]] || { cat "$tmp/a" "$tmp/r"; exit 1; }
+cmp "$tmp/ready-A" "$tmp/ready-R"
+previous="$(cat "$tmp/ready-A")"
+touch "$tmp/go"
+wait "$a"; a=""
+wait "$r"; r=""
+cat "$tmp/a" "$tmp/r"
+[[ "$(grep -h -c '^SUCCESS:' "$tmp/a" "$tmp/r" | awk '{s+=$1} END {print s+0}')" == 1 ]] || exit 1
+[[ "$(grep -h -c '^CONFLICT:' "$tmp/a" "$tmp/r" | awk '{s+=$1} END {print s+0}')" == 1 ]] || exit 1
+winner="$(sed -n 's/^SUCCESS:\([AR]\):[0-9][0-9]*$/\1/p' "$tmp/a" "$tmp/r")"
+[[ "$winner" == A || "$winner" == R ]] || exit 1
+php tests/concurrent_save_restore_verify.php "$winner" "$previous"
+echo "PASS: simultaneous save versus restore allowed precisely one winner"
