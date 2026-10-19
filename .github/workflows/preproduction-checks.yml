@@ -165,13 +165,11 @@ jobs:
           tar -czf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" \
             --exclude='*.log' --exclude='*.sql.gz' --exclude='*.bak' \
             app public resources database scripts .env.example
-          if tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep -E '(^|/)\.env$|(^|/)(\.git|node_modules|vendor)/|(^|/).+\.(pem|p12|pfx|key)
-        run: echo "Somente validacao; nenhum deploy executado."; then
+          if tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep -E '(^|/)\.env$|(^|/)(\.git|node_modules|vendor)/|(^|/).+\.(pem|p12|pfx|key)$'; then
             echo "::error::Possivel arquivo privado no pacote"
             exit 1
           fi
-          tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep -q '^public/\.htaccess
-        run: echo "Somente validacao; nenhum deploy executado."
+          tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep '^public/\.htaccess$' > /dev/null
           (cd "$RUNNER_TEMP/nolvya-release" && sha256sum nolvya-release.tar.gz > SHA256SUMS.txt)
           echo "Pacote unico disponivel como artefato; nao publicado no servidor."
 
@@ -182,5 +180,6 @@ jobs:
           path: ${{ runner.temp }}/nolvya-release/
           retention-days: 7
           if-no-files-found: error
+
       - name: Verificar que a automacao nao publica em producao
         run: echo "Somente validacao; nenhum deploy executado."
