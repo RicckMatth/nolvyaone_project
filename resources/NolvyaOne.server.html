@@ -7047,7 +7047,7 @@ function dictate(){
     const last=n.blocks[n.blocks.length-1];if(last&&["p","h","todo"].includes(last.type)&&!last.text)last.text=text;else n.blocks.push({id:generateId("b"),type:"p",text});
     queueSave();renderNoteEditor();};
   r.onerror=()=>toast(L("Não foi possível captar o áudio.","Could not capture audio."),"error");
-  r.start();toast(L("Ouvindo… fale agora.","Listening… speak now."));
+  try { r.start(); toast(L("Permita o microfone. O reconhecimento pode usar serviços externos do navegador.","Allow microphone access. Speech recognition may use external browser services."),"info"); } catch { toast(L("Não foi possível iniciar o ditado.","Could not start dictation."),"error"); }
 }
 /* ---------- Integração com o resto da Nolvya ---------- */
 const _insp28=openInspector;
