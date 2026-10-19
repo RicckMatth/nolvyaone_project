@@ -2818,7 +2818,24 @@ const NolvyaServer = (() => {
       notify(currentLocale() === "pt-BR" ? "Não foi possível salvar a configuração inicial no servidor." : "Could not save onboarding on the server.");
     }
   }
-  return { boot, queueSave, saveOnboarding, cloneSafe, flush, unsavedDraft };
+  async function captureBeforeReplacement() {
+    // Do not overwrite local edits while a previous save is unresolved.
+    if (saving || pendingState || blockedByConflict || BootState.dirty) {
+      throw new Error("Existem alterações ainda não confirmadas no servidor. Aguarde o salvamento e tente novamente.");
+    }
+    const res = await fetch(boot.endpoints.snapshot, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": boot.csrf },
+      body: JSON.stringify({ csrf: boot.csrf, version })
+    });
+    const result = await res.json().catch(() => ({}));
+    if (res.status === 409) throw new Error("O workspace mudou em outra sessão. Recarregue e confira as alterações.");
+    if (!res.ok || result.ok !== true || Number(result.version) !== version) {
+      throw new Error("Não foi possível criar o ponto de recuperação no servidor.");
+    }
+    return result;
+  }
+  return { boot, queueSave, saveOnboarding, cloneSafe, flush, unsavedDraft, captureBeforeReplacement };
 })();
 
 const Repository = {
@@ -3971,9 +3988,17 @@ document.addEventListener("click", e => {
         break;
       case "confirm-reset":
         if (!confirmDestructiveAction("antes-limpeza")) break;
-        closeModal();
-        projectId = null;
-        resetState();
+        el.disabled = true;
+        try {
+          await NolvyaServer.captureBeforeReplacement();
+          closeModal();
+          projectId = null;
+          resetState();
+        } catch (err) {
+          toast(err.message, "error");
+        } finally {
+          el.disabled = false;
+        }
         break;
       case "restart-onboarding":
         Repository.save("nolvya_onboarding", { complete: false });
@@ -4634,8 +4659,18 @@ async function importWorkspace(file) {
     SchemaService.validate(candidate);
     const pHTML = "<p>Schema: " + candidate.schemaVersion + "</p>" + "<p>" + (candidate.projects?.length || 0) + " Projects</p><p>Replace this workspace?</p>";
     modal(t("settings.importWs"), destructiveConfirmationForm(pHTML), button(t("common.cancel"), "close-modal") + button("Baixar backup e importar", "phase-import", "primary"));
-    $('[data-action="phase-import"]').addEventListener("click", () => {
+    $('[data-action="phase-import"]').addEventListener("click", async event => {
       if (!confirmDestructiveAction("antes-importacao")) return;
+      const trigger = event.currentTarget;
+      trigger.disabled = true;
+      try {
+        await NolvyaServer.captureBeforeReplacement();
+      } catch (err) {
+        trigger.disabled = false;
+        toast(err.message, "error");
+        return;
+      }
+      trigger.disabled = false;
       const backup = AppStore.getRealState() ? JSON.parse(JSON.stringify(AppStore.getRealState())) : null;
       try {
         HistoricalState = null;
