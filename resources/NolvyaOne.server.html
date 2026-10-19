@@ -3967,9 +3967,10 @@ document.addEventListener("click", e => {
         exportWorkspace();
         break;
       case "reset":
-        modal(currentLocale() === "pt-BR" ? "Limpar todos os dados?" : "Clear all data?", `<p>${currentLocale() === "pt-BR" ? "Isso substitui projetos, tarefas, metas, contas, relacionamentos, histórico, arquivos, decisões e demais dados do workspace no servidor. Exporte um backup antes de continuar." : "This replaces projects, tasks, goals, bills, relationships, history, files, decisions and other workspace data on the server. Export a backup first."}</p>`, button(t("common.cancel"), "close-modal") + button(currentLocale() === "pt-BR" ? "Limpar workspace" : "Clear workspace", "confirm-reset", "danger"));
+        modal("Limpar workspace?", destructiveConfirmationForm("Esta ação substituirá projetos, tarefas, metas, contas, notas e demais dados do workspace."), button(t("common.cancel"), "close-modal") + button("Baixar backup e limpar", "confirm-reset", "danger"));
         break;
       case "confirm-reset":
+        if (!confirmDestructiveAction("antes-limpeza")) break;
         closeModal();
         projectId = null;
         resetState();
@@ -4570,6 +4571,35 @@ RelationshipService.create = function(a, b, type) {
   if (!getEntity(a) || !getEntity(b)) throw Error("Choose valid entities");
   baseCreateRel(a, b, type);
 }
+function downloadWorkspaceBackup(reason = "backup") {
+  const state = AppStore.getRealState();
+  if (!state || typeof state !== "object") throw Error("Workspace não disponível para backup");
+  const name = "nolvya-" + reason + "-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+  download(name, JSON.stringify(state, null, 2), "application/json");
+}
+function destructiveConfirmationReady() {
+  const root = $("#modalRoot");
+  return root?.querySelector('[data-confirm-workspace]')?.value.trim() === "CONFIRMAR"
+    && root?.querySelector('[data-backup-ack]')?.checked === true;
+}
+function destructiveConfirmationForm(message) {
+  return `<p>${message}</p><p><strong>Faça um backup antes de continuar.</strong> A substituição pode afetar os dados armazenados no servidor.</p>
+    <label>Digite CONFIRMAR para autorizar<input data-confirm-workspace autocomplete="off" spellcheck="false" placeholder="CONFIRMAR"></label>
+    <label><input type="checkbox" data-backup-ack> Entendo que devo guardar uma cópia dos dados atuais.</label>`;
+}
+function confirmDestructiveAction(action) {
+  if (!destructiveConfirmationReady()) {
+    toast("Digite CONFIRMAR e marque a confirmação de backup.", "warning");
+    return false;
+  }
+  try {
+    downloadWorkspaceBackup(action);
+  } catch (err) {
+    toast("Não foi possível preparar o backup: " + err.message, "error");
+    return false;
+  }
+  return true;
+}
 function resetState() {
   HistoricalState = null;
   ScenarioState = null;
@@ -4603,8 +4633,9 @@ async function importWorkspace(file) {
     if (candidate.schemaVersion !== 3) candidate = MigrationService.migrateToCurrent(candidate);
     SchemaService.validate(candidate);
     const pHTML = "<p>Schema: " + candidate.schemaVersion + "</p>" + "<p>" + (candidate.projects?.length || 0) + " Projects</p><p>Replace this workspace?</p>";
-    modal(t("settings.importWs"), pHTML, button(t("common.cancel"), "close-modal") + button("Import", "phase-import", "primary"));
+    modal(t("settings.importWs"), destructiveConfirmationForm(pHTML), button(t("common.cancel"), "close-modal") + button("Baixar backup e importar", "phase-import", "primary"));
     $('[data-action="phase-import"]').addEventListener("click", () => {
+      if (!confirmDestructiveAction("antes-importacao")) return;
       const backup = AppStore.getRealState() ? JSON.parse(JSON.stringify(AppStore.getRealState())) : null;
       try {
         HistoricalState = null;
