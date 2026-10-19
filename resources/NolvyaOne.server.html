@@ -3766,7 +3766,7 @@ async function baseImport(file) {
     toast("Could not import workspace: " + e.message, "error");
   }
 }
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
   if (!e.target.closest(".context-menu")) $(".context-menu")?.remove();
   const el = e.target.closest("[data-action]");
   if (!el) return;
