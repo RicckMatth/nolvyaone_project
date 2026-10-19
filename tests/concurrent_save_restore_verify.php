@@ -11,7 +11,7 @@ if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== 'nolvya_ci_test') exit(2
 $row=$pdo->query('SELECT version,payload FROM workspace_states WHERE workspace_id=1')->fetch(PDO::FETCH_ASSOC);
 if (!$row || (int)$row['version'] !== (int)$version+1) throw new RuntimeException('Version did not advance exactly once.');
 $state=json_decode((string)$row['payload'],true,512,JSON_THROW_ON_ERROR);
-$expectedName=$winner==='A'?'Concurrent S':'CI Tester';
+$expectedName=$winner==='S'?'Concurrent S':'CI Tester';
 if (($state['user']['name']??null)!==$expectedName) throw new RuntimeException('Race winner does not match committed payload.');
 $entities=$pdo->query('SELECT entity_id,payload_json,payload_hash FROM entities WHERE workspace_id=1 ORDER BY entity_id')->fetchAll(PDO::FETCH_ASSOC);
 $projects=$state['projects']??[];
