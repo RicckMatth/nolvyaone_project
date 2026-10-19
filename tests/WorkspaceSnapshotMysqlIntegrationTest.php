@@ -60,4 +60,35 @@ if ((int)$row['version'] !== 3 || json_decode($row['payload'],true)['user']['nam
 }
 $backup = $pdo->query('SELECT COUNT(*) FROM workspace_server_snapshots WHERE workspace_id=1 AND state_version=2')->fetchColumn();
 if ((int)$backup !== 1) throw new RuntimeException('Pre-restore backup missing.');
+
+// An invalid snapshot must fail without changing state, version or projections.
+$pdo->prepare('INSERT INTO workspace_server_snapshots (workspace_id,state_version,payload,created_at) VALUES (1,4,?,?)')
+    ->execute(['{"schemaVersion":999}', $now]);
+$badId = (int)$pdo->lastInsertId();
+try {
+    WorkspaceSnapshotService::restore(1, 1, $badId, 3);
+    throw new RuntimeException('Invalid snapshot was accepted.');
+} catch (WorkspaceValidationException $expected) {
+    // Expected rejection; transaction must be rolled back.
+}
+$afterInvalid = $pdo->query('SELECT version,payload FROM workspace_states WHERE workspace_id=1')->fetch();
+if ((int)$afterInvalid['version'] !== 3 || $afterInvalid['payload'] !== $payload) {
+    throw new RuntimeException('Invalid restore mutated workspace.');
+}
+// Snapshot IDs are workspace-scoped, even if the ID exists globally.
+$pdo->prepare('INSERT INTO workspaces (id,public_id,owner_id,name,created_at,updated_at) VALUES (2,?,1,?,?,?)')
+    ->execute([str_repeat('c',32),'Other CI Workspace',$now,$now]);
+$pdo->prepare('INSERT INTO workspace_states (workspace_id,version,payload,updated_by,updated_at) VALUES (2,1,?,1,?)')
+    ->execute([$payload,$now]);
+try {
+    WorkspaceSnapshotService::restore(2, 1, $id, 1);
+    throw new RuntimeException('Cross-workspace snapshot was accepted.');
+} catch (InvalidArgumentException $expected) {
+    // Expected: the snapshot belongs to workspace 1.
+}
+$other = $pdo->query('SELECT version,payload FROM workspace_states WHERE workspace_id=2')->fetch();
+if ((int)$other['version'] !== 1 || $other['payload'] !== $payload) {
+    throw new RuntimeException('Cross-workspace restore mutated data.');
+}
+echo "PASS: invalid snapshot rollback and cross-workspace isolation\n";
 echo "PASS: snapshot capture, idempotency, listing, conflict, restore and backup on isolated MySQL\n";
