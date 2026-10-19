@@ -2508,6 +2508,11 @@ const $ = (s, r = document) => r.querySelector(s),
     '"': "&quot;",
     "'": "&#39;"
   })[c]);
+// Accept only CSS hex colors from persisted/imported workspace data.
+// HTML escaping alone is insufficient inside style/SVG attribute contexts.
+const safeColor = (value, fallback = "#00ff87") =>
+  typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+const safeSvgId = value => String(value ?? "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 128);
 const paths = {
   home: "M3 10 12 3l9 7v10H3z M9 20v-7h6v7",
   core: "M12 8v-4 M8 12H4 M16 12h4 M12 16v4 M8 8 5 5 M16 16l3 3 M16 8l3-3 M8 16l-3 3 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
@@ -3234,15 +3239,15 @@ function pulsePage() {
   return head("THE SIGNAL, NOT THE NOISE", "Pulse", "Changes that matter.") + `<div class="tabs">${["Everything", "Important", "Projects", "Goals", "Decisions", "Activity"].map(f => `<button data-action="pulse-filter" data-value="${f}" class="${f === pulseFilter ? "selected" : ""}">${f}</button>`).join("")}</div>${pulses.map(p => `<article class="pulse-item"><div class="type-icon">${icon("pulse")}</div><div><div class="row wrap"><span class="eyebrow">${p.label}</span>${badge(p.importance.toLowerCase())}<small>${dateText(p.time)}</small></div><h3>${esc(p.text)}</h3><span class="meta">${esc(entityName(getEntity(p.id)))}</span></div>${p.id ? button("Show context", "focus", "", p.id) : ""}</article>`).join("") || `<div class="empty">${t("home.empty")}</div>`}`;
 }
 function orbit(c) {
-  return `<svg viewBox="0 0 400 250" aria-hidden="true"><ellipse cx="200" cy="125" rx="135" ry="76" fill="none" stroke="${c.color}" stroke-opacity=".15" transform="rotate(-20 200 125)"/><ellipse cx="200" cy="125" rx="97" ry="97" fill="none" stroke="${c.color}" stroke-opacity=".08"/><circle cx="200" cy="125" r="25" fill="${c.color}" fill-opacity=".06" stroke="${c.color}" stroke-opacity=".6"/>${c.entities.slice(0, 9).map((id, i) => {
+  return `<svg viewBox="0 0 400 250" aria-hidden="true"><ellipse cx="200" cy="125" rx="135" ry="76" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".15" transform="rotate(-20 200 125)"/><ellipse cx="200" cy="125" rx="97" ry="97" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".08"/><circle cx="200" cy="125" r="25" fill="${safeColor(c.color)}" fill-opacity=".06" stroke="${safeColor(c.color)}" stroke-opacity=".6"/>${c.entities.slice(0, 9).map((id, i) => {
     let a = i * 2.4,
       x = 200 + Math.cos(a) * 125,
       y = 125 + Math.sin(a) * 74;
-    return `<line x1="200" y1="125" x2="${x}" y2="${y}" stroke="${c.color}" stroke-opacity=".18"/><circle cx="${x}" cy="${y}" r="${i % 2 ? 5 : 8}" fill="#111b18" stroke="${c.color}" stroke-opacity=".65"/>`;
-  }).join("")}<text x="200" y="131" fill="${c.color}" text-anchor="middle" font-size="20">✧</text></svg>`;
+    return `<line x1="200" y1="125" x2="${x}" y2="${y}" stroke="${safeColor(c.color)}" stroke-opacity=".18"/><circle cx="${x}" cy="${y}" r="${i % 2 ? 5 : 8}" fill="#111b18" stroke="${safeColor(c.color)}" stroke-opacity=".65"/>`;
+  }).join("")}<text x="200" y="131" fill="${safeColor(c.color)}" text-anchor="middle" font-size="20">✧</text></svg>`;
 }
 function constellationsPage() {
-  return head("CONTEXT, IN ORBIT", "Constellations", "Different parts of your life. One connected universe.", button("+ New constellation", "new-const", "primary")) + `<div class="const-grid">${AppState.constellations.map(c => `<button class="panel const-card" data-action="const-open" data-id="${esc(c.id)}"><div class="orbital">${orbit(c)}</div><div class="details"><span class="eyebrow" style="color:${c.color}">${c.entities.length} CONNECTED ENTITIES</span><h2 style="margin:10px 0">${esc(c.name)}</h2><p>${esc(c.description)}</p></div></button>`).join("")}</div>`;
+  return head("CONTEXT, IN ORBIT", "Constellations", "Different parts of your life. One connected universe.", button("+ New constellation", "new-const", "primary")) + `<div class="const-grid">${AppState.constellations.map(c => `<button class="panel const-card" data-action="const-open" data-id="${esc(c.id)}"><div class="orbital">${orbit(c)}</div><div class="details"><span class="eyebrow" style="color:${safeColor(c.color)}">${c.entities.length} CONNECTED ENTITIES</span><h2 style="margin:10px 0">${esc(c.name)}</h2><p>${esc(c.description)}</p></div></button>`).join("")}</div>`;
 }
 function openConstellation(id) {
   const c = AppState.constellations.find(c => c.id === id);
@@ -4740,7 +4745,7 @@ function initGraphV2(id, options = {}) {
     edgeEls.clear();
     for (const [key, p] of centers) {
       const entity = data.nodes.find(e => e.id === key);
-      haloGroup.innerHTML += `<ellipse cx="${p.x}" cy="${p.y}" rx="${W < 800 ? 125 : 190}" ry="140" fill="${entity?.color || colors[entity?.type] || "#00ff87"}" fill-opacity=".025" stroke="${entity?.color || "#00ff87"}" stroke-opacity=".06"/><text x="${p.x}" y="${Math.max(65, p.y - 135)}" text-anchor="middle" fill="#71877e" font-size="10" letter-spacing="2">${esc(entityName(entity).toUpperCase())}</text>`;
+      haloGroup.innerHTML += `<ellipse cx="${p.x}" cy="${p.y}" rx="${W < 800 ? 125 : 190}" ry="140" fill="${safeColor(entity?.color, colors[entity?.type] || "#00ff87")}" fill-opacity=".025" stroke="${safeColor(entity?.color)}" stroke-opacity=".06"/><text x="${p.x}" y="${Math.max(65, p.y - 135)}" text-anchor="middle" fill="#71877e" font-size="10" letter-spacing="2">${esc(entityName(entity).toUpperCase())}</text>`;
     }
     for (const r of data.edges) {
       const style = relStyle[r.type] || relStyle.related_to,
@@ -4761,7 +4766,7 @@ function initGraphV2(id, options = {}) {
     for (const e of data.nodes) {
       const el = document.createElementNS(svg.namespaceURI, "g"),
         r = nodeRadius(e),
-        color = e.color || colors[e.type] || "#00ff87",
+        color = safeColor(e.color, colors[e.type] || "#00ff87"),
         heat = s.events.filter(ev => ev.entityId === e.id && Date.now() - Date.parse(ev.timestamp) < 7 * 864e5).length;
       el.setAttribute("class", "universe-node");
       el.dataset.node = e.id;
@@ -6598,11 +6603,11 @@ function injectBillHomeSummary() {
 // Preserve the visual language of the original constellation while distributing nodes more evenly.
 orbit = function(c) {
   const ids=(c.entities||[]).slice(0,12), n=Math.max(ids.length,1);
-  return `<svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="g-${esc(c.id)}"><stop offset="0" stop-color="${c.color}" stop-opacity=".13"/><stop offset="1" stop-color="${c.color}" stop-opacity="0"/></radialGradient></defs><circle cx="240" cy="150" r="112" fill="url(#g-${esc(c.id)})"/><ellipse cx="240" cy="150" rx="168" ry="92" fill="none" stroke="${c.color}" stroke-opacity=".16" transform="rotate(-17 240 150)"/><ellipse cx="240" cy="150" rx="116" ry="116" fill="none" stroke="${c.color}" stroke-opacity=".08"/><circle cx="240" cy="150" r="30" fill="${c.color}" fill-opacity=".07" stroke="${c.color}" stroke-opacity=".65"/>${ids.map((id,i)=>{const angle=-Math.PI/2+(Math.PI*2*i/n); const scale=i%3===1?.80:i%3===2?.92:1; const x=240+Math.cos(angle)*158*scale; const y=150+Math.sin(angle)*84*scale; const r=i%4===0?8:i%2?5.5:6.5; return `<line x1="240" y1="150" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c.color}" stroke-opacity=".17"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#111b18" stroke="${c.color}" stroke-opacity=".72"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r+6}" fill="none" stroke="${c.color}" stroke-opacity=".06"/>`;}).join("")}<text x="240" y="158" fill="${c.color}" text-anchor="middle" font-size="24">✧</text></svg>`;
+  return `<svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="g-${safeSvgId(c.id)}"><stop offset="0" stop-color="${safeColor(c.color)}" stop-opacity=".13"/><stop offset="1" stop-color="${safeColor(c.color)}" stop-opacity="0"/></radialGradient></defs><circle cx="240" cy="150" r="112" fill="url(#g-${safeSvgId(c.id)})"/><ellipse cx="240" cy="150" rx="168" ry="92" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".16" transform="rotate(-17 240 150)"/><ellipse cx="240" cy="150" rx="116" ry="116" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".08"/><circle cx="240" cy="150" r="30" fill="${safeColor(c.color)}" fill-opacity=".07" stroke="${safeColor(c.color)}" stroke-opacity=".65"/>${ids.map((id,i)=>{const angle=-Math.PI/2+(Math.PI*2*i/n); const scale=i%3===1?.80:i%3===2?.92:1; const x=240+Math.cos(angle)*158*scale; const y=150+Math.sin(angle)*84*scale; const r=i%4===0?8:i%2?5.5:6.5; return `<line x1="240" y1="150" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${safeColor(c.color)}" stroke-opacity=".17"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#111b18" stroke="${safeColor(c.color)}" stroke-opacity=".72"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r+6}" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".06"/>`;}).join("")}<text x="240" y="158" fill="${safeColor(c.color)}" text-anchor="middle" font-size="24">✧</text></svg>`;
 };
 constellationsPage = function() {
   const pt=currentLocale()==="pt-BR";
-  return head(pt?"CONTEXTO EM ÓRBITA":"CONTEXT, IN ORBIT", t("nav.constellations"), pt?"Diferentes partes da sua vida. Um único universo conectado.":"Different parts of your life. One connected universe.", button(pt?"+ Nova constelação":"+ New constellation","new-const","primary")) + `<div class="const-grid">${AppState.constellations.map(c=>`<button class="panel const-card" data-action="const-open" data-id="${esc(c.id)}"><div class="orbital">${orbit(c)}</div><div class="details"><span class="eyebrow" style="color:${c.color}">${c.entities.length} ${pt?"ENTIDADES CONECTADAS":"CONNECTED ENTITIES"}</span><h2 style="margin:10px 0">${esc(c.name)}</h2><p>${esc(c.description)}</p></div></button>`).join("")}</div>`;
+  return head(pt?"CONTEXTO EM ÓRBITA":"CONTEXT, IN ORBIT", t("nav.constellations"), pt?"Diferentes partes da sua vida. Um único universo conectado.":"Different parts of your life. One connected universe.", button(pt?"+ Nova constelação":"+ New constellation","new-const","primary")) + `<div class="const-grid">${AppState.constellations.map(c=>`<button class="panel const-card" data-action="const-open" data-id="${esc(c.id)}"><div class="orbital">${orbit(c)}</div><div class="details"><span class="eyebrow" style="color:${safeColor(c.color)}">${c.entities.length} ${pt?"ENTIDADES CONECTADAS":"CONNECTED ENTITIES"}</span><h2 style="margin:10px 0">${esc(c.name)}</h2><p>${esc(c.description)}</p></div></button>`).join("")}</div>`;
 };
 
 
@@ -7165,7 +7170,7 @@ function heatHTML(){
 }
 function subjectCard(s){
   const d=s.exam?dayDiff(s.exam):null,due=dueCards(s.id).length;
-  return `<article class="panel subj-card" style="border-top:3px solid ${esc(s.color)}"><div class="row between"><h3>${esc(s.name)}</h3>${s.exam?badge(d<0?L("prova passou","exam done"):d===0?L("prova hoje","exam today"):L(`prova em ${d} d`,`exam in ${d} d`)):""}</div><p class="meta" style="margin:10px 0">${(studyMin(s.id,7)/60).toFixed(1)} h / ${s.goal||5} h ${L("na semana","this week")} · ${due} ${L("cartões para revisar","cards due")}</p><div class="progress"><i style="width:${Math.min(100,studyMin(s.id,7)/60/(s.goal||5)*100)}%;background:${esc(s.color)}"></i></div><p class="meta" style="margin:12px 0">${esc(gradeLine(s))}</p><div class="row wrap">${button(L("Notas","Grades"),"subj-grades","",s.id)}${button(L("Estudar","Study"),"study-focus-subj","",s.id)}${button(L("Editar","Edit"),"subj-edit","quiet",s.id)}</div></article>`;
+  return `<article class="panel subj-card" style="border-top:3px solid ${safeColor(s.color)}"><div class="row between"><h3>${esc(s.name)}</h3>${s.exam?badge(d<0?L("prova passou","exam done"):d===0?L("prova hoje","exam today"):L(`prova em ${d} d`,`exam in ${d} d`)):""}</div><p class="meta" style="margin:10px 0">${(studyMin(s.id,7)/60).toFixed(1)} h / ${s.goal||5} h ${L("na semana","this week")} · ${due} ${L("cartões para revisar","cards due")}</p><div class="progress"><i style="width:${Math.min(100,studyMin(s.id,7)/60/(s.goal||5)*100)}%;background:${safeColor(s.color)}"></i></div><p class="meta" style="margin:12px 0">${esc(gradeLine(s))}</p><div class="row wrap">${button(L("Notas","Grades"),"subj-grades","",s.id)}${button(L("Estudar","Study"),"study-focus-subj","",s.id)}${button(L("Editar","Edit"),"subj-edit","quiet",s.id)}</div></article>`;
 }
 function subjectsTab(){
   const S=ST(),al=radarAlerts(),week=studyMin(null,7);
