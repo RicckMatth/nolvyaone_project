@@ -92,6 +92,7 @@ jobs:
           set -euo pipefail
           mysql -h 127.0.0.1 -uroot -pci_only_password nolvya_ci_test < database/schema.sql
           php tests/WorkspaceSnapshotMysqlIntegrationTest.php
+          bash tests/snapshot_http_smoke.sh
 
       - name: Validar JavaScript inline do frontend
         shell: bash
