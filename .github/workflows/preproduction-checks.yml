@@ -94,6 +94,7 @@ jobs:
           php tests/WorkspaceSnapshotMysqlIntegrationTest.php
           bash tests/snapshot_http_smoke.sh
           bash tests/concurrent_save_mysql.sh
+          bash tests/concurrent_save_restore_mysql.sh
 
       - name: Validar JavaScript inline do frontend
         shell: bash
@@ -155,5 +156,31 @@ jobs:
         shell: bash
         run: php scripts/check-release-files.php
 
+      - name: Gerar pacote unico de release (sem segredos e sem deploy)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nolvya-release"
+          printf "%s\n" "$GITHUB_SHA" > "$RUNNER_TEMP/nolvya-release/COMMIT.txt"
+          tar -czf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" \
+            --exclude='*.log' --exclude='*.sql.gz' --exclude='*.bak' \
+            app public resources database scripts .env.example
+          if tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep -E '(^|/)\.env$|(^|/)(\.git|node_modules|vendor)/|(^|/).+\.(pem|p12|pfx|key)
+        run: echo "Somente validacao; nenhum deploy executado."; then
+            echo "::error::Possivel arquivo privado no pacote"
+            exit 1
+          fi
+          tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep -q '^public/\.htaccess
+        run: echo "Somente validacao; nenhum deploy executado."
+          (cd "$RUNNER_TEMP/nolvya-release" && sha256sum nolvya-release.tar.gz > SHA256SUMS.txt)
+          echo "Pacote unico disponivel como artefato; nao publicado no servidor."
+
+      - name: Disponibilizar pacote unico da release validada
+        uses: actions/upload-artifact@v4
+        with:
+          name: nolvya-release-${{ github.sha }}
+          path: ${{ runner.temp }}/nolvya-release/
+          retention-days: 7
+          if-no-files-found: error
       - name: Verificar que a automacao nao publica em producao
         run: echo "Somente validacao; nenhum deploy executado."
