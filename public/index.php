@@ -2,7 +2,15 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 try {
-    $user = Auth::requireUser();
+    $user = Auth::user();
+    if ($user === null) {
+        $nonce = Security::nonce();
+        Security::sendHeaders($nonce);
+        $googleAvailable = GoogleOAuth::configured();
+        $allowRegistration = Env::bool('ALLOW_REGISTRATION', false);
+        require dirname(__DIR__) . '/resources/welcome.php';
+        exit;
+    }
     $workspace = WorkspaceRepository::currentWorkspace((int)$user['id']);
     $state = WorkspaceRepository::state((int)$workspace['id']);
     $onboarding = WorkspaceRepository::onboarding((int)$workspace['id']);
