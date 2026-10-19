@@ -15,9 +15,13 @@ done
 cmp "$tmp/ready-A" "$tmp/ready-R"
 previous="$(cat "$tmp/ready-A")"
 touch "$tmp/go"
-wait "$a"; a=""
-wait "$r"; r=""
+rc_a=0; rc_r=0
+wait "$a" || rc_a=$?
+a=""
+wait "$r" || rc_r=$?
+r=""
 cat "$tmp/a" "$tmp/r"
+if [[ "$rc_a" -ne 0 || "$rc_r" -ne 0 ]]; then echo "Worker errors: A=$rc_a R=$rc_r"; exit 1; fi
 [[ "$(grep -h -c '^SUCCESS:' "$tmp/a" "$tmp/r" | awk '{s+=$1} END {print s+0}')" == 1 ]] || exit 1
 [[ "$(grep -h -c '^CONFLICT:' "$tmp/a" "$tmp/r" | awk '{s+=$1} END {print s+0}')" == 1 ]] || exit 1
 winner="$(sed -n 's/^SUCCESS:\([AR]\):[0-9][0-9]*$/\1/p' "$tmp/a" "$tmp/r")"
