@@ -8,14 +8,15 @@ require_once __DIR__ . '/../app/WorkspaceValidator.php';
 require_once __DIR__ . '/../app/DomainProjectionRepository.php';
 require_once __DIR__ . '/../app/WorkspaceRepository.php';
 $who = $argv[1] ?? '';
-if (!in_array($who, ['A','B'], true)) exit(2);
+$runDir = $argv[2] ?? '';
+if (!in_array($who, ['A','B'], true) || !is_dir($runDir)) exit(2);
 $state = WorkspaceRepository::state(1);
 $version = $state['version'];
 $data = $state['state'];
 $data['user']['name'] = 'Concurrent ' . $who;
 // Both workers must have read the same version before either attempts to save.
-file_put_contents(sys_get_temp_dir() . '/nolvya-ready-' . $who, (string)$version);
-$gate = sys_get_temp_dir() . '/nolvya-go';
+file_put_contents($runDir . '/ready-' . $who, (string)$version);
+$gate = $runDir . '/go';
 $deadline = microtime(true) + 15;
 while (!is_file($gate) && microtime(true) < $deadline) usleep(10000);
 if (!is_file($gate)) exit(3);
