@@ -3482,8 +3482,17 @@ function timelinePage() {
   return head("YOUR WORLD, OVER TIME", "Timeline", "Every change leaves a connection.") + `<section class="panel"><div class="row between wrap"><div><span class="eyebrow green">TIME MACHINE</span><h2 id="timeDate" style="margin:8px 0"></h2><small>Historical reconstruction from local entity creation dates and recorded events.</small></div>${icon("timeline")}</div><label style="margin:20px 0">Explore your history<input type="range" id="timeSlider" min="0" max="100" value="100"></label><div id="timeStats" class="row wrap"></div></section><div class="tabs">${["Today", "7 Days", "30 Days", "Year", "All Time"].map(v => `<button data-action="timeline-range" data-value="${v}" class="${timelineRange === v ? "selected" : ""}">${v}</button>`).join("")}</div>${timelineEvents(events)}`;
 }
 function updateTimeMachine(value) {
-  const times = [...allEntities().map(e => Date.parse(e.createdAt)), ...AppState.events.map(e => Date.parse(e.timestamp))];
-  const min = Math.min(...times, Date.now()) - 864e5,
+  // Avoid spreading large workspaces into Math.min (argument-limit crashes).
+  let earliest = Date.now();
+  for (const entity of allEntities()) {
+    const time = Date.parse(entity.createdAt);
+    if (Number.isFinite(time) && time < earliest) earliest = time;
+  }
+  for (const event of AppState.events) {
+    const time = Date.parse(event.timestamp);
+    if (Number.isFinite(time) && time < earliest) earliest = time;
+  }
+  const min = earliest - 864e5,
     date = new Date(min + (Date.now() - min) * value / 100);
   $("#timeDate").textContent = "Your world on " + dateText(date);
   $("#timeStats").innerHTML = ["projects", "files", "tasks", "goals"].map(k => badge(`${AppState[k].filter(e => Date.parse(e.createdAt) <= date).length} ${k}`)).join("") + badge(`${AppState.relationships.filter(r => Date.parse(r.createdAt) <= date).length} connections`);
