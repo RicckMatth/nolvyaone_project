@@ -37,10 +37,10 @@ jobs:
             echo "::error::.env nao pode ser versionado"
             exit 1
           fi
-          private_files="$(git ls-files | grep -E '(^|/)(\\.env\\.[^/]+|.*\\.(pem|p12|pfx|key))$' | grep -vE '(^|/)\\.env\\.example$' || true)"
+          private_files="$(git ls-files | grep -E '(^|/)(\.env\\.[^/]+|.*\.(pem|p12|pfx|key))$' | grep -vE '(^|/)\.env\\.example$' || true)"
           if [[ -n "$private_files" ]]; then
             echo "::error::Possiveis arquivos privados versionados"
-            printf '%s\\n' "$private_files"
+            printf '%s\n' "$private_files"
             exit 1
           fi
 
