@@ -9,7 +9,7 @@ require_once __DIR__ . '/../app/DomainProjectionRepository.php';
 require_once __DIR__ . '/../app/WorkspaceRepository.php';
 $who = $argv[1] ?? '';
 $runDir = $argv[2] ?? '';
-if (!in_array($who, ['A','B','R'], true) || !is_dir($runDir)) exit(2);
+if (!in_array($who, ['A','B','R','S'], true) || !is_dir($runDir)) exit(2);
 $state = WorkspaceRepository::state(1);
 $version = $state['version'];
 $data = $state['state'];
