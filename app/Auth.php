@@ -43,6 +43,9 @@ final class Auth
     {
         $email = mb_strtolower(trim($email));
         $ip = Security::clientIp();
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190 || strlen($password) > 4096) {
+            return false;
+        }
         if (RateLimiter::tooManyLoginAttempts($email, $ip)) {
             throw new InvalidArgumentException('Muitas tentativas. Aguarde alguns minutos e tente novamente.');
         }
@@ -77,6 +80,9 @@ final class Auth
         }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || mb_strlen($email) > 190) {
             throw new InvalidArgumentException('Informe um e-mail válido.');
+        }
+        if (strlen($password) > 1024) {
+            throw new InvalidArgumentException('A senha excede o tamanho permitido.');
         }
         if (mb_strlen($password) < 10) {
             throw new InvalidArgumentException('A senha precisa ter pelo menos 10 caracteres.');
