@@ -98,6 +98,8 @@ jobs:
           const html = fs.readFileSync('resources/NolvyaOne.server.html', 'utf8');
           const service = fs.readFileSync('app/WorkspaceSnapshotService.php', 'utf8');
           const api = fs.readFileSync('public/api/snapshot.php', 'utf8');
+          const restoreApi = fs.readFileSync('public/api/snapshot-restore.php', 'utf8');
+          const restoreService = fs.readFileSync('app/WorkspaceSnapshotService.php', 'utf8');
           const boot = fs.readFileSync('public/index.php', 'utf8');
           const must = (condition, message) => { if (!condition) throw new Error(message); };
           must(html.includes('async function captureBeforeReplacement()'), 'Missing snapshot client');
@@ -107,6 +109,10 @@ jobs:
           must(service.includes('FOR UPDATE') && service.includes('WorkspaceVersionConflictException'), 'Missing transactional version guard');
           must(api.includes('Csrf::requireValid') && api.includes('WorkspacePolicy::requireWriteState'), 'Missing API authorization');
           must(boot.includes("'snapshot' => '/api/snapshot.php'"), 'Missing endpoint');
+          must(boot.includes("'snapshotRestore' => '/api/snapshot-restore.php'"), 'Missing restoration endpoint');
+          must(restoreApi.includes('Csrf::requireValid') && restoreApi.includes('WorkspacePolicy::requireWriteState'), 'Restore authorization missing');
+          must(restoreService.includes('DomainProjectionRepository::sync') && restoreService.includes('FOR UPDATE'), 'Restore transaction guards missing');
+          must(html.includes('executeSnapshotRestore') && html.includes('confirmDestructiveAction("antes-restauracao")'), 'Restore UI guard missing');
           console.log('Workspace destructive operation guards present');
           NODE
 
