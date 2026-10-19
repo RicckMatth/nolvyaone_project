@@ -20,6 +20,7 @@ try {
         'csrf' => Csrf::token(),
         'endpoints' => [
             'save' => '/api/save.php',
+            'snapshot' => '/api/snapshot.php',
             'onboarding' => '/api/onboarding.php',
             'tutorial' => '/api/tutorial.php',
             'health' => '/api/health.php',
