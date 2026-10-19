@@ -3156,6 +3156,7 @@ function initGraph(id, {
   const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
   svg.replaceChildren(group);
   const edges = AppState.relationships.filter(r => pos.has(r.source) && pos.has(r.target));
+  const edgeById = new Map(edges.map(edge => [String(edge.id), edge]));
   group.innerHTML = edges.map(r => `<line class="graph-edge ${r.type === "blocks" ? "strong" : ""}" data-edge="${esc(r.id)}"/>`).join("") + nodes.map(e => `<g class="graph-node" data-node="${esc(e.id)}" role="button" tabindex="0" aria-label="${esc(entityName(e))}, ${e.type}"><circle class="node-ring" r="${e === center ? 44 : e.type === "project" ? 26 : 17}" fill="#0c1413" stroke="${colors[e.type]}" stroke-opacity="${e === center ? ".8" : ".4"}"/><circle r="${e === center ? 56 : e.type === "project" ? 34 : 22}" fill="none" stroke="${colors[e.type]}" stroke-opacity=".06"/><svg x="-10" y="-10" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${colors[e.type]}" stroke-width="1.4"><path d="${paths[e.type] || paths.projects}"/></svg><text text-anchor="middle" y="${e === center ? 75 : e.type === "project" ? 48 : 38}" fill="${e === center ? "#f5f7f9" : "#b2bdb9"}" font-size="${e === center ? 15 : 12}" font-family="system-ui">${esc(entityName(e).length > 24 ? entityName(e).slice(0, 22) + "…" : entityName(e))}</text>${e === center ? '<text text-anchor="middle" y="94" fill="#647c70" font-size="10" letter-spacing="2">CONNECTED CONTEXT</text>' : ""}</g>`).join("");
   if (!n) group.innerHTML = '<text x="450" y="260" text-anchor="middle" fill="#98a2ad">No matching entities</text>';
   function paint() {
@@ -3165,7 +3166,7 @@ function initGraph(id, {
       el.setAttribute("transform", `translate(${p.x} ${p.y})`);
     });
     $$("[data-edge]", group).forEach(el => {
-      const r = edges.find(x => x.id === el.dataset.edge),
+      const r = edgeById.get(el.dataset.edge),
         a = pos.get(r.source),
         b = pos.get(r.target);
       for (const [k, v] of Object.entries({
