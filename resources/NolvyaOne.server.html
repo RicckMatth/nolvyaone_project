@@ -2734,7 +2734,11 @@ const NolvyaServer = (() => {
     } finally {
       saving = false;
       inFlightState = null;
-      if (!blockedByConflict && pendingState && !retryTimer) flush();
+      if (!blockedByConflict && pendingState && !retryTimer) {
+        // New edits should flush promptly; failed requests keep their backoff.
+        if (retryCount === 0) queueMicrotask(flush);
+        else scheduleRetry();
+      }
     }
   }
   function queueSave(state) {
