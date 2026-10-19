@@ -96,5 +96,32 @@ $pdo->prepare('INSERT INTO users (id,public_id,name,email,password_hash,created_
     ->execute([str_repeat('d',32),'CI Viewer','viewer@example.invalid','not-a-real-hash',$now,$now]);
 $pdo->prepare("INSERT INTO workspace_members (workspace_id,user_id,role,created_at) VALUES (1,2,'viewer',?)")
     ->execute([$now]);
+
+// Two clients starting at version 3: only the first save may commit.
+require_once __DIR__ . '/../app/WorkspaceRepository.php';
+$clientA = $state;
+$clientA['user']['name'] = 'Client A';
+$clientB = $state;
+$clientB['user']['name'] = 'Client B';
+$versionA = WorkspaceRepository::saveState(1, 1, $clientA, 3);
+if ($versionA !== 4) throw new RuntimeException('First client save did not advance version.');
+try {
+    WorkspaceRepository::saveState(1, 1, $clientB, 3);
+    throw new RuntimeException('Stale client overwrote newer state.');
+} catch (WorkspaceVersionConflictException $expected) {
+    if ($expected->currentVersion() !== 4) throw $expected;
+}
+$afterSaveConflict = WorkspaceRepository::state(1);
+if ($afterSaveConflict['version'] !== 4 || $afterSaveConflict['state']['user']['name'] !== 'Client A') {
+    throw new RuntimeException('Save conflict did not preserve winning payload.');
+}
+try {
+    WorkspaceSnapshotService::restore(1, 1, $id, 3);
+    throw new RuntimeException('Stale restore overwrote newer save.');
+} catch (WorkspaceVersionConflictException $expected) {
+    if ($expected->currentVersion() !== 4) throw $expected;
+}
+echo "PASS: stale save and restore reject overwrite and preserve newer payload\n";
+
 echo "PASS: invalid snapshot rollback and cross-workspace isolation\n";
 echo "PASS: snapshot capture, idempotency, listing, conflict, restore and backup on isolated MySQL\n";
