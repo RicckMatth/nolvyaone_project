@@ -2302,6 +2302,30 @@
         .tutorial-help-button .tutorial-help-label { display: none; }
       }
 
+      /* Mobile modal: respect safe areas and keep actions reachable above the keyboard. */
+      @media (max-width: 768px) {
+        .overlay {
+          padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+          align-items: center;
+        }
+        .modal {
+          width: 100%;
+          max-height: min(90dvh, 90vh);
+          overscroll-behavior: contain;
+        }
+        .modal-head { padding: 16px; }
+        .modal-body { padding: 16px; overflow-wrap: anywhere; }
+        .modal-foot {
+          padding: 12px 16px;
+          flex-wrap: wrap;
+          position: sticky;
+          bottom: 0;
+          background: #101419;
+        }
+        .modal-foot button { min-height: 44px; flex: 1 1 130px; }
+        .modal input, .modal select, .modal textarea { font-size: 16px; }
+      }
+
 </style>
   </head>
   <body>
@@ -3559,8 +3583,9 @@ function settingsPage() {
 }
 function modal(title, body, actions = "") {
   modalReturn = document.activeElement;
-  $("#modalRoot").innerHTML = `<div class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><header class="modal-head row between"><h2 id="modalTitle">${title}</h2>${button("×", "close-modal", "quiet")}</header><div class="modal-body">${body}</div>${actions ? `<footer class="modal-foot">${actions}</footer>` : ""}</section></div>`;
-  requestAnimationFrame(() => $(".modal input,.modal button,.modal select")?.focus());
+  $("#modalRoot").innerHTML = `<div class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><header class="modal-head row between"><h2 id="modalTitle">${title}</h2>${button("×", "close-modal", "quiet")}</header><div class="modal-body">${body}</div>${actions ? `<footer class="modal-foot">${actions}</footer>` : ""}</section></div>`;
+  // Focus the dialog itself first; on phones this avoids opening the keyboard unexpectedly.
+  requestAnimationFrame(() => $(".modal")?.focus({ preventScroll: true }));
 }
 function closeModal() {
   const ret = modalReturn;
@@ -4261,7 +4286,7 @@ document.addEventListener("keydown", e => {
   }
   const modalEl = $(".modal");
   if (modalEl && e.key === "Tab") {
-    const elements = $$('button,input,select,textarea,a[href],[tabindex="0"]', modalEl).filter(el => !el.disabled && el.offsetParent !== null);
+    const elements = $('button,input,select,textarea,a[href],[tabindex="0"]', modalEl).filter(el => !el.disabled && el.getClientRects().length > 0);
     const first = elements[0],
       last = elements.at(-1);
     if (e.shiftKey && (document.activeElement === first || !modalEl.contains(document.activeElement))) {
