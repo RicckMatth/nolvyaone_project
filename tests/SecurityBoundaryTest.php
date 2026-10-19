@@ -62,6 +62,34 @@ $req1 = Security::requestId();
 $req2 = Security::requestId();
 assertTest('Security::requestId is stable within the same request', $req1 === $req2 && is_string($req1) && strlen($req1) === 16);
 
+
+// Explicitly verify the security boundaries used by snapshot HTTP endpoints.
+require_once dirname(__DIR__) . '/app/WorkspaceAccessDeniedException.php';
+require_once dirname(__DIR__) . '/app/WorkspacePolicy.php';
+require_once dirname(__DIR__) . '/app/AuthTestBypass.php';
+assertTest('CSRF rejects missing token', !Csrf::verify(null));
+assertTest('CSRF rejects stale token', !Csrf::verify($token1));
+assertTest('CSRF accepts current token', Csrf::verify($token3));
+assertTest('viewer cannot modify workspace', !WorkspacePolicy::canWriteState('viewer'));
+assertTest('owner can modify workspace', WorkspacePolicy::canWriteState('owner'));
+assertTest('member can modify workspace', WorkspacePolicy::canWriteState('member'));
+assertTest('unknown role cannot modify workspace', !WorkspacePolicy::canWriteState('unknown'));
+try {
+    WorkspacePolicy::requireWriteState('viewer');
+    assertTest('viewer write request throws', false);
+} catch (WorkspaceAccessDeniedException $expected) {
+    assertTest('viewer write request throws', true);
+}
+$_ENV['APP_ENV'] = 'production';
+$_ENV['AUTH_TEST_BYPASS'] = 'true';
+try {
+    AuthTestBypass::enabled();
+    assertTest('auth test bypass forbidden in production', false);
+} catch (RuntimeException $expected) {
+    assertTest('auth test bypass forbidden in production', true);
+}
+unset($_ENV['AUTH_TEST_BYPASS'], $_ENV['APP_ENV']);
+
 echo "\nTests run: {$testsRun}\n";
 echo "Tests passed: {$testsPassed}\n";
 if ($testsRun !== $testsPassed) {
