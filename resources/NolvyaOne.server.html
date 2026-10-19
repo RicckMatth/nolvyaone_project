@@ -6978,15 +6978,32 @@ quickCapture=function(){_quickCapture27();$("#quickCaptureForm small")?.append(L
 function exportBillsICS(){
   const bills=AppState.bills.filter(b=>!b.paid&&b.dueDate);
   if(!bills.length){toast(L("Nenhuma conta em aberto para exportar.","No open bills to export."),"warning");return;}
-  const esc2=s=>String(s).replace(/[\\;,]/g,"\\$&").replace(/\n/g," "),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
+  // Escape ICS TEXT and prevent CR/LF injection into calendar properties.
+  const icsText=s=>String(s??"").replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
+  const icsDate=s=>{
+    if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;
+    const d=new Date(s+"T00:00:00Z");
+    return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s?s.replace(/-/g,""):null;
+  };
+  const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
   const L2=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Nolvya//Contas//PT","CALSCALE:GREGORIAN"];
+  let exported=0;
   for(const b of bills){
-    const n=Math.max(0,Number(b.reminderDays)||0),r={weekly:"WEEKLY",monthly:"MONTHLY",yearly:"YEARLY"}[b.recurrence];
-    L2.push("BEGIN:VEVENT","UID:"+b.id+"@nolvya","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+b.dueDate.replace(/-/g,""),"DTEND;VALUE=DATE:"+addIso(b.dueDate,1).replace(/-/g,""),"SUMMARY:"+esc2(`${b.title} · ${billMoney(b)}`));
+    const start=icsDate(b.dueDate);
+    if(!start)continue;
+    const end=icsDate(addIso(b.dueDate,1));
+    if(!end)continue;
+    const uid=String(b.id??"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,128);
+    if(!uid)continue;
+    const n=Math.min(365,Math.max(0,Math.trunc(Number(b.reminderDays)||0)));
+    const r={weekly:"WEEKLY",monthly:"MONTHLY",yearly:"YEARLY"}[b.recurrence];
+    L2.push("BEGIN:VEVENT","UID:"+uid+"@nolvya","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+start,"DTEND;VALUE=DATE:"+end,"SUMMARY:"+icsText(`${b.title} · ${billMoney(b)}`));
     if(r)L2.push("RRULE:FREQ="+r);
-    L2.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc2(b.title),"TRIGGER:"+(n?"-P"+n+"D":"PT0S"),"END:VALARM","END:VEVENT");
+    L2.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsText(b.title),"TRIGGER:"+(n?"-P"+n+"D":"PT0S"),"END:VALARM","END:VEVENT");
+    exported++;
   }
-  L2.push("END:VCALENDAR");download("contas-nolvya.ics",L2.join("\r\n"),"text/calendar");
+  if(!exported){toast(L("Nenhuma conta possui data válida para exportação.","No bill has a valid date to export."),"warning");return;}
+  L2.push("END:VCALENDAR");download("contas-nolvya.ics",L2.join("\r\n")+"\r\n","text/calendar");
   toast(L("Arquivo .ics gerado. Abra-o no seu calendário.",".ics file created. Open it in your calendar."));
 }
 
