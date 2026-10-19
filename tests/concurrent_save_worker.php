@@ -14,6 +14,15 @@ $state = WorkspaceRepository::state(1);
 $version = $state['version'];
 $data = $state['state'];
 $data['user']['name'] = 'Concurrent ' . $who;
+$data['projects'][] = [
+    'id' => 'concurrent_project_' . $who,
+    'type' => 'project',
+    'name' => 'Winner project ' . $who,
+    'tags' => [],
+    'status' => 'active',
+    'createdAt' => gmdate('c'),
+    'updatedAt' => gmdate('c'),
+];
 // Both workers must have read the same version before either attempts to save.
 file_put_contents($runDir . '/ready-' . $who, (string)$version);
 $gate = $runDir . '/go';
