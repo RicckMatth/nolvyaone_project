@@ -9,6 +9,7 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require_once dirname(__DIR__) . '/app/Env.php';
+require_once dirname(__DIR__) . '/app/GoogleOAuth.php';
 $root = dirname(__DIR__);
 $envPath = $root . '/.env';
 $errors = [];
@@ -37,6 +38,9 @@ foreach (['DB_HOST', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'] as $name) {
     }
 }
 if (Env::bool('ALLOW_REGISTRATION', true)) $warnings[] = 'Public registration is enabled. Confirm this is intentional.';
+if (Env::bool('GOOGLE_OAUTH_ENABLED', false) && !GoogleOAuth::configured()) {
+    $errors[] = 'Google OAuth is enabled but the client configuration, HTTPS site origin or PHP extensions are invalid.';
+}
 if (is_dir($root . '/public') && is_file($root . '/public/.env')) {
     $errors[] = 'Sensitive .env found inside public/. Move it outside the document root.';
 }
