@@ -84,6 +84,7 @@ jobs:
           f.cwd("app"); f.cwd(root)
           f.cwd("resources"); f.cwd(root)
           f.cwd("public")
+          f.voidcmd("TYPE I")
           f.size("index.php")
           f.cwd(root)
           package=Path("release/package")
