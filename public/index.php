@@ -21,6 +21,7 @@ try {
         'endpoints' => [
             'save' => '/api/save.php',
             'snapshot' => '/api/snapshot.php',
+            'snapshotRestore' => '/api/snapshot-restore.php',
             'onboarding' => '/api/onboarding.php',
             'tutorial' => '/api/tutorial.php',
             'health' => '/api/health.php',
