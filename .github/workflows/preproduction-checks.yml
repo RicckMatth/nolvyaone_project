@@ -85,6 +85,10 @@ jobs:
           console.log(checked + ' script(s) verificados');
           NODE
 
+      - name: Testar linha do tempo com workspace grande
+        shell: bash
+        run: node tests/timeline_large_workspace.test.cjs
+
       - name: Proteger os caminhos de substituicao do workspace
         shell: bash
         run: |
