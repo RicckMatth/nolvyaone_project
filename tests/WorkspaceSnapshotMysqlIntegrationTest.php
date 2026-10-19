@@ -90,5 +90,11 @@ $other = $pdo->query('SELECT version,payload FROM workspace_states WHERE workspa
 if ((int)$other['version'] !== 1 || $other['payload'] !== $payload) {
     throw new RuntimeException('Cross-workspace restore mutated data.');
 }
+
+// A second user can read the workspace but must not restore its snapshots.
+$pdo->prepare('INSERT INTO users (id,public_id,name,email,password_hash,created_at,updated_at) VALUES (2,?,?,?,?,?,?)')
+    ->execute([str_repeat('d',32),'CI Viewer','viewer@example.invalid','not-a-real-hash',$now,$now]);
+$pdo->prepare("INSERT INTO workspace_members (workspace_id,user_id,role,created_at) VALUES (1,2,'viewer',?)")
+    ->execute([$now]);
 echo "PASS: invalid snapshot rollback and cross-workspace isolation\n";
 echo "PASS: snapshot capture, idempotency, listing, conflict, restore and backup on isolated MySQL\n";
