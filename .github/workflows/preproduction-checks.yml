@@ -46,7 +46,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          find app public tests bin scripts -type f -name '*.php' -print0 2>/dev/null | xargs -0 -r -n1 php -l
+          for dir in app public tests bin scripts; do
+            if [[ -d "$dir" ]]; then
+              find "$dir" -type f -name '*.php' -print0
+            fi
+          done | xargs -0 -r -n1 php -l
 
       - name: Testes unitarios PHP
         shell: bash
@@ -79,6 +83,27 @@ jobs:
           }
           if (!checked) throw new Error('Nenhum script inline validado');
           console.log(checked + ' script(s) verificados');
+          NODE
+
+      - name: Proteger os caminhos de substituicao do workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('resources/NolvyaOne.server.html', 'utf8');
+          const service = fs.readFileSync('app/WorkspaceSnapshotService.php', 'utf8');
+          const api = fs.readFileSync('public/api/snapshot.php', 'utf8');
+          const boot = fs.readFileSync('public/index.php', 'utf8');
+          const must = (condition, message) => { if (!condition) throw new Error(message); };
+          must(html.includes('async function captureBeforeReplacement()'), 'Missing snapshot client');
+          must(html.includes('await NolvyaServer.captureBeforeReplacement()'), 'Reset or import guard missing');
+          const legacy = html.match(/async function baseImport\(file\) \{([\s\S]*?)\n\}\n(?=document\.addEventListener)/);
+          must(legacy && legacy[1].includes('await NolvyaServer.captureBeforeReplacement()'), 'Legacy import bypass');
+          must(service.includes('FOR UPDATE') && service.includes('WorkspaceVersionConflictException'), 'Missing transactional version guard');
+          must(api.includes('Csrf::requireValid') && api.includes('WorkspacePolicy::requireWriteState'), 'Missing API authorization');
+          must(boot.includes("'snapshot' => '/api/snapshot.php'"), 'Missing endpoint');
+          console.log('Workspace destructive operation guards present');
           NODE
 
       - name: Verificar que a automacao nao publica em producao
