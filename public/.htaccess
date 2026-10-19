@@ -8,6 +8,8 @@ DirectoryIndex index.php
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 </IfModule>
 
-<FilesMatch "^\.env|composer\.(json|lock)$|\.sql$|\.log$">
+# Deny sensitive dotfiles (except ACME challenge directory), credentials,
+# database dumps, backups, logs, and project manifests if copied into public/.
+<FilesMatch "(?i)(^\.(?!well-known$)|(^|\.)env($|\.)|^composer\.(json|lock)$|^package(-lock)?\.json$|\.(sql|sqlite|db|log|bak|backup|old|orig|swp|swo|pem|key|p12|pfx)(\.|$)|~$)">
     Require all denied
 </FilesMatch>
