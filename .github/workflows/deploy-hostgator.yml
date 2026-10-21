@@ -1,128 +1,96 @@
 name: Publicar na HostGator
+
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "ID numerico da execucao verde de preproduction-checks da versao desejada"
+        description: 'ID da execução aprovada de Nolvya - Verificações antes da produção'
         required: true
         type: string
-      ftp_directory:
-        description: "Raiz do projeto vista pela conta FTP (contem .env e public)"
-        required: true
-        default: "."
-        type: string
+  workflow_run:
+    workflows: ["Nolvya - Verificacoes antes da producao"]
+    types: [completed]
+    branches: [master]
+
 permissions:
   contents: read
   actions: read
+
 concurrency:
   group: hostgator-production
   cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 35
+    environment: production
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'master' && github.event.workflow_run.head_repository.full_name == github.repository)
     steps:
-      - name: Baixar somente pacote validado
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ inputs.run_id }}
-          GH_REPO: ${{ github.repository }}
+      - name: Checkout para validação
+        uses: actions/checkout@v4
+
+      - name: Validar projeto PHP
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
-          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > run.json
+          test -f app/bootstrap.php
+          test -f public/index.php
+          test -f public/.htaccess
+          test ! -e .env
+          find app public resources -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          if test -f scripts/check-release-files.php; then php scripts/check-release-files.php; fi
+
+      - name: Baixar pacote aprovado e verificar integridade
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.run_id }}
+          GH_REPO: ${{ github.repository }}
+          TRIGGER: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo 'run_id inválido'; exit 1; }
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > "$RUNNER_TEMP/nolvya-ci-run.json"
           python3 - <<'PY'
-          import json
-          r=json.load(open("run.json"))
-          assert r["status"]=="completed" and r["conclusion"]=="success", "CI deve estar verde"
-          assert r["path"]==".github/workflows/preproduction-checks.yml", "Workflow incorreto"
-          assert r["head_repository"]["full_name"]==r["repository"]["full_name"], "Repositorio incorreto"
-          open("artifact-name","w").write("nolvya-release-"+r["head_sha"])
+          import json, os
+          r=json.load(open(os.environ['RUNNER_TEMP']+'/nolvya-ci-run.json'))
+          assert r['status']=='completed' and r['conclusion']=='success', 'CI precisa estar verde'
+          assert r['path']=='.github/workflows/preproduction-checks.yml', 'Workflow CI incorreto'
+          assert r['head_repository']['full_name']==r['repository']['full_name'], 'Repositório inesperado'
+          assert r['event'] in ('push','pull_request','workflow_dispatch'), 'Origem do CI inesperada'
+          if os.environ['TRIGGER']=='workflow_run':
+              assert r['head_branch']=='master' and r['event']=='push', 'Deploy automático somente após CI do push na master'
+          with open(os.environ['RUNNER_TEMP']+'/nolvya-artifact-name','w') as f:
+              f.write('nolvya-release-'+r['head_sha'])
           PY
-          mkdir release
-          gh run download "$RUN_ID" -n "$(cat artifact-name)" -D release
+          mkdir -p release
+          gh run download "$RUN_ID" -n "$(cat "$RUNNER_TEMP/nolvya-artifact-name")" -D release
           cd release
           sha256sum -c SHA256SUMS.txt
           python3 - <<'PY'
           import tarfile
           from pathlib import PurePosixPath
-          with tarfile.open("nolvya-release.tar.gz") as t:
-              for m in t.getmembers():
+          with tarfile.open('nolvya-release.tar.gz') as t:
+              members=t.getmembers()
+              assert members, 'Pacote vazio'
+              for m in members:
                   p=PurePosixPath(m.name)
-                  assert not p.is_absolute() and ".." not in p.parts
-                  assert p.parts[0] in {"app","public","resources","database","scripts",".env.example"}
-                  assert ".env" not in p.parts and not m.issym() and not m.islnk()
+                  assert not p.is_absolute() and '..' not in p.parts
+                  assert p.parts[0] in {'app','public','resources','database','scripts','.env.example'}
+                  assert '.env' not in p.parts and not m.issym() and not m.islnk()
                   assert m.isdir() or m.isfile()
-              t.extractall("package", filter="data")
+              t.extractall('package', filter='data')
           PY
-      - name: Publicar arquivos via FTPS sem exclusoes e sem SQL
+          test -f package/public/index.php
+          test -f package/app/bootstrap.php
+          test -f package/resources/welcome.php
+          test -f package/public/assets/welcome.css
+
+      - name: Validar acesso e destino FTPS
+        shell: bash
         env:
-          FTP_HOST: ${{ secrets.FTP_PROD_SERVER }}
-          FTP_USER: ${{ secrets.FTP_PROD_USERNAME }}
-          FTP_PASS: ${{ secrets.FTP_PROD_PASSWORD }}
-          FTP_DIRECTORY: ${{ inputs.ftp_directory }}
-        run: |
-          python3 - <<'PY'
-          import ftplib, hashlib, os, ssl
-          from pathlib import Path
-          def connect():
-              f=ftplib.FTP_TLS(context=ssl.create_default_context(), timeout=90)
-              f.connect(os.environ["FTP_HOST"],21)
-              f.login(os.environ["FTP_USER"],os.environ["FTP_PASS"])
-              f.prot_p()
-              f.cwd(os.environ["FTP_DIRECTORY"])
-              return f
-          f=connect()
-          root=f.pwd()
-          def env_hash():
-              h=hashlib.sha256()
-              f.retrbinary("RETR .env",h.update)
-              return h.digest()
-          original=env_hash()
-          # Falha antes de escrever se a conta nao apontar para o projeto existente.
-          f.cwd("app"); f.cwd(root)
-          f.cwd("resources"); f.cwd(root)
-          f.cwd("public")
-          f.voidcmd("TYPE I")
-          f.size("index.php")
-          f.cwd(root)
-          package=Path("release/package")
-          files=[]
-          for folder in ("app","resources","scripts","public"):
-              files.extend(p for p in (package/folder).rglob("*") if p.is_file())
-          assert files, "Pacote vazio"
-          # Nao envia .env, storage, database ou arquivos externos ao pacote.
-          for p in files:
-              rel=p.relative_to(package)
-              assert ".env" not in rel.parts
-              f.cwd(root)
-              for part in rel.parts[:-1]:
-                  try: f.mkd(part)
-                  except ftplib.error_perm as e:
-                      if not str(e).startswith("550"): raise
-                  f.cwd(part)
-              # Publica cada arquivo por rename para evitar leitura parcial.
-              temp=p.name+".nolvya-upload-"+os.environ["GITHUB_RUN_ID"]
-              with p.open("rb") as source:
-                  f.storbinary("STOR "+temp,source)
-              f.rename(temp,p.name)
-          f.cwd(root)
-          assert env_hash()==original, ".env mudou durante a publicacao"
-          f.quit()
-          print("Arquivos enviados; .env preservado; nenhum SQL executado.")
-          PY
-      - name: Verificar HTTPS e paginas publicas
-        run: |
-          set -euo pipefail
-          curl --fail --silent --show-error --retry 2 --max-time 45 https://nolvyaone.com.br/ -o home.html
-          grep -qi 'Nolvya' home.html
-          curl --fail --silent --show-error --retry 2 --max-time 45 https://nolvyaone.com.br/login.php -o login.html
-          grep -qi '<form' login.html
-          echo "HTTPS, apresentacao e login responderam. Validar login e persistencia no navegador."
-      - name: Registrar versao enviada
-        if: success()
-        run: |
-          echo "Publicacao concluida em https://nolvyaone.com.br" >> "$GITHUB_STEP_SUMMARY"
-          cat release/COMMIT.txt >> "$GITHUB_STEP_SUMMARY"
-          echo "Sem backup automatico, sem exclusao remota e sem migracao MySQL." >> "$GITHUB_STEP_SUMMARY"
+          FTP_SERVER: ${{ secrets.FTP_PROD_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_PROD_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PROD_PASSWORD }}
+          FTP_REMOTE_ROOT: ${{ vars.FTP_PROD_REMOTE_ROOT }}
