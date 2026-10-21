@@ -94,3 +94,22 @@ jobs:
           FTP_USERNAME: ${{ secrets.FTP_PROD_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PROD_PASSWORD }}
           FTP_REMOTE_ROOT: ${{ vars.FTP_PROD_REMOTE_ROOT }}
+                  run: |
+          set -euo pipefail
+          : "${FTP_SERVER:?Servidor FTP nao configurado}"
+          : "${FTP_USERNAME:?Usuario FTP nao configurado}"
+          : "${FTP_PASSWORD:?Senha FTP nao configurada}"
+          : "${FTP_REMOTE_ROOT:?Diretorio FTP nao configurado}"
+
+          curl --fail --silent --show-error \
+            --ssl-reqd --ftp-pasv \
+            --connect-timeout 20 --max-time 60 \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --list-only \
+            "ftp://${FTP_SERVER}:21${FTP_REMOTE_ROOT%/}/" \
+            > "$RUNNER_TEMP/ftp-listing.txt"
+
+          grep -Fxq 'app' "$RUNNER_TEMP/ftp-listing.txt"
+          grep -Fxq 'public' "$RUNNER_TEMP/ftp-listing.txt"
+
+          echo "Destino FTPS validado."
