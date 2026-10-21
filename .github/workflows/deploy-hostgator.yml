@@ -8,7 +8,7 @@ on:
         required: true
         type: string
   workflow_run:
-    workflows: ["Nolvya - Verificacoes antes da producao"]
+    workflows: ["Nolvya - Verificações antes da produção"]
     types: [completed]
     branches: [master]
 
