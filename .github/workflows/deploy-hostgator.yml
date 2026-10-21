@@ -88,9 +88,92 @@ jobs:
           test -f package/public/assets/welcome.css
 
       - name: Validar acesso e destino FTPS
+        env:
+          FTP_SERVER: ${{ secrets.FTP_PROD_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_PROD_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PROD_PASSWORD }}
+          FTP_REMOTE_ROOT: ${{ vars.FTP_PROD_REMOTE_ROOT }}
+
+        run: |
+          set -euo pipefail
+          test -n "$FTP_SERVER" && test -n "$FTP_USERNAME" && test -n "$FTP_PASSWORD"
+          [[ "$FTP_REMOTE_ROOT" == /* && "$FTP_REMOTE_ROOT" != *..* ]]
+          curl --fail --silent --show-error --ssl-reqd --ftp-pasv \
+            --connect-timeout 20 --max-time 60 --retry 2 \
+            --user "$FTP_USERNAME:$FTP_PASSWORD" \
+            --list-only "ftp://${FTP_SERVER}:21${FTP_REMOTE_ROOT%/}/" > "$RUNNER_TEMP/ftp-listing.txt"
+          grep -Fxq 'app' "$RUNNER_TEMP/ftp-listing.txt"
+          grep -Fxq 'public' "$RUNNER_TEMP/ftp-listing.txt"
+          echo "Destino FTPS validado."
+
+      - name: Publicar pacote aprovado via FTPS
         shell: bash
         env:
           FTP_SERVER: ${{ secrets.FTP_PROD_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_PROD_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PROD_PASSWORD }}
           FTP_REMOTE_ROOT: ${{ vars.FTP_PROD_REMOTE_ROOT }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import ftplib, hashlib, os, ssl
+          from pathlib import Path
+          root = Path('release/package')
+          files = sorted(p for folder in ('app','public','resources','scripts') for p in (root/folder).rglob('*') if p.is_file())
+          assert files and (root/'public/index.php').is_file() and (root/'resources/welcome.php').is_file(), 'Pacote incompleto'
+          remote = os.environ['FTP_REMOTE_ROOT']
+          assert remote.startswith('/') and '..' not in remote.split('/'), 'Destino invalido'
+          ftp = ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=90)
+          ftp.connect(os.environ['FTP_SERVER'],21)
+          ftp.login(os.environ['FTP_USERNAME'],os.environ['FTP_PASSWORD'])
+          ftp.prot_p()
+          ftp.set_pasv(True)
+          ftp.cwd(remote)
+          base = ftp.pwd()
+          for directory in ('app','public','resources'):
+              ftp.cwd(base)
+              ftp.cwd(directory)
+          ftp.cwd(base)
+          def env_digest():
+              h = hashlib.sha256()
+              ftp.retrbinary('RETR .env',h.update)
+              return h.digest()
+          before = env_digest()
+          for p in files:
+              rel = p.relative_to(root)
+              assert '.env' not in rel.parts and not p.name.startswith('.env')
+              ftp.cwd(base)
+              for component in rel.parts[:-1]:
+                  try: ftp.mkd(component)
+                  except ftplib.error_perm as e:
+                      if not str(e).startswith('550'): raise
+                  ftp.cwd(component)
+              tmp = p.name + '.nolvya-upload-' + os.environ['GITHUB_RUN_ID']
+              with p.open('rb') as f: ftp.storbinary('STOR ' + tmp, f)
+              try: ftp.rename(tmp,p.name)
+              except ftplib.error_perm:
+                  try: ftp.delete(tmp)
+                  except ftplib.all_errors: pass
+                  raise
+          ftp.cwd(base)
+          assert env_digest() == before, '.env alterado'
+          ftp.quit()
+          print(f'Publicados {len(files)} arquivos sem SQL, sem exclusoes e preservando .env.')
+          PY
+
+      - name: Validar pagina inicial e login
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 2 --max-time 45 https://nolvyaone.com.br/ -o "$RUNNER_TEMP/home.html"
+          grep -qi 'Nolvya' "$RUNNER_TEMP/home.html"
+          curl --fail --silent --show-error --retry 2 --max-time 45 https://nolvyaone.com.br/login.php -o "$RUNNER_TEMP/login.html"
+          grep -qi '<form' "$RUNNER_TEMP/login.html"
+          echo 'Homepage e login responderam.'
+
+      - name: Resumo
+        if: success()
+        shell: bash
+        run: |
+          echo 'Deploy FTPS concluido sem migracao SQL nem exclusoes remotas.' >> "$GITHUB_STEP_SUMMARY"
+          cat release/COMMIT.txt >> "$GITHUB_STEP_SUMMARY"
