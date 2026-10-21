@@ -2302,6 +2302,30 @@
         .tutorial-help-button .tutorial-help-label { display: none; }
       }
 
+      /* Mobile modal: respect safe areas and keep actions reachable above the keyboard. */
+      @media (max-width: 768px) {
+        .overlay {
+          padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+          align-items: center;
+        }
+        .modal {
+          width: 100%;
+          max-height: min(90dvh, 90vh);
+          overscroll-behavior: contain;
+        }
+        .modal-head { padding: 16px; }
+        .modal-body { padding: 16px; overflow-wrap: anywhere; }
+        .modal-foot {
+          padding: 12px 16px;
+          flex-wrap: wrap;
+          position: sticky;
+          bottom: 0;
+          background: #101419;
+        }
+        .modal-foot button { min-height: 44px; flex: 1 1 130px; }
+        .modal input, .modal select, .modal textarea { font-size: 16px; }
+      }
+
 </style>
   </head>
   <body>
@@ -2508,6 +2532,11 @@ const $ = (s, r = document) => r.querySelector(s),
     '"': "&quot;",
     "'": "&#39;"
   })[c]);
+// Accept only CSS hex colors from persisted/imported workspace data.
+// HTML escaping alone is insufficient inside style/SVG attribute contexts.
+const safeColor = (value, fallback = "#00ff87") =>
+  typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+const safeSvgId = value => String(value ?? "").replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 128);
 const paths = {
   home: "M3 10 12 3l9 7v10H3z M9 20v-7h6v7",
   core: "M12 8v-4 M8 12H4 M16 12h4 M12 16v4 M8 8 5 5 M16 16l3 3 M16 8l3-3 M8 16l-3 3 M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0",
@@ -2644,48 +2673,161 @@ const NolvyaServer = (() => {
   let pendingState = null;
   let timer = null;
   let saving = false;
-  let queued = false;
+  let retryTimer = null;
+  let retryCount = 0;
+  let blockedByConflict = false;
+  let inFlightState = null;
+  let changeSequence = 0;
+  let acknowledgedSequence = 0;
+  const MAX_RETRY_DELAY = 30000;
+  const DRAFT_LIMIT = 8 * 1024 * 1024;
   const cloneSafe = value => value == null ? value : (globalThis.structuredClone ? structuredClone(value) : JSON.parse(JSON.stringify(value)));
+  const draftKey = `nolvya:unsaved:${boot.workspace?.publicId || "local"}`;
   const notify = (message, type = "error") => {
     try { if (typeof toast === "function") toast(message, type); else console[type === "error" ? "error" : "log"](message); }
     catch { console.error(message); }
   };
-  async function sendState(state, keepalive = false) {
-    if (saving) { queued = true; pendingState = cloneSafe(state); return; }
+  const markDirty = () => { if (typeof BootState !== "undefined") BootState.dirty = true; };
+  function persistDraft(state) {
+    try {
+      const draft = JSON.stringify({ version, state, savedLocallyAt: Date.now() });
+      if (draft.length > DRAFT_LIMIT) {
+        notify("Alterações grandes demais para o backup local. Exporte seu workspace antes de sair.", "warning");
+        return;
+      }
+      localStorage.setItem(draftKey, draft);
+    } catch (error) {
+      console.warn("Nolvya: unable to store unsaved draft", error);
+      notify("Backup local indisponível. Exporte seu workspace antes de sair.", "warning");
+    }
+  }
+  function clearDraft() {
+    try { localStorage.removeItem(draftKey); } catch {}
+  }
+  function scheduleRetry() {
+    if (blockedByConflict || !pendingState || retryTimer) return;
+    const delay = Math.min(MAX_RETRY_DELAY, 1000 * (2 ** Math.min(retryCount++, 5)));
+    retryTimer = setTimeout(() => { retryTimer = null; flush(); }, delay);
+  }
+  async function flush() {
+    if (saving || blockedByConflict || !pendingState) return;
+    clearTimeout(timer);
+    timer = null;
+    clearTimeout(retryTimer);
+    retryTimer = null;
+    const state = pendingState;
+    const sequence = changeSequence;
+    pendingState = null;
+    inFlightState = state;
     saving = true;
     try {
       const res = await fetch(boot.endpoints.save, {
-        method: "POST", credentials: "same-origin", keepalive,
+        method: "POST", credentials: "same-origin",
         headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": boot.csrf },
         body: JSON.stringify({ csrf: boot.csrf, version, state })
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 409) {
-        notify(currentLocale() === "pt-BR" ? "Este espaço foi alterado em outra sessão. Recarregue a página antes de continuar." : "This workspace changed in another session. Reload before continuing.");
+        blockedByConflict = true;
+        pendingState = pendingState || inFlightState;
+        markDirty();
+        notify("Conflito de edição: os dados locais foram preservados neste navegador. Exporte seu workspace e recarregue somente após conferir as alterações.", "error");
         return;
       }
-      if (!res.ok) throw new Error(data.error || "Save failed");
-      version = Number(data.version ?? version + 1);
+      if (!res.ok) {
+        const error = new Error(data.error || "Save failed");
+        error.retryable = res.status === 429 || res.status >= 500;
+        throw error;
+      }
+      if (!Number.isSafeInteger(Number(data.version)) || Number(data.version) <= version) throw new Error("Invalid save acknowledgement");
+      version = Number(data.version);
       boot.workspaceVersion = version;
       boot.workspaceState = cloneSafe(state);
-      if (!queued && !pendingState && typeof BootState !== "undefined") BootState.dirty = false;
+      acknowledgedSequence = sequence;
+      retryCount = 0;
+      if (!pendingState && acknowledgedSequence === changeSequence) {
+        clearDraft();
+        if (typeof BootState !== "undefined") BootState.dirty = false;
+      } else if (pendingState) {
+        // Preserve the newest unsaved state even when an older request succeeds.
+        persistDraft(pendingState);
+      }
     } catch (err) {
-      notify(currentLocale() === "pt-BR" ? "Não foi possível salvar no servidor. Verifique sua conexão." : "Could not save to the server. Check your connection.");
+      if (!pendingState) pendingState = inFlightState;
+      markDirty();
       console.error("Nolvya save failed", err);
+      if (err.retryable === false) {
+        blockedByConflict = true;
+        notify("O servidor rejeitou as alterações. O rascunho local foi preservado; exporte seus dados antes de recarregar.", "error");
+      } else {
+        notify("Falha ao salvar. As alterações permanecem neste navegador; uma nova tentativa será feita automaticamente.", "warning");
+        scheduleRetry();
+      }
     } finally {
       saving = false;
-      if (queued && pendingState) {
-        queued = false;
-        const next = pendingState; pendingState = null;
-        sendState(next, keepalive);
+      inFlightState = null;
+      if (!blockedByConflict && pendingState && !retryTimer) {
+        // New edits should flush promptly; failed requests keep their backoff.
+        if (retryCount === 0) queueMicrotask(flush);
+        else scheduleRetry();
       }
     }
   }
   function queueSave(state) {
     pendingState = cloneSafe(state);
+    changeSequence++;
+    markDirty();
+    persistDraft(pendingState);
+    if (blockedByConflict) return;
     clearTimeout(timer);
-    timer = setTimeout(() => { const next = pendingState; pendingState = null; if (next) sendState(next, false); }, 240);
+    timer = setTimeout(flush, 400);
   }
+  function unsavedDraft() {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (!raw) return null;
+      const draft = JSON.parse(raw);
+      return draft && draft.state && Number.isInteger(draft.version) ? draft : null;
+    } catch { return null; }
+  }
+  function recoverDraft() {
+    const draft = unsavedDraft();
+    if (!draft) return;
+    blockedByConflict = true;
+    markDirty();
+    // Do not silently overwrite server data: the server may have advanced in another tab.
+    const warning = document.createElement("div");
+    warning.setAttribute("role", "alert");
+    warning.style.cssText = "position:fixed;bottom:16px;left:16px;right:16px;z-index:999999;background:#261c14;color:#fff;border:1px solid #f6c453;border-radius:12px;padding:14px;font:14px system-ui";
+    const message = document.createElement("span");
+    message.textContent = "Há alterações não confirmadas pelo servidor neste navegador. Baixe o rascunho para recuperá-las antes de editar ou recarregar.";
+    const exportButton = document.createElement("button");
+    exportButton.type = "button";
+    exportButton.textContent = "Baixar rascunho JSON";
+    exportButton.style.cssText = "margin-left:12px;padding:8px;border-radius:6px;cursor:pointer";
+    exportButton.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(draft.state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "nolvya-rascunho-nao-salvo.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    warning.append(message, exportButton);
+    (document.body || document.documentElement).appendChild(warning);
+  }
+  addEventListener("online", () => {
+    if (!blockedByConflict && pendingState) { clearTimeout(retryTimer); retryTimer = null; retryCount = 0; flush(); }
+  });
+  addEventListener("pagehide", () => {
+    clearTimeout(timer);
+    if (pendingState) persistDraft(pendingState);
+    else if (inFlightState) persistDraft(inFlightState);
+    // Large workspace payloads are not reliable with fetch keepalive on pagehide.
+    // The local draft survives navigation and is offered for manual recovery.
+  });
+  setTimeout(recoverDraft, 0);
   async function saveOnboarding(data) {
     try {
       boot.onboarding = cloneSafe(data);
@@ -2700,11 +2842,24 @@ const NolvyaServer = (() => {
       notify(currentLocale() === "pt-BR" ? "Não foi possível salvar a configuração inicial no servidor." : "Could not save onboarding on the server.");
     }
   }
-  addEventListener("pagehide", () => {
-    clearTimeout(timer);
-    if (pendingState) { const next = pendingState; pendingState = null; sendState(next, true); }
-  });
-  return { boot, queueSave, saveOnboarding, cloneSafe };
+  async function captureBeforeReplacement() {
+    // Do not overwrite local edits while a previous save is unresolved.
+    if (saving || pendingState || blockedByConflict || BootState.dirty) {
+      throw new Error("Existem alterações ainda não confirmadas no servidor. Aguarde o salvamento e tente novamente.");
+    }
+    const res = await fetch(boot.endpoints.snapshot, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": boot.csrf },
+      body: JSON.stringify({ csrf: boot.csrf, version })
+    });
+    const result = await res.json().catch(() => ({}));
+    if (res.status === 409) throw new Error("O workspace mudou em outra sessão. Recarregue e confira as alterações.");
+    if (!res.ok || result.ok !== true || Number(result.version) !== version) {
+      throw new Error("Não foi possível criar o ponto de recuperação no servidor.");
+    }
+    return result;
+  }
+  return { boot, queueSave, saveOnboarding, cloneSafe, flush, unsavedDraft, captureBeforeReplacement };
 })();
 
 const Repository = {
@@ -3001,6 +3156,7 @@ function initGraph(id, {
   const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
   svg.replaceChildren(group);
   const edges = AppState.relationships.filter(r => pos.has(r.source) && pos.has(r.target));
+  const edgeById = new Map(edges.map(edge => [String(edge.id), edge]));
   group.innerHTML = edges.map(r => `<line class="graph-edge ${r.type === "blocks" ? "strong" : ""}" data-edge="${esc(r.id)}"/>`).join("") + nodes.map(e => `<g class="graph-node" data-node="${esc(e.id)}" role="button" tabindex="0" aria-label="${esc(entityName(e))}, ${e.type}"><circle class="node-ring" r="${e === center ? 44 : e.type === "project" ? 26 : 17}" fill="#0c1413" stroke="${colors[e.type]}" stroke-opacity="${e === center ? ".8" : ".4"}"/><circle r="${e === center ? 56 : e.type === "project" ? 34 : 22}" fill="none" stroke="${colors[e.type]}" stroke-opacity=".06"/><svg x="-10" y="-10" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="${colors[e.type]}" stroke-width="1.4"><path d="${paths[e.type] || paths.projects}"/></svg><text text-anchor="middle" y="${e === center ? 75 : e.type === "project" ? 48 : 38}" fill="${e === center ? "#f5f7f9" : "#b2bdb9"}" font-size="${e === center ? 15 : 12}" font-family="system-ui">${esc(entityName(e).length > 24 ? entityName(e).slice(0, 22) + "…" : entityName(e))}</text>${e === center ? '<text text-anchor="middle" y="94" fill="#647c70" font-size="10" letter-spacing="2">CONNECTED CONTEXT</text>' : ""}</g>`).join("");
   if (!n) group.innerHTML = '<text x="450" y="260" text-anchor="middle" fill="#98a2ad">No matching entities</text>';
   function paint() {
@@ -3010,7 +3166,7 @@ function initGraph(id, {
       el.setAttribute("transform", `translate(${p.x} ${p.y})`);
     });
     $$("[data-edge]", group).forEach(el => {
-      const r = edges.find(x => x.id === el.dataset.edge),
+      const r = edgeById.get(el.dataset.edge),
         a = pos.get(r.source),
         b = pos.get(r.target);
       for (const [k, v] of Object.entries({
@@ -3234,15 +3390,15 @@ function pulsePage() {
   return head("THE SIGNAL, NOT THE NOISE", "Pulse", "Changes that matter.") + `<div class="tabs">${["Everything", "Important", "Projects", "Goals", "Decisions", "Activity"].map(f => `<button data-action="pulse-filter" data-value="${f}" class="${f === pulseFilter ? "selected" : ""}">${f}</button>`).join("")}</div>${pulses.map(p => `<article class="pulse-item"><div class="type-icon">${icon("pulse")}</div><div><div class="row wrap"><span class="eyebrow">${p.label}</span>${badge(p.importance.toLowerCase())}<small>${dateText(p.time)}</small></div><h3>${esc(p.text)}</h3><span class="meta">${esc(entityName(getEntity(p.id)))}</span></div>${p.id ? button("Show context", "focus", "", p.id) : ""}</article>`).join("") || `<div class="empty">${t("home.empty")}</div>`}`;
 }
 function orbit(c) {
-  return `<svg viewBox="0 0 400 250" aria-hidden="true"><ellipse cx="200" cy="125" rx="135" ry="76" fill="none" stroke="${c.color}" stroke-opacity=".15" transform="rotate(-20 200 125)"/><ellipse cx="200" cy="125" rx="97" ry="97" fill="none" stroke="${c.color}" stroke-opacity=".08"/><circle cx="200" cy="125" r="25" fill="${c.color}" fill-opacity=".06" stroke="${c.color}" stroke-opacity=".6"/>${c.entities.slice(0, 9).map((id, i) => {
+  return `<svg viewBox="0 0 400 250" aria-hidden="true"><ellipse cx="200" cy="125" rx="135" ry="76" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".15" transform="rotate(-20 200 125)"/><ellipse cx="200" cy="125" rx="97" ry="97" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".08"/><circle cx="200" cy="125" r="25" fill="${safeColor(c.color)}" fill-opacity=".06" stroke="${safeColor(c.color)}" stroke-opacity=".6"/>${c.entities.slice(0, 9).map((id, i) => {
     let a = i * 2.4,
       x = 200 + Math.cos(a) * 125,
       y = 125 + Math.sin(a) * 74;
-    return `<line x1="200" y1="125" x2="${x}" y2="${y}" stroke="${c.color}" stroke-opacity=".18"/><circle cx="${x}" cy="${y}" r="${i % 2 ? 5 : 8}" fill="#111b18" stroke="${c.color}" stroke-opacity=".65"/>`;
-  }).join("")}<text x="200" y="131" fill="${c.color}" text-anchor="middle" font-size="20">✧</text></svg>`;
+    return `<line x1="200" y1="125" x2="${x}" y2="${y}" stroke="${safeColor(c.color)}" stroke-opacity=".18"/><circle cx="${x}" cy="${y}" r="${i % 2 ? 5 : 8}" fill="#111b18" stroke="${safeColor(c.color)}" stroke-opacity=".65"/>`;
+  }).join("")}<text x="200" y="131" fill="${safeColor(c.color)}" text-anchor="middle" font-size="20">✧</text></svg>`;
 }
 function constellationsPage() {
-  return head("CONTEXT, IN ORBIT", "Constellations", "Different parts of your life. One connected universe.", button("+ New constellation", "new-const", "primary")) + `<div class="const-grid">${AppState.constellations.map(c => `<button class="panel const-card" data-action="const-open" data-id="${esc(c.id)}"><div class="orbital">${orbit(c)}</div><div class="details"><span class="eyebrow" style="color:${c.color}">${c.entities.length} CONNECTED ENTITIES</span><h2 style="margin:10px 0">${esc(c.name)}</h2><p>${esc(c.description)}</p></div></button>`).join("")}</div>`;
+  return head("CONTEXT, IN ORBIT", "Constellations", "Different parts of your life. One connected universe.", button("+ New constellation", "new-const", "primary")) + `<div class="const-grid">${AppState.constellations.map(c => `<button class="panel const-card" data-action="const-open" data-id="${esc(c.id)}"><div class="orbital">${orbit(c)}</div><div class="details"><span class="eyebrow" style="color:${safeColor(c.color)}">${c.entities.length} CONNECTED ENTITIES</span><h2 style="margin:10px 0">${esc(c.name)}</h2><p>${esc(c.description)}</p></div></button>`).join("")}</div>`;
 }
 function openConstellation(id) {
   const c = AppState.constellations.find(c => c.id === id);
@@ -3326,8 +3482,17 @@ function timelinePage() {
   return head("YOUR WORLD, OVER TIME", "Timeline", "Every change leaves a connection.") + `<section class="panel"><div class="row between wrap"><div><span class="eyebrow green">TIME MACHINE</span><h2 id="timeDate" style="margin:8px 0"></h2><small>Historical reconstruction from local entity creation dates and recorded events.</small></div>${icon("timeline")}</div><label style="margin:20px 0">Explore your history<input type="range" id="timeSlider" min="0" max="100" value="100"></label><div id="timeStats" class="row wrap"></div></section><div class="tabs">${["Today", "7 Days", "30 Days", "Year", "All Time"].map(v => `<button data-action="timeline-range" data-value="${v}" class="${timelineRange === v ? "selected" : ""}">${v}</button>`).join("")}</div>${timelineEvents(events)}`;
 }
 function updateTimeMachine(value) {
-  const times = [...allEntities().map(e => Date.parse(e.createdAt)), ...AppState.events.map(e => Date.parse(e.timestamp))];
-  const min = Math.min(...times, Date.now()) - 864e5,
+  // Avoid spreading large workspaces into Math.min (argument-limit crashes).
+  let earliest = Date.now();
+  for (const entity of allEntities()) {
+    const time = Date.parse(entity.createdAt);
+    if (Number.isFinite(time) && time < earliest) earliest = time;
+  }
+  for (const event of AppState.events) {
+    const time = Date.parse(event.timestamp);
+    if (Number.isFinite(time) && time < earliest) earliest = time;
+  }
+  const min = earliest - 864e5,
     date = new Date(min + (Date.now() - min) * value / 100);
   $("#timeDate").textContent = "Your world on " + dateText(date);
   $("#timeStats").innerHTML = ["projects", "files", "tasks", "goals"].map(k => badge(`${AppState[k].filter(e => Date.parse(e.createdAt) <= date).length} ${k}`)).join("") + badge(`${AppState.relationships.filter(r => Date.parse(r.createdAt) <= date).length} connections`);
@@ -3421,15 +3586,16 @@ function initDropzone() {
 }
 function identityPage() {
   const u = AppState.user;
-  return head("YOUR DIGITAL SIGNATURE", "Identity", "A small window into your connected world.", button("Edit identity", "edit-profile")) + `<div class="identity-card"><div class="row between">${logo}<span class="eyebrow">NOLVYA IDENTITY</span></div><div class="avatar" style="margin-top:40px">${esc((u.name || "NU").slice(0, 2).toUpperCase())}</div><span class="green mono">@${esc(u.username)}</span><h1>${esc(u.name)}</h1><p>${esc(u.bio)}</p>${u.location ? `<p style="margin-top:12px">${esc(u.location)}</p>` : ""}<div class="metrics"><div><strong>${AppState.projects.filter(p => !p.archived).length}</strong><small>${t("pulse.projects")}</small></div><div><strong>${AppState.relationships.length}</strong><small>${t("project.connections")}</small></div><div><strong>${AppState.constellations.length}</strong><small>Constellations</small></div></div><p class="meta">Digital identity powered by Nolvya.</p><div class="row between wrap" style="margin-top:24px"><span class="meta">nolvya.com.br/@${esc(u.username)}</span>${button("Preview public profile", "preview-profile")}</div></div>`;
+  return head("YOUR DIGITAL SIGNATURE", "Identity", "A small window into your connected world.", button("Edit identity", "edit-profile")) + `<div class="identity-card"><div class="row between">${logo}<span class="eyebrow">NOLVYA IDENTITY</span></div><div class="avatar" style="margin-top:40px">${esc((u.name || "NU").slice(0, 2).toUpperCase())}</div><span class="green mono">@${esc(u.username)}</span><h1>${esc(u.name)}</h1><p>${esc(u.bio)}</p>${u.location ? `<p style="margin-top:12px">${esc(u.location)}</p>` : ""}<div class="metrics"><div><strong>${AppState.projects.filter(p => !p.archived).length}</strong><small>${t("pulse.projects")}</small></div><div><strong>${AppState.relationships.length}</strong><small>${t("project.connections")}</small></div><div><strong>${AppState.constellations.length}</strong><small>Constellations</small></div></div><p class="meta">Digital identity powered by Nolvya.</p><div class="row between wrap" style="margin-top:24px"><span class="meta">nolvyaone.com.br · ${esc(u.username)} (prévia local)</span>${button("Preview public profile", "preview-profile")}</div></div>`;
 }
 function settingsPage() {
-  return head("MAKE YOURSELF AT HOME", "Settings", "Your workspace, your preferences.") + `<div style="max-width:820px"><div class="settings-row"><div><h3>Reduce motion</h3><p>Keep transitions quiet. System motion preferences are always respected.</p></div><button data-action="motion" aria-pressed="${!!AppState.settings.reducedMotion}">${AppState.settings.reducedMotion ? "Enabled" : "Disabled"}</button></div><div class="settings-row"><div><h3>${t("settings.export")}</h3><p>Download your entities, connections, activity and preferences as JSON.</p></div>${button("Export JSON", "export")}</div><div class="settings-row"><div><h3>${t("settings.importWs")}</h3><p>Validate a Nolvya export before replacing this workspace.</p></div><label style="margin:0">Choose JSON<input id="importPicker" type="file" accept="application/json,.json"></label></div><div class="settings-row"><div><h3>Onboarding</h3><p>Revisit your first constellation. Existing entities are preserved.</p></div>${button("Restart onboarding", "restart-onboarding")}</div><div class="settings-row"><div><h3>Demo workspace</h3><p>Restore the original sample entities and remove your local changes.</p></div>${button("Clear all data", "reset", "danger")}</div><div class="settings-row"><div><h3>Archived entities</h3><p>${Object.values(collections).flatMap(k => AppState[k]).filter(e => e.archived).length} archived. Restore them to your world.</p></div>${button("Manage archive", "archive-manager")}</div><p class="meta" style="margin-top:30px">Nolvya One · Frontend edition 1.0<br>Data is stored in this browser. Intelligence and simulations use local rules. No authentication, remote storage or external integrations are active.</p></div>`;
+  return head("MAKE YOURSELF AT HOME", "Settings", "Your workspace, your preferences.") + `<div style="max-width:820px"><div class="settings-row"><div><h3>Reduce motion</h3><p>Keep transitions quiet. System motion preferences are always respected.</p></div><button data-action="motion" aria-pressed="${!!AppState.settings.reducedMotion}">${AppState.settings.reducedMotion ? "Enabled" : "Disabled"}</button></div><div class="settings-row"><div><h3>${t("settings.export")}</h3><p>Download your entities, connections, activity and preferences as JSON.</p></div>${button("Export JSON", "export")}</div><div class="settings-row"><div><h3>${t("settings.importWs")}</h3><p>Validate a Nolvya export before replacing this workspace.</p></div><label style="margin:0">Choose JSON<input id="importPicker" type="file" accept="application/json,.json"></label></div><div class="settings-row"><div><h3>Onboarding</h3><p>Revisit your first constellation. Existing entities are preserved.</p></div>${button("Restart onboarding", "restart-onboarding")}</div><div class="settings-row"><div><h3>Demo workspace</h3><p>Substitui os dados do workspace conectado por um estado inicial. A alteração será enviada ao servidor; exporte um backup antes.</p></div>${button("Clear all data", "reset", "danger")}</div><div class="settings-row"><div><h3>Recuperação de dados</h3><p>Consultar e restaurar versões salvas no servidor.</p></div>${button("Ver pontos de recuperação", "recovery-snapshots")}</div><div class="settings-row"><div><h3>Archived entities</h3><p>${Object.values(collections).flatMap(k => AppState[k]).filter(e => e.archived).length} archived. Restore them to your world.</p></div>${button("Manage archive", "archive-manager")}</div><p class="meta" style="margin-top:30px">Nolvya One · Frontend edition 1.0<br>Os dados do workspace são salvos no servidor quando a conexão está disponível. Algumas preferências e rascunhos podem permanecer neste navegador. O acesso exige autenticação; inteligência e simulações usam regras locais. Esta versão não publica perfis nem sincroniza diretamente com calendários externos.</p></div>`;
 }
 function modal(title, body, actions = "") {
   modalReturn = document.activeElement;
-  $("#modalRoot").innerHTML = `<div class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><header class="modal-head row between"><h2 id="modalTitle">${title}</h2>${button("×", "close-modal", "quiet")}</header><div class="modal-body">${body}</div>${actions ? `<footer class="modal-foot">${actions}</footer>` : ""}</section></div>`;
-  requestAnimationFrame(() => $(".modal input,.modal button,.modal select")?.focus());
+  $("#modalRoot").innerHTML = `<div class="overlay"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1"><header class="modal-head row between"><h2 id="modalTitle">${title}</h2>${button("×", "close-modal", "quiet")}</header><div class="modal-body">${body}</div>${actions ? `<footer class="modal-foot">${actions}</footer>` : ""}</section></div>`;
+  // Focus the dialog itself first; on phones this avoids opening the keyboard unexpectedly.
+  requestAnimationFrame(() => $(".modal")?.focus({ preventScroll: true }));
 }
 function closeModal() {
   const ret = modalReturn;
@@ -3619,23 +3785,35 @@ async function baseImport(file) {
     if (!file) return;
     if (file.size > 10 * 1024 * 1024) throw Error("Workspace file must be under 10 MB");
     const candidate = SchemaService.validate(JSON.parse(await file.text()));
-    modal("Replace this workspace?", `<p>This valid export contains ${Object.values(collections).reduce((n, k) => n + candidate[k].length, 0)} entities and ${candidate.relationships.length} relationships. Current local changes will be replaced.</p>`, button("Cancel", "close-modal") + button("Import workspace", "confirm-import", "primary"));
-    $("#modalRoot").querySelector('[data-action="confirm-import"]').addEventListener("click", () => {
-      AppState = candidate;
-      StorageService.save();
-      closeModal();
-      closeInspector();
-      projectId = null;
-      render();
-      toast("Workspace imported");
-    }, {
-      once: true
-    });
+    const count = Object.values(collections).reduce((n, k) => n + (candidate[k]?.length || 0), 0);
+    modal("Substituir workspace?", destructiveConfirmationForm(`O arquivo contém ${count} entidades e ${candidate.relationships?.length || 0} relações. Os dados atuais serão substituídos.`),
+      button("Cancelar", "close-modal") + button("Baixar backup e importar", "confirm-import", "primary"));
+    $("#modalRoot").querySelector('[data-action="confirm-import"]').addEventListener("click", async event => {
+      if (!confirmDestructiveAction("antes-importacao")) return;
+      const trigger = event.currentTarget;
+      trigger.disabled = true;
+      try {
+        await NolvyaServer.captureBeforeReplacement();
+        AppState = candidate;
+        committedDomain = domain(AppState);
+        StorageService.save();
+        closeModal();
+        closeInspector();
+        projectId = null;
+        render();
+        toast("Importação iniciada. Aguarde o salvamento no servidor.", "warning");
+      } catch (err) {
+        toast("Importação bloqueada: " + err.message, "error");
+      } finally {
+        trigger.disabled = false;
+      }
+    }, { once: false });
   } catch (e) {
-    toast("Could not import workspace: " + e.message, "error");
+    toast("Não foi possível importar o workspace: " + e.message, "error");
   }
 }
-document.addEventListener("click", e => {
+
+document.addEventListener("click", async e => {
   if (!e.target.closest(".context-menu")) $(".context-menu")?.remove();
   const el = e.target.closest("[data-action]");
   if (!el) return;
@@ -3842,7 +4020,7 @@ document.addEventListener("click", e => {
           break;
         }
       case "preview-profile":
-        modal("Public profile preview", `<div class="identity-card" style="margin:0"><span class="green">@${esc(AppState.user.username)}</span><h1>${esc(AppState.user.name)}</h1><p>${esc(AppState.user.bio)}</p>${AppState.user.links ? `<p style="margin-top:16px">${esc(AppState.user.links)}</p>` : ""}<p class="meta" style="margin-top:24px">nolvya.com.br/@${esc(AppState.user.username)}</p></div><p class="meta" style="margin-top:16px">Local preview only. This profile has not been published.</p>`);
+        modal("Public profile preview", `<div class="identity-card" style="margin:0"><span class="green">@${esc(AppState.user.username)}</span><h1>${esc(AppState.user.name)}</h1><p>${esc(AppState.user.bio)}</p>${AppState.user.links ? `<p style="margin-top:16px">${esc(AppState.user.links)}</p>` : ""}<p class="meta" style="margin-top:24px">nolvyaone.com.br · ${esc(AppState.user.username)} (prévia local)</p></div><p class="meta" style="margin-top:16px">Local preview only. This profile has not been published.</p>`);
         break;
       case "motion":
         AppState.settings.reducedMotion = !AppState.settings.reducedMotion;
@@ -3853,12 +4031,30 @@ document.addEventListener("click", e => {
         exportWorkspace();
         break;
       case "reset":
-        modal(currentLocale() === "pt-BR" ? "Limpar todos os dados?" : "Clear all data?", `<p>${currentLocale() === "pt-BR" ? "Isso remove projetos, tarefas, metas, contas, relacionamentos, histórico, arquivos, decisões e demais dados locais. Exporte antes se quiser manter uma cópia." : "This removes projects, tasks, goals, bills, relationships, history, files, decisions and all other local workspace data. Export first if you want to keep a copy."}</p>`, button(t("common.cancel"), "close-modal") + button(currentLocale() === "pt-BR" ? "Limpar workspace" : "Clear workspace", "confirm-reset", "danger"));
+        modal("Limpar workspace?", destructiveConfirmationForm("Esta ação substituirá projetos, tarefas, metas, contas, notas e demais dados do workspace."), button(t("common.cancel"), "close-modal") + button("Baixar backup e limpar", "confirm-reset", "danger"));
+        break;
+      case "recovery-snapshots":
+        await showRecoverySnapshots();
+        break;
+      case "choose-snapshot":
+        confirmSnapshotRestore(Number(id), Number(el.dataset.version));
+        break;
+      case "execute-snapshot-restore":
+        await executeSnapshotRestore(Number(id), el);
         break;
       case "confirm-reset":
-        closeModal();
-        projectId = null;
-        resetState();
+        if (!confirmDestructiveAction("antes-limpeza")) break;
+        el.disabled = true;
+        try {
+          await NolvyaServer.captureBeforeReplacement();
+          closeModal();
+          projectId = null;
+          resetState();
+        } catch (err) {
+          toast(err.message, "error");
+        } finally {
+          el.disabled = false;
+        }
         break;
       case "restart-onboarding":
         Repository.save("nolvya_onboarding", { complete: false });
@@ -4109,7 +4305,7 @@ document.addEventListener("keydown", e => {
   }
   const modalEl = $(".modal");
   if (modalEl && e.key === "Tab") {
-    const elements = $$('button,input,select,textarea,a[href],[tabindex="0"]', modalEl).filter(el => !el.disabled && el.offsetParent !== null);
+    const elements = $('button,input,select,textarea,a[href],[tabindex="0"]', modalEl).filter(el => !el.disabled && el.getClientRects().length > 0);
     const first = elements[0],
       last = elements.at(-1);
     if (e.shiftKey && (document.activeElement === first || !modalEl.contains(document.activeElement))) {
@@ -4456,6 +4652,83 @@ RelationshipService.create = function(a, b, type) {
   if (!getEntity(a) || !getEntity(b)) throw Error("Choose valid entities");
   baseCreateRel(a, b, type);
 }
+async function showRecoverySnapshots() {
+  try {
+    const response = await fetch(NolvyaServer.boot.endpoints.snapshotRestore, {
+      credentials: "same-origin", cache: "no-store"
+    });
+    if (!response.ok) throw new Error("Não foi possível consultar os pontos de recuperação.");
+    const result = await response.json();
+    if (!result.ok || !Array.isArray(result.snapshots)) throw new Error("Resposta inválida do servidor.");
+    const rows = result.snapshots.slice(0, 20).map(s => {
+      const id = Number(s.id);
+      const version = Number(s.state_version);
+      if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(version)) return "";
+      return `<div class="settings-row"><div><strong>Versão ${version}</strong><p>${esc(String(s.created_at || ""))} UTC</p></div><button data-action="choose-snapshot" data-id="${id}" data-version="${version}">Selecionar</button></div>`;
+    }).join("");
+    modal("Pontos de recuperação", rows || "<p>Nenhum ponto de recuperação disponível.</p>", button("Fechar", "close-modal"));
+  } catch (err) {
+    toast(err.message, "error");
+  }
+}
+function confirmSnapshotRestore(id, snapshotVersion) {
+  modal("Restaurar ponto de recuperação",
+    destructiveConfirmationForm(`Restaurar a versão ${snapshotVersion}? O estado atual será substituído e o navegador será recarregado.`),
+    button("Cancelar", "close-modal") + `<button data-action="execute-snapshot-restore" data-id="${id}">Baixar backup e restaurar</button>`);
+}
+async function executeSnapshotRestore(id, trigger) {
+  if (!confirmDestructiveAction("antes-restauracao")) return;
+  trigger.disabled = true;
+  try {
+    await NolvyaServer.captureBeforeReplacement();
+    const response = await fetch(NolvyaServer.boot.endpoints.snapshotRestore, {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json", "X-CSRF-TOKEN": NolvyaServer.boot.csrf },
+      body: JSON.stringify({
+        csrf: NolvyaServer.boot.csrf,
+        snapshotId: id,
+        version: Number(NolvyaServer.boot.workspaceVersion),
+        confirmation: "RESTAURAR"
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 409) throw new Error("Conflito de versão. Recarregue antes de restaurar.");
+    if (!response.ok || !result.ok || !result.reloadRequired) throw new Error(result.error || "Restauração não concluída.");
+    window.location.reload();
+  } catch (err) {
+    toast(err.message, "error");
+    trigger.disabled = false;
+  }
+}
+function downloadWorkspaceBackup(reason = "backup") {
+  const state = AppStore.getRealState();
+  if (!state || typeof state !== "object") throw Error("Workspace não disponível para backup");
+  const name = "nolvya-" + reason + "-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+  download(name, JSON.stringify(state, null, 2), "application/json");
+}
+function destructiveConfirmationReady() {
+  const root = $("#modalRoot");
+  return root?.querySelector('[data-confirm-workspace]')?.value.trim() === "CONFIRMAR"
+    && root?.querySelector('[data-backup-ack]')?.checked === true;
+}
+function destructiveConfirmationForm(message) {
+  return `<p>${message}</p><p><strong>Faça um backup antes de continuar.</strong> A substituição pode afetar os dados armazenados no servidor.</p>
+    <label>Digite CONFIRMAR para autorizar<input data-confirm-workspace autocomplete="off" spellcheck="false" placeholder="CONFIRMAR"></label>
+    <label><input type="checkbox" data-backup-ack> Entendo que devo guardar uma cópia dos dados atuais.</label>`;
+}
+function confirmDestructiveAction(action) {
+  if (!destructiveConfirmationReady()) {
+    toast("Digite CONFIRMAR e marque a confirmação de backup.", "warning");
+    return false;
+  }
+  try {
+    downloadWorkspaceBackup(action);
+  } catch (err) {
+    toast("Não foi possível preparar o backup: " + err.message, "error");
+    return false;
+  }
+  return true;
+}
 function resetState() {
   HistoricalState = null;
   ScenarioState = null;
@@ -4476,7 +4749,7 @@ function resetState() {
   closeInspector();
   render();
   welcome();
-  toast("Espaço de trabalho limpo. Configure seu nome para começar.");
+  toast("Limpeza solicitada. Aguarde a confirmação do salvamento no servidor antes de fechar a página.", "warning");
 }
 async function importWorkspace(file) {
   try {
@@ -4489,8 +4762,19 @@ async function importWorkspace(file) {
     if (candidate.schemaVersion !== 3) candidate = MigrationService.migrateToCurrent(candidate);
     SchemaService.validate(candidate);
     const pHTML = "<p>Schema: " + candidate.schemaVersion + "</p>" + "<p>" + (candidate.projects?.length || 0) + " Projects</p><p>Replace this workspace?</p>";
-    modal(t("settings.importWs"), pHTML, button(t("common.cancel"), "close-modal") + button("Import", "phase-import", "primary"));
-    $('[data-action="phase-import"]').addEventListener("click", () => {
+    modal(t("settings.importWs"), destructiveConfirmationForm(pHTML), button(t("common.cancel"), "close-modal") + button("Baixar backup e importar", "phase-import", "primary"));
+    $('[data-action="phase-import"]').addEventListener("click", async event => {
+      if (!confirmDestructiveAction("antes-importacao")) return;
+      const trigger = event.currentTarget;
+      trigger.disabled = true;
+      try {
+        await NolvyaServer.captureBeforeReplacement();
+      } catch (err) {
+        trigger.disabled = false;
+        toast(err.message, "error");
+        return;
+      }
+      trigger.disabled = false;
       const backup = AppStore.getRealState() ? JSON.parse(JSON.stringify(AppStore.getRealState())) : null;
       try {
         HistoricalState = null;
@@ -4502,7 +4786,7 @@ async function importWorkspace(file) {
         StorageService.save();
         closeModal();
         Router.navigate("home");
-        toast(t("common.success"));
+        toast("Importação aplicada localmente. Aguarde a confirmação do salvamento no servidor antes de fechar a página.", "warning");
       } catch (err) {
         if (backup) AppState = backup;
         toast("Error during import: " + err.message, "error");
@@ -4740,7 +5024,7 @@ function initGraphV2(id, options = {}) {
     edgeEls.clear();
     for (const [key, p] of centers) {
       const entity = data.nodes.find(e => e.id === key);
-      haloGroup.innerHTML += `<ellipse cx="${p.x}" cy="${p.y}" rx="${W < 800 ? 125 : 190}" ry="140" fill="${entity?.color || colors[entity?.type] || "#00ff87"}" fill-opacity=".025" stroke="${entity?.color || "#00ff87"}" stroke-opacity=".06"/><text x="${p.x}" y="${Math.max(65, p.y - 135)}" text-anchor="middle" fill="#71877e" font-size="10" letter-spacing="2">${esc(entityName(entity).toUpperCase())}</text>`;
+      haloGroup.innerHTML += `<ellipse cx="${p.x}" cy="${p.y}" rx="${W < 800 ? 125 : 190}" ry="140" fill="${safeColor(entity?.color, colors[entity?.type] || "#00ff87")}" fill-opacity=".025" stroke="${safeColor(entity?.color)}" stroke-opacity=".06"/><text x="${p.x}" y="${Math.max(65, p.y - 135)}" text-anchor="middle" fill="#71877e" font-size="10" letter-spacing="2">${esc(entityName(entity).toUpperCase())}</text>`;
     }
     for (const r of data.edges) {
       const style = relStyle[r.type] || relStyle.related_to,
@@ -4761,7 +5045,7 @@ function initGraphV2(id, options = {}) {
     for (const e of data.nodes) {
       const el = document.createElementNS(svg.namespaceURI, "g"),
         r = nodeRadius(e),
-        color = e.color || colors[e.type] || "#00ff87",
+        color = safeColor(e.color, colors[e.type] || "#00ff87"),
         heat = s.events.filter(ev => ev.entityId === e.id && Date.now() - Date.parse(ev.timestamp) < 7 * 864e5).length;
       el.setAttribute("class", "universe-node");
       el.dataset.node = e.id;
@@ -6598,11 +6882,11 @@ function injectBillHomeSummary() {
 // Preserve the visual language of the original constellation while distributing nodes more evenly.
 orbit = function(c) {
   const ids=(c.entities||[]).slice(0,12), n=Math.max(ids.length,1);
-  return `<svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="g-${esc(c.id)}"><stop offset="0" stop-color="${c.color}" stop-opacity=".13"/><stop offset="1" stop-color="${c.color}" stop-opacity="0"/></radialGradient></defs><circle cx="240" cy="150" r="112" fill="url(#g-${esc(c.id)})"/><ellipse cx="240" cy="150" rx="168" ry="92" fill="none" stroke="${c.color}" stroke-opacity=".16" transform="rotate(-17 240 150)"/><ellipse cx="240" cy="150" rx="116" ry="116" fill="none" stroke="${c.color}" stroke-opacity=".08"/><circle cx="240" cy="150" r="30" fill="${c.color}" fill-opacity=".07" stroke="${c.color}" stroke-opacity=".65"/>${ids.map((id,i)=>{const angle=-Math.PI/2+(Math.PI*2*i/n); const scale=i%3===1?.80:i%3===2?.92:1; const x=240+Math.cos(angle)*158*scale; const y=150+Math.sin(angle)*84*scale; const r=i%4===0?8:i%2?5.5:6.5; return `<line x1="240" y1="150" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${c.color}" stroke-opacity=".17"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#111b18" stroke="${c.color}" stroke-opacity=".72"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r+6}" fill="none" stroke="${c.color}" stroke-opacity=".06"/>`;}).join("")}<text x="240" y="158" fill="${c.color}" text-anchor="middle" font-size="24">✧</text></svg>`;
+  return `<svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><radialGradient id="g-${safeSvgId(c.id)}"><stop offset="0" stop-color="${safeColor(c.color)}" stop-opacity=".13"/><stop offset="1" stop-color="${safeColor(c.color)}" stop-opacity="0"/></radialGradient></defs><circle cx="240" cy="150" r="112" fill="url(#g-${safeSvgId(c.id)})"/><ellipse cx="240" cy="150" rx="168" ry="92" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".16" transform="rotate(-17 240 150)"/><ellipse cx="240" cy="150" rx="116" ry="116" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".08"/><circle cx="240" cy="150" r="30" fill="${safeColor(c.color)}" fill-opacity=".07" stroke="${safeColor(c.color)}" stroke-opacity=".65"/>${ids.map((id,i)=>{const angle=-Math.PI/2+(Math.PI*2*i/n); const scale=i%3===1?.80:i%3===2?.92:1; const x=240+Math.cos(angle)*158*scale; const y=150+Math.sin(angle)*84*scale; const r=i%4===0?8:i%2?5.5:6.5; return `<line x1="240" y1="150" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${safeColor(c.color)}" stroke-opacity=".17"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#111b18" stroke="${safeColor(c.color)}" stroke-opacity=".72"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r+6}" fill="none" stroke="${safeColor(c.color)}" stroke-opacity=".06"/>`;}).join("")}<text x="240" y="158" fill="${safeColor(c.color)}" text-anchor="middle" font-size="24">✧</text></svg>`;
 };
 constellationsPage = function() {
   const pt=currentLocale()==="pt-BR";
-  return head(pt?"CONTEXTO EM ÓRBITA":"CONTEXT, IN ORBIT", t("nav.constellations"), pt?"Diferentes partes da sua vida. Um único universo conectado.":"Different parts of your life. One connected universe.", button(pt?"+ Nova constelação":"+ New constellation","new-const","primary")) + `<div class="const-grid">${AppState.constellations.map(c=>`<button class="panel const-card" data-action="const-open" data-id="${esc(c.id)}"><div class="orbital">${orbit(c)}</div><div class="details"><span class="eyebrow" style="color:${c.color}">${c.entities.length} ${pt?"ENTIDADES CONECTADAS":"CONNECTED ENTITIES"}</span><h2 style="margin:10px 0">${esc(c.name)}</h2><p>${esc(c.description)}</p></div></button>`).join("")}</div>`;
+  return head(pt?"CONTEXTO EM ÓRBITA":"CONTEXT, IN ORBIT", t("nav.constellations"), pt?"Diferentes partes da sua vida. Um único universo conectado.":"Different parts of your life. One connected universe.", button(pt?"+ Nova constelação":"+ New constellation","new-const","primary")) + `<div class="const-grid">${AppState.constellations.map(c=>`<button class="panel const-card" data-action="const-open" data-id="${esc(c.id)}"><div class="orbital">${orbit(c)}</div><div class="details"><span class="eyebrow" style="color:${safeColor(c.color)}">${c.entities.length} ${pt?"ENTIDADES CONECTADAS":"CONNECTED ENTITIES"}</span><h2 style="margin:10px 0">${esc(c.name)}</h2><p>${esc(c.description)}</p></div></button>`).join("")}</div>`;
 };
 
 
@@ -6864,15 +7148,32 @@ quickCapture=function(){_quickCapture27();$("#quickCaptureForm small")?.append(L
 function exportBillsICS(){
   const bills=AppState.bills.filter(b=>!b.paid&&b.dueDate);
   if(!bills.length){toast(L("Nenhuma conta em aberto para exportar.","No open bills to export."),"warning");return;}
-  const esc2=s=>String(s).replace(/[\\;,]/g,"\\$&").replace(/\n/g," "),stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
+  // Escape ICS TEXT and prevent CR/LF injection into calendar properties.
+  const icsText=s=>String(s??"").replace(/\\/g,"\\\\").replace(/\r\n|\r|\n/g,"\\n").replace(/;/g,"\\;").replace(/,/g,"\\,");
+  const icsDate=s=>{
+    if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;
+    const d=new Date(s+"T00:00:00Z");
+    return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===s?s.replace(/-/g,""):null;
+  };
+  const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,"");
   const L2=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Nolvya//Contas//PT","CALSCALE:GREGORIAN"];
+  let exported=0;
   for(const b of bills){
-    const n=Math.max(0,Number(b.reminderDays)||0),r={weekly:"WEEKLY",monthly:"MONTHLY",yearly:"YEARLY"}[b.recurrence];
-    L2.push("BEGIN:VEVENT","UID:"+b.id+"@nolvya","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+b.dueDate.replace(/-/g,""),"DTEND;VALUE=DATE:"+addIso(b.dueDate,1).replace(/-/g,""),"SUMMARY:"+esc2(`${b.title} · ${billMoney(b)}`));
+    const start=icsDate(b.dueDate);
+    if(!start)continue;
+    const end=icsDate(addIso(b.dueDate,1));
+    if(!end)continue;
+    const uid=String(b.id??"").replace(/[^A-Za-z0-9_-]/g,"").slice(0,128);
+    if(!uid)continue;
+    const n=Math.min(365,Math.max(0,Math.trunc(Number(b.reminderDays)||0)));
+    const r={weekly:"WEEKLY",monthly:"MONTHLY",yearly:"YEARLY"}[b.recurrence];
+    L2.push("BEGIN:VEVENT","UID:"+uid+"@nolvya","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+start,"DTEND;VALUE=DATE:"+end,"SUMMARY:"+icsText(`${b.title} · ${billMoney(b)}`));
     if(r)L2.push("RRULE:FREQ="+r);
-    L2.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+esc2(b.title),"TRIGGER:"+(n?"-P"+n+"D":"PT0S"),"END:VALARM","END:VEVENT");
+    L2.push("BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+icsText(b.title),"TRIGGER:"+(n?"-P"+n+"D":"PT0S"),"END:VALARM","END:VEVENT");
+    exported++;
   }
-  L2.push("END:VCALENDAR");download("contas-nolvya.ics",L2.join("\r\n"),"text/calendar");
+  if(!exported){toast(L("Nenhuma conta possui data válida para exportação.","No bill has a valid date to export."),"warning");return;}
+  L2.push("END:VCALENDAR");download("contas-nolvya.ics",L2.join("\r\n")+"\r\n","text/calendar");
   toast(L("Arquivo .ics gerado. Abra-o no seu calendário.",".ics file created. Open it in your calendar."));
 }
 
@@ -7047,7 +7348,7 @@ function dictate(){
     const last=n.blocks[n.blocks.length-1];if(last&&["p","h","todo"].includes(last.type)&&!last.text)last.text=text;else n.blocks.push({id:generateId("b"),type:"p",text});
     queueSave();renderNoteEditor();};
   r.onerror=()=>toast(L("Não foi possível captar o áudio.","Could not capture audio."),"error");
-  r.start();toast(L("Ouvindo… fale agora.","Listening… speak now."));
+  try { r.start(); toast(L("Permita o microfone. O reconhecimento pode usar serviços externos do navegador.","Allow microphone access. Speech recognition may use external browser services."),"info"); } catch { toast(L("Não foi possível iniciar o ditado.","Could not start dictation."),"error"); }
 }
 /* ---------- Integração com o resto da Nolvya ---------- */
 const _insp28=openInspector;
@@ -7165,7 +7466,7 @@ function heatHTML(){
 }
 function subjectCard(s){
   const d=s.exam?dayDiff(s.exam):null,due=dueCards(s.id).length;
-  return `<article class="panel subj-card" style="border-top:3px solid ${esc(s.color)}"><div class="row between"><h3>${esc(s.name)}</h3>${s.exam?badge(d<0?L("prova passou","exam done"):d===0?L("prova hoje","exam today"):L(`prova em ${d} d`,`exam in ${d} d`)):""}</div><p class="meta" style="margin:10px 0">${(studyMin(s.id,7)/60).toFixed(1)} h / ${s.goal||5} h ${L("na semana","this week")} · ${due} ${L("cartões para revisar","cards due")}</p><div class="progress"><i style="width:${Math.min(100,studyMin(s.id,7)/60/(s.goal||5)*100)}%;background:${esc(s.color)}"></i></div><p class="meta" style="margin:12px 0">${esc(gradeLine(s))}</p><div class="row wrap">${button(L("Notas","Grades"),"subj-grades","",s.id)}${button(L("Estudar","Study"),"study-focus-subj","",s.id)}${button(L("Editar","Edit"),"subj-edit","quiet",s.id)}</div></article>`;
+  return `<article class="panel subj-card" style="border-top:3px solid ${safeColor(s.color)}"><div class="row between"><h3>${esc(s.name)}</h3>${s.exam?badge(d<0?L("prova passou","exam done"):d===0?L("prova hoje","exam today"):L(`prova em ${d} d`,`exam in ${d} d`)):""}</div><p class="meta" style="margin:10px 0">${(studyMin(s.id,7)/60).toFixed(1)} h / ${s.goal||5} h ${L("na semana","this week")} · ${due} ${L("cartões para revisar","cards due")}</p><div class="progress"><i style="width:${Math.min(100,studyMin(s.id,7)/60/(s.goal||5)*100)}%;background:${safeColor(s.color)}"></i></div><p class="meta" style="margin:12px 0">${esc(gradeLine(s))}</p><div class="row wrap">${button(L("Notas","Grades"),"subj-grades","",s.id)}${button(L("Estudar","Study"),"study-focus-subj","",s.id)}${button(L("Editar","Edit"),"subj-edit","quiet",s.id)}</div></article>`;
 }
 function subjectsTab(){
   const S=ST(),al=radarAlerts(),week=studyMin(null,7);

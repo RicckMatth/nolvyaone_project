@@ -14,7 +14,7 @@ try {
     }
     Csrf::requireValid($_POST['csrf'] ?? null);
     Auth::logout();
-    Response::redirect('/login.php');
+    Response::redirect('/');
 } catch (Throwable $e) {
     $requestId = Security::logException('logout', $e);
     http_response_code(500);

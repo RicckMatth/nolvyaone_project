@@ -12,6 +12,11 @@ try {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Csrf::requireValid($_POST['csrf'] ?? null);
+        $ip = Security::clientIp();
+        if (RateLimiter::tooManyRegistrationAttempts($ip)) {
+            throw new InvalidArgumentException('Muitas tentativas de cadastro. Aguarde uma hora antes de tentar novamente.');
+        }
+        RateLimiter::recordRegistrationAttempt($ip);
         $password = (string)($_POST['password'] ?? '');
         if (!hash_equals($password, (string)($_POST['password_confirm'] ?? ''))) {
             throw new InvalidArgumentException('As senhas não conferem.');

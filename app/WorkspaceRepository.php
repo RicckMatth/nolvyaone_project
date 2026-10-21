@@ -39,7 +39,7 @@ final class WorkspaceRepository
         $workspace = $stmt->fetch();
         if (!$workspace) {
             unset($_SESSION['workspace_id']);
-            throw new RuntimeException('Workspace não autorizado.');
+            throw new WorkspaceAccessDeniedException('Workspace não autorizado.');
         }
         return $workspace;
     }

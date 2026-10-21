@@ -90,6 +90,7 @@ final class WorkspaceValidator
         self::validateBills($state['bills']);
         self::validateHistory($state['history'] ?? null);
 
+        self::validateRenderSensitiveFields($state);
         self::walk($state, 0);
     }
 
@@ -432,6 +433,36 @@ final class WorkspaceValidator
                 if (($c['after']['id'] ?? '') !== $c['entityId']) throw new WorkspaceValidationException('History identity mismatch (after).');
             }
             if (empty($c['timestamp']) || !self::isValidTimestamp($c['timestamp'])) throw new WorkspaceValidationException('Invalid history timestamp.');
+        }
+    }
+
+    /**
+     * Values interpolated into SVG/CSS must be validated server-side.
+     * These checks also cover historical snapshots and arbitrary nested modules.
+     */
+    private static function validateRenderSensitiveFields(array $state): void
+    {
+        self::validateNestedRenderFields($state, 0);
+    }
+
+    private static function validateNestedRenderFields(mixed $value, int $depth): void
+    {
+        if ($depth > 20) {
+            throw new WorkspaceValidationException('Estrutura do workspace profunda demais.');
+        }
+        if (!is_array($value)) {
+            return;
+        }
+        foreach ($value as $key => $child) {
+            if (is_string($key) && $key === 'color' && $child !== null) {
+                if (!is_string($child) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $child)) {
+                    throw new WorkspaceValidationException('Cor inválida: use #RRGGBB.');
+                }
+            }
+            if (is_string($key) && in_array($key, ['__proto__', 'prototype', 'constructor'], true)) {
+                throw new WorkspaceValidationException('Chave reservada no workspace.');
+            }
+            self::validateNestedRenderFields($child, $depth + 1);
         }
     }
 

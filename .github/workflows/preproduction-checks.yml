@@ -1,0 +1,199 @@
+name: Nolvya - Verificacoes antes da producao
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_only_password
+          MYSQL_DATABASE: nolvya_ci_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci_only_password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Preparar PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, curl, openssl
+          coverage: none
+
+      - name: Verificar arquivos obrigatorios e ausencia de segredos
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f public/index.php
+          test -f app/bootstrap.php
+          test -f resources/NolvyaOne.server.html
+          test -f database/schema.sql
+          test -f .env.example
+          if git ls-files --error-unmatch .env >/dev/null 2>&1; then
+            echo "::error::.env nao pode ser versionado"
+            exit 1
+          fi
+          private_files="$(git ls-files | grep -E '(^|/)(\.env\.[^/]+|.*\.(pem|p12|pfx|key))$' | grep -vE '(^|/)\.env\.example$' || true)"
+          if [[ -n "$private_files" ]]; then
+            echo "::error::Possiveis arquivos privados versionados"
+            printf '%s\n' "$private_files"
+            exit 1
+          fi
+
+      - name: PHP lint
+        shell: bash
+        run: |
+          set -euo pipefail
+          for dir in app public tests bin scripts; do
+            if [[ -d "$dir" ]]; then
+              find "$dir" -type f -name '*.php' -print0
+            fi
+          done | xargs -0 -r -n1 php -l
+
+      - name: Testes unitarios PHP
+        shell: bash
+        run: |
+          set -euo pipefail
+          for file in tests/WorkspaceValidatorTest.php tests/SecurityBoundaryTest.php tests/DomainProjectionMapperTest.php tests/GoogleOAuthTest.php tests/workspace_render_security.php; do
+            if [[ -f "$file" ]]; then
+              echo "Executando $file"
+              php "$file"
+            fi
+          done
+
+      - name: Testar snapshots e restauracao no MySQL isolado
+        shell: bash
+        env:
+          APP_ENV: testing
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_DATABASE: nolvya_ci_test
+          NOLVYA_TEST_DB: nolvya_ci_test
+          DB_USERNAME: root
+          DB_PASSWORD: ci_only_password
+        run: |
+          set -euo pipefail
+          mysql -h 127.0.0.1 -uroot -pci_only_password nolvya_ci_test < database/schema.sql
+          php tests/WorkspaceSnapshotMysqlIntegrationTest.php
+          bash tests/snapshot_http_smoke.sh
+          bash tests/concurrent_save_mysql.sh
+          bash tests/concurrent_save_restore_mysql.sh
+
+      - name: Validar JavaScript inline do frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('resources/NolvyaOne.server.html', 'utf8');
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          if (!scripts.length) throw new Error('Nenhum script encontrado');
+          let checked = 0;
+          const vm = require('node:vm');
+          for (const [, attrs, code] of scripts) {
+            if (/\bsrc\s*=/.test(attrs) || !code.trim()) continue;
+            // This is a syntax check only; no script is executed.
+            new vm.Script(code, { filename: 'NolvyaOne.server.html' });
+            checked++;
+          }
+          if (!checked) throw new Error('Nenhum script inline validado');
+          console.log(checked + ' script(s) verificados');
+          NODE
+
+      - name: Verificar apresentacao publica e acessos
+        shell: bash
+        run: |
+          set -euo pipefail
+          grep -q "GoogleOAuth::configured" public/index.php
+          grep -q "resources/welcome.php" public/index.php
+          grep -q 'href="/login.php"' resources/welcome.php
+          grep -q 'href="/auth/google.php"' resources/welcome.php
+          test -s public/assets/welcome.css
+          test -s public/auth/google.php
+          test -s public/auth/google-callback.php
+          grep -q 'GoogleOAuth::complete' public/auth/google-callback.php
+          echo "Tela de apresentacao e fluxos OAuth presentes."
+
+      - name: Testar linha do tempo com workspace grande
+        shell: bash
+        run: node tests/timeline_large_workspace.test.cjs
+
+      - name: Proteger os caminhos de substituicao do workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('resources/NolvyaOne.server.html', 'utf8');
+          const service = fs.readFileSync('app/WorkspaceSnapshotService.php', 'utf8');
+          const api = fs.readFileSync('public/api/snapshot.php', 'utf8');
+          const restoreApi = fs.readFileSync('public/api/snapshot-restore.php', 'utf8');
+          const restoreService = fs.readFileSync('app/WorkspaceSnapshotService.php', 'utf8');
+          const boot = fs.readFileSync('public/index.php', 'utf8');
+          const must = (condition, message) => { if (!condition) throw new Error(message); };
+          must(html.includes('async function captureBeforeReplacement()'), 'Missing snapshot client');
+          must(html.includes('await NolvyaServer.captureBeforeReplacement()'), 'Reset or import guard missing');
+          const legacyStart = html.indexOf('async function baseImport(file) {');
+          const legacyEnd = html.indexOf('document.addEventListener("click", async e =>', legacyStart);
+          must(legacyStart >= 0 && legacyEnd > legacyStart, 'Legacy import function missing');
+          const legacy = html.slice(legacyStart, legacyEnd);
+          must(legacy.includes('await NolvyaServer.captureBeforeReplacement()'), 'Legacy import bypass');
+          must(service.includes('FOR UPDATE') && service.includes('WorkspaceVersionConflictException'), 'Missing transactional version guard');
+          must(api.includes('Csrf::requireValid') && api.includes('WorkspacePolicy::requireWriteState'), 'Missing API authorization');
+          must(boot.includes("'snapshot' => '/api/snapshot.php'"), 'Missing endpoint');
+          must(boot.includes("'snapshotRestore' => '/api/snapshot-restore.php'"), 'Missing restoration endpoint');
+          must(restoreApi.includes('Csrf::requireValid') && restoreApi.includes('WorkspacePolicy::requireWriteState'), 'Restore authorization missing');
+          must(restoreService.includes('DomainProjectionRepository::sync') && restoreService.includes('FOR UPDATE'), 'Restore transaction guards missing');
+          must(html.includes('executeSnapshotRestore') && html.includes('confirmDestructiveAction("antes-restauracao")'), 'Restore UI guard missing');
+          console.log('Workspace destructive operation guards present');
+          NODE
+
+      - name: Conferir arquivos do pacote antes de liberar
+        shell: bash
+        run: php scripts/check-release-files.php
+
+      - name: Gerar pacote unico de release (sem segredos e sem deploy)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/nolvya-release"
+          printf "%s\n" "$GITHUB_SHA" > "$RUNNER_TEMP/nolvya-release/COMMIT.txt"
+          tar -czf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" \
+            --exclude='*.log' --exclude='*.sql.gz' --exclude='*.bak' \
+            app public resources database scripts .env.example
+          if tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep -E '(^|/)\.env$|(^|/)(\.git|node_modules|vendor)/|(^|/).+\.(pem|p12|pfx|key)$'; then
+            echo "::error::Possivel arquivo privado no pacote"
+            exit 1
+          fi
+          tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep '^public/\.htaccess$' > /dev/null
+          (cd "$RUNNER_TEMP/nolvya-release" && sha256sum nolvya-release.tar.gz > SHA256SUMS.txt)
+          echo "Pacote unico disponivel como artefato; nao publicado no servidor."
+
+      - name: Disponibilizar pacote unico da release validada
+        uses: actions/upload-artifact@v4
+        with:
+          name: nolvya-release-${{ github.sha }}
+          path: ${{ runner.temp }}/nolvya-release/
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Verificar que a automacao nao publica em producao
+        run: echo "Somente validacao; nenhum deploy executado."
