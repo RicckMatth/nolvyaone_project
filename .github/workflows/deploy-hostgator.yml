@@ -114,13 +114,13 @@ jobs:
 
           echo "Destino FTPS validado."
                 - name: Publicar pacote aprovado via FTPS
-        shell: bash
-        env:
+          shell: bash
+          env:
           FTP_SERVER: ${{ secrets.FTP_PROD_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_PROD_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PROD_PASSWORD }}
           FTP_REMOTE_ROOT: ${{ vars.FTP_PROD_REMOTE_ROOT }}
-        run: |
+            run: |
           set -euo pipefail
           : "${FTP_SERVER:?}"
           : "${FTP_USERNAME:?}"
