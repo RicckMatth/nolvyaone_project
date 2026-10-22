@@ -63,7 +63,8 @@ try {
     // Local, CSP-compatible assets. Bootstrap executes before spreadsheet scripts.
     $assets = '<link rel="stylesheet" href="/assets/spreadsheets.css">'
         . '<script src="/assets/spreadsheet-formulas.js"></script>'
-        . '<script src="/assets/spreadsheets.js"></script>';
+        . '<script src="/assets/spreadsheets.js"></script>'
+        . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261022">';
     $template = str_replace('</head>', $bootstrapScript . $assets . '</head>', $template);
 
     echo $template;
