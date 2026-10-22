@@ -8434,21 +8434,28 @@ function initializeWorkspace() {
 }
 
 // Native workbook module. This wrapper leaves every pre-existing route unchanged.
-paths.spreadsheets = "M3 3h18v18H3z M3 9h18 M9 3v18 M9 15h12";
-if (!routes.includes("spreadsheets")) routes.splice(routes.indexOf("projects")+1, 0, "spreadsheets");
+const spreadsheetSchemaReady = window.__NOLVYA_BOOTSTRAP__?.features?.spreadsheets === true;
+if (spreadsheetSchemaReady) {
+  paths.spreadsheets = "M3 3h18v18H3z M3 9h18 M9 3v18 M9 15h12";
+  if (!routes.includes("spreadsheets")) routes.splice(routes.indexOf("projects")+1, 0, "spreadsheets");
+}
 if (i18n["pt-BR"]?.nav) i18n["pt-BR"].nav.spreadsheets = "Planilhas";
 if (i18n.en?.nav) i18n.en.nav.spreadsheets = "Spreadsheets";
 const _renderBeforeSheets = render;
 render = function () {
   if (routeInfo().page !== "spreadsheets") {
     const result = _renderBeforeSheets();
-    if (routeInfo().page === "projects" && routeInfo().id && window.NolvyaSheets) {
+    if (spreadsheetSchemaReady && routeInfo().page === "projects" && routeInfo().id && window.NolvyaSheets) {
       window.NolvyaSheets.mountProjectLinks(routeInfo().id, !!HistoricalState);
     }
-    if (routeInfo().page === "home" && window.NolvyaSheets) {
+    if (spreadsheetSchemaReady && routeInfo().page === "home" && window.NolvyaSheets) {
       window.NolvyaSheets.mountHomeRecents();
     }
     return result;
+  }
+  if (!spreadsheetSchemaReady) {
+    location.hash = "#/home";
+    return;
   }
   clearTimeout(graphSearchTimer);
   routeCleanup();
