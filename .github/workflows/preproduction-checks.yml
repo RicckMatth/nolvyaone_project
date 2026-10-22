@@ -140,6 +140,13 @@ jobs:
         shell: bash
         run: node tests/timeline_large_workspace.test.cjs
 
+      - name: Testar parser seguro de formulas e sintaxe dos modulos de planilhas
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check public/assets/spreadsheet-formulas.js
+          node tests/spreadsheet_formulas.test.cjs
+
       - name: Proteger os caminhos de substituicao do workspace
         shell: bash
         run: |
