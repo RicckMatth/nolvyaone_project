@@ -10,11 +10,12 @@ final class SpreadsheetRepository
     }
     public static function listing(int $workspace, bool $deleted, int $offset): array
     {
-        $q = Database::connection()->prepare('SELECT id,name,version,updated_at,deleted_at,payload FROM spreadsheet_workbooks WHERE workspace_id=? AND deleted_at IS ' . ($deleted ? 'NOT NULL' : 'NULL') . ' ORDER BY updated_at DESC,id LIMIT 100 OFFSET ' . $offset);
+        $q = Database::connection()->prepare("SELECT id,name,version,updated_at,deleted_at,JSON_EXTRACT(payload, '$.projects') AS projects_json,JSON_EXTRACT(payload, '$.favorite') AS favorite_json FROM spreadsheet_workbooks WHERE workspace_id=? AND deleted_at IS " . ($deleted ? 'NOT NULL' : 'NULL') . ' ORDER BY updated_at DESC,id LIMIT 100 OFFSET ' . $offset);
         $q->execute([$workspace]);
         return array_map(function(array $row): array {
-            $book=json_decode($row['payload'],true,128,JSON_THROW_ON_ERROR);
-            unset($row['payload']); $row['projects']=$book['projects']; $row['favorite']=$book['favorite']; return $row;
+            $row['projects']=json_decode($row['projects_json'],true,128,JSON_THROW_ON_ERROR);
+            $row['favorite']=json_decode($row['favorite_json'],true,128,JSON_THROW_ON_ERROR);
+            unset($row['projects_json'],$row['favorite_json']); return $row;
         },$q->fetchAll());
     }
     public static function get(int $workspace, string $id, ?int $revision = null): array

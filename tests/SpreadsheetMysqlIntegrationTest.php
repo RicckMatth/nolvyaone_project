@@ -10,6 +10,9 @@ $wid=(int)$pdo->query('SELECT workspace_id FROM workspace_states ORDER BY worksp
 $uid=(int)$pdo->query('SELECT id FROM users ORDER BY id LIMIT 1')->fetchColumn();
 $before=$pdo->query('SELECT payload FROM workspace_states WHERE workspace_id='.$wid)->fetchColumn();
 $created=SpreadsheetRepository::write($wid,$uid,'create',null,0,$book);$id=$created['id'];
+$listing=SpreadsheetRepository::listing($wid,false,0);
+$metadata=array_values(array_filter($listing,fn($b)=>$b['id']===$id))[0] ?? null;
+if(!$metadata || $metadata['projects']!==[] || $metadata['favorite']!==false || isset($metadata['payload'])) throw new RuntimeException('Metadata listing failed.');
 if(SpreadsheetRepository::get($wid,$id)['book']->sheets[0]->cells->A1!=='10')throw new RuntimeException('Roundtrip failed.');
 $book['sheets'][0]['cells']['A1']='20';$saved=SpreadsheetRepository::write($wid,$uid,'save',$id,1,$book);
 if($saved['version']!==2)throw new RuntimeException('Version not incremented.');
