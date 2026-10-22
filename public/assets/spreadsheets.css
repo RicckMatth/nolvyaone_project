@@ -89,3 +89,17 @@
 @media(prefers-reduced-motion:reduce) {
   #main .ns-primary {transition:none;}
 }
+
+/* Linked workbook surface inside existing project detail */
+#main .ns-project-widget {--ns-surface:#10171c;--ns-border:#29343e;--ns-ink:#eef5f7;--ns-muted:#a5b5bf;--ns-accent:var(--green,#00ff87);background:var(--ns-surface);border:1px solid var(--ns-border);border-radius:17px;padding:18px 20px;margin-top:24px;}
+#main .ns-project-widget-head {display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:15px;}
+#main .ns-project-widget-head h2 {font-size:18px;font-weight:650;margin:4px 0;}
+#main .ns-project-widget-head p,#main .ns-project-sheet-empty {font-size:12px;color:var(--ns-muted);}
+#main .ns-project-sheet-link {display:flex;align-items:center;gap:12px;padding:12px 13px;border:1px solid var(--ns-border);border-radius:10px;margin-top:8px;text-decoration:none;color:var(--ns-ink);}
+#main .ns-project-sheet-link:hover {border-color:var(--ns-accent);}
+#main .ns-project-sheet-link svg {width:18px;height:18px;color:var(--ns-accent);}
+#main .ns-project-sheet-link span {flex:1;font-size:13px;font-weight:600;}
+#main .ns-project-sheet-link small {color:var(--ns-muted);font-size:11px;}
+@media (prefers-color-scheme:light) {
+ body[data-theme="System"] #main .ns-project-widget {--ns-surface:#fff;--ns-border:#dbe2e8;--ns-ink:#162530;--ns-muted:#63737d;}
+}
