@@ -8445,6 +8445,9 @@ render = function () {
     if (routeInfo().page === "projects" && routeInfo().id && window.NolvyaSheets) {
       window.NolvyaSheets.mountProjectLinks(routeInfo().id, !!HistoricalState);
     }
+    if (routeInfo().page === "home" && window.NolvyaSheets) {
+      window.NolvyaSheets.mountHomeRecents();
+    }
     return result;
   }
   clearTimeout(graphSearchTimer);
