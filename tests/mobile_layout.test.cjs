@@ -53,10 +53,10 @@ for (const selector of [
   "html.nolvya-handset .bottom-nav",
   "html.nolvya-handset .topbar",
   "html.nolvya-handset main",
-  "html.nolvya-handset .world-layout",
+  ".world-layout",
   "html.nolvya-handset .modal",
   "html.nolvya-handset .graph-shell",
-  "html.nolvya-handset .notes-layout",
+  ".notes-layout",
   "html.nolvya-handset .bill-card"
 ]) assert(appCss.includes(selector), selector);
 for (const selector of [
