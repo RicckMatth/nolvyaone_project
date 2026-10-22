@@ -15,6 +15,21 @@ try {
     $state = WorkspaceRepository::state((int)$workspace['id']);
     $onboarding = WorkspaceRepository::onboarding((int)$workspace['id']);
     $tutorialProgress = WorkspaceRepository::tutorialPreferences((int)$workspace['id'], (int)$user['id']);
+    // Read-only release gate: do not expose native spreadsheets until the DBA has
+    // installed BOTH tables. Never run DDL or mutate production data during boot.
+    $spreadsheetSchemaReady = false;
+    try {
+        $check = Database::connection()->query(
+            "SELECT COUNT(*) FROM information_schema.tables
+             WHERE table_schema = DATABASE()
+             AND table_name IN ('workspace_spreadsheets', 'workspace_spreadsheet_revisions')"
+        );
+        $spreadsheetSchemaReady = ((int) $check->fetchColumn()) === 2;
+    } catch (PDOException $e) {
+        // Fail closed: existing workspace remains available if feature probing fails.
+        Security::logException('spreadsheet_schema_probe', $e);
+    }
+
     $nonce = Security::nonce();
     Security::sendHeaders($nonce);
 
@@ -23,6 +38,7 @@ try {
         'workspace' => ['publicId' => $workspace['public_id'], 'name' => $workspace['name'], 'role' => $workspace['role']],
         'workspaceState' => $state['state'],
         'workspaceVersion' => $state['version'],
+        'features' => ['spreadsheets' => $spreadsheetSchemaReady],
         'onboarding' => $onboarding,
         'tutorialProgress' => $tutorialProgress,
         'csrf' => Csrf::token(),
