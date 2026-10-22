@@ -44,7 +44,11 @@ try {
     $template = str_replace('<style>', '<style nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">', $template);
     $template = str_replace('<script>', '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">', $template);
     $bootstrapScript = '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">window.__NOLVYA_BOOTSTRAP__=' . json_encode($bootstrap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>';
-    $template = str_replace('</head>', $bootstrapScript . '</head>', $template);
+    // Local, CSP-compatible assets. Bootstrap executes before spreadsheet scripts.
+    $assets = '<link rel="stylesheet" href="/assets/spreadsheets.css">'
+        . '<script src="/assets/spreadsheet-formulas.js"></script>'
+        . '<script src="/assets/spreadsheets.js"></script>';
+    $template = str_replace('</head>', $bootstrapScript . $assets . '</head>', $template);
 
     echo $template;
 } catch (Throwable $e) {
