@@ -61,6 +61,7 @@
   async function save() {
     if (!item || !dirty || saving || !canEdit()) return;
     saving=true;
+    const savingItem=item;
     const sentRevision=revision, payload={
       action:"save", id:item.id, version:item.version, title:item.title,
       projectId:item.projectId || null, favorite:!!item.favorite, archived:!!item.archived,
@@ -69,7 +70,8 @@
     status("Salvando no servidor...");
     try {
       const result=await call("POST",payload);
-      item.version=result.version;
+      savingItem.version=result.version;
+      if (item !== savingItem) { try { sessionStorage.removeItem("nolvya:sheet-draft:" + (root.__NOLVYA_BOOTSTRAP__?.workspace?.publicId || "local") + ":" + savingItem.id); } catch(e) {} return; }
       if (revision===sentRevision) {
         dirty=false; clearDraft(); status("Salvo no servidor", "ok");
       } else {
@@ -121,8 +123,10 @@
       '</tbody></table></div>'+(visible.length?"":'<div class="ns-empty">Nenhuma planilha encontrada. Crie a primeira para começar.</div>');
   }
   async function list() {
+    const run=renderId;
     try {
       const result=await call("GET");
+      if(run!==renderId || !location.hash.startsWith("#/spreadsheets"))return;
       items=result.items || []; item=null; dirty=false; blocked=false;
       if(!container) return;
       container.innerHTML=header("Planilhas","Crie tabelas, calcule resultados e conecte informações aos projetos.",
@@ -133,8 +137,10 @@
     } catch(error){ emptyOrError(error); }
   }
   async function open(id) {
+    const run=renderId;
     try {
       const result=await call("GET",null,id);
+      if(run!==renderId || !location.hash.startsWith("#/spreadsheets"))return;
       item=result.item;
       if (!item || !item.data || !Array.isArray(item.data.sheets)) throw Error("Estrutura inválida no servidor.");
       item.data.sheets.forEach(s=>{ if (!s.cells || Array.isArray(s.cells)) s.cells=Object.assign({},s.cells||{}); });
@@ -383,7 +389,14 @@
     if(path[0]==="spreadsheets" && /^[a-f0-9]{32}$/.test(path[1]||""))open(path[1]);
     else list();
   }
-  function cleanup(){clearTimeout(timer);if(dirty)persistDraft();}
+  function cleanup(){
+    clearTimeout(timer);
+    if(dirty) {
+      persistDraft();
+      if(!saving && canEdit()) void save();
+    }
+    renderId++;
+  }
   document.addEventListener("click",event=>{
     if(container && container.contains(event.target) && location.hash.startsWith("#/spreadsheets"))interact(event);
   });
