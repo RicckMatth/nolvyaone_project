@@ -9,10 +9,12 @@ declare(strict_types=1);
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <script src="/assets/mobile-detect.js?v=20261022"></script>
   <meta name="theme-color" content="#070a0b">
   <meta name="description" content="Conheça o Nolvya One: organize seus projetos, tarefas, metas, ideias e conexões em um só universo digital.">
   <title>Nolvya One — Tudo que importa, conectado</title>
   <style nonce="<?= htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') ?>"><?php include dirname(__DIR__) . '/public/assets/welcome.css'; ?></style>
+  <link rel="stylesheet" href="/assets/mobile-public.css?v=20261022">
 </head>
 <body>
 <a class="skip" href="#principal">Ir para o conteúdo principal</a>
