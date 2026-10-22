@@ -8440,7 +8440,13 @@ if (i18n["pt-BR"]?.nav) i18n["pt-BR"].nav.spreadsheets = "Planilhas";
 if (i18n.en?.nav) i18n.en.nav.spreadsheets = "Spreadsheets";
 const _renderBeforeSheets = render;
 render = function () {
-  if (routeInfo().page !== "spreadsheets") return _renderBeforeSheets();
+  if (routeInfo().page !== "spreadsheets") {
+    const result = _renderBeforeSheets();
+    if (routeInfo().page === "projects" && routeInfo().id && window.NolvyaSheets) {
+      window.NolvyaSheets.mountProjectLinks(routeInfo().id, !!HistoricalState);
+    }
+    return result;
+  }
   clearTimeout(graphSearchTimer);
   routeCleanup();
   routeCleanup = () => window.NolvyaSheets?.cleanup();
