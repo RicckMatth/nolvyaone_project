@@ -8422,6 +8422,30 @@ function initializeWorkspace() {
   }
 }
 
+// Native workbook module. This wrapper leaves every pre-existing route unchanged.
+paths.spreadsheets = "M3 3h18v18H3z M3 9h18 M9 3v18 M9 15h12";
+if (!routes.includes("spreadsheets")) routes.splice(routes.indexOf("projects")+1, 0, "spreadsheets");
+if (i18n["pt-BR"]?.nav) i18n["pt-BR"].nav.spreadsheets = "Planilhas";
+if (i18n.en?.nav) i18n.en.nav.spreadsheets = "Spreadsheets";
+const _renderBeforeSheets = render;
+render = function () {
+  if (routeInfo().page !== "spreadsheets") return _renderBeforeSheets();
+  clearTimeout(graphSearchTimer);
+  routeCleanup();
+  routeCleanup = () => window.NolvyaSheets?.cleanup();
+  clearTimeout(simulationTimer);
+  document.body.classList.remove("focus-active");
+  renderShell();
+  if (!window.NolvyaSheets) {
+    $("#main").textContent = "O módulo de planilhas não pôde ser carregado.";
+    return;
+  }
+  window.NolvyaSheets.render($("#main"), {
+    projects: AppState.projects,
+    historical: !!HistoricalState
+  });
+};
+
 // A load failure must never fall back to seed because doing so could overwrite a valid remote workspace.
 initializeWorkspace();
 
