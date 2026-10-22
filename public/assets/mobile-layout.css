@@ -176,6 +176,11 @@ html.nolvya-handset .bottom-nav [aria-current="page"] {
   color: var(--green);
   background: #00ff8712;
 }
+/* Respect the system's distraction-free focus mode. */
+html.nolvya-handset body.focus-active .bottom-nav,
+html.nolvya-handset body.focus-active .topbar,
+html.nolvya-handset body.focus-active .sidebar { display: none !important; }
+html.nolvya-handset body.focus-active main { padding-bottom: 24px; }
 html.nolvya-handset .intelligence {
   position: fixed;
   width: 46px;
