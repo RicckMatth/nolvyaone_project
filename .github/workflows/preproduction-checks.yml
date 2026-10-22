@@ -100,6 +100,7 @@ jobs:
           bash tests/concurrent_save_restore_mysql.sh
           mysql -h 127.0.0.1 -uroot -pci_only_password nolvya_ci_test < database/upgrade_2026_10_spreadsheets.sql
           php tests/SpreadsheetMysqlIntegrationTest.php
+          bash tests/spreadsheet_http_smoke.sh
 
       - name: Validar JavaScript inline do frontend
         shell: bash
@@ -131,6 +132,14 @@ jobs:
           npm install --no-save --ignore-scripts playwright@1.62.1
           npx playwright install --with-deps chromium
           node tests/spreadsheet_browser.test.cjs
+
+      - name: Evidência visual do editor
+        uses: actions/upload-artifact@v4
+        with:
+          name: nolvya-editor-mobile-${{ github.sha }}
+          path: ${{ runner.temp }}/nolvya-sheets-mobile.png
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Verificar apresentacao publica e acessos
         shell: bash

@@ -22,7 +22,7 @@
  // The backend remains authoritative; the view must not invite prohibited edits.
  const readonly=!['owner','admin','member'].includes(NolvyaServer.boot.workspace?.role);
  if(readonly){
-  const writes=new Set([...mutatingActions,'save-flow','flow-add','flow-edit-node','flow-remove-node','flow-connect-form','flow-unlink','bill-new','bill-edit','bill-delete','bill-toggle-paid','note-new','note-add','note-delete','nb-up','nb-down','reset','import','onboard-finish','save-entity','confirm-delete']);
+  const writes=new Set([...mutatingActions,'undo','redo','save-flow','flow-add','flow-edit-node','flow-remove-node','flow-connect-form','flow-unlink','bill-new','bill-edit','bill-delete','bill-toggle-paid','note-new','note-add','note-delete','nb-up','nb-down','reset','import','onboard-finish','save-entity','confirm-delete']);
   function lock(root=document){root.querySelectorAll('[data-action]').forEach(el=>{if(writes.has(el.dataset.action)){el.hidden=true;if(el.tagName==='BUTTON')el.disabled=true}});root.querySelectorAll('[data-task-status], [draggable="true"]').forEach(el=>{if('disabled' in el)el.disabled=true;el.draggable=false});}
   for(const event of ['click','submit','change'])document.addEventListener(event,e=>{const el=e.target.closest('[data-action],[data-task-status]');if(event==='submit'||el&&(writes.has(el.dataset.action)||el.hasAttribute('data-task-status'))){e.preventDefault();e.stopImmediatePropagation();toast(L('Este workspace é somente leitura.','This workspace is read-only.'),'info')}},true);
   const renderPrevious=render;render=function(){renderPrevious();lock();};

@@ -60,7 +60,7 @@ O rollback para a aplicação antiga pode rejeitar workspaces salvos com `theme=
 
 ## Validação e limites da entrega
 
-Executados localmente: 29 testes JS de fórmulas/CSV/rascunhos, regressão de timeline com 120 mil eventos, 3 testes Python de origem de deploy e análise sintática JS. Testes PHP, MySQL e browser enviados para CI; o ambiente local não possuía PHP/MySQL nem Chromium, e a tentativa de obter Chromium recebeu arquivo inválido. Não afirmar que houve validação visual ou PHP local.
+Executados localmente: 29 testes JS de fórmulas/CSV/rascunhos, regressão de timeline com 120 mil eventos, 3 testes Python de origem de deploy e análise sintática JS. A execução CI subsequente (39724655898) aprovou lint PHP, testes PHP, integração MySQL e o teste Chromium com API simulada. O ambiente local não possuía PHP/MySQL nem Chromium, e a tentativa de obter Chromium recebeu arquivo inválido. Não houve execução PHP ou validação visual local. O teste de viewport de 390 px foi executado no CI.
 
 O teste Playwright usa HTTP simulado para verificar a UI. O teste MySQL é separado. Isso não equivale a E2E completo browser → PHP → MySQL. Capturas de tela só devem ser consideradas evidência se o teste realmente concluir.
 

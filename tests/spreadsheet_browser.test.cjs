@@ -1,7 +1,7 @@
 // Browser integration with a deterministic HTTP stub. Real PHP/MySQL is tested separately.
 const {chromium}=require('playwright');const fs=require('node:fs');const path=require('node:path');const assert=require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch({headless:true});const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const browser=await chromium.launch({headless:true});const page=await browser.newPage();const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.error('Browser error:',e.message)});
  const books=new Map();let counter=0,conflict=false;
  const boot={user:{publicId:'u1',name:'Teste',email:'test@example.test'},workspace:{publicId:'w1',name:'Test',role:'owner'},workspaceState:null,workspaceVersion:0,onboarding:{complete:true},tutorialProgress:{},csrf:'test',endpoints:{save:'/api/save.php',tutorial:'/api/tutorial.php',onboarding:'/api/onboarding.php'}};
  await page.route('http://localhost:18088/**',async route=>{
@@ -20,10 +20,14 @@ const {chromium}=require('playwright');const fs=require('node:fs');const path=re
   }
   const file=path.join('public',url.pathname);if(fs.existsSync(file))return route.fulfill({contentType:file.endsWith('.js')?'application/javascript':'text/css',body:fs.readFileSync(file)});return route.fulfill({status:404,body:'Not found'});
  });
- await page.goto('http://localhost:18088/#/spreadsheets');await page.locator('[data-sheet-action="create"]').click();
+ await page.goto('http://localhost:18088/#/spreadsheets');await page.locator('[data-sheet-action="create"]').waitFor();
+ await page.evaluate(()=>{AppState.projects.push({id:'project_ci',type:'project',name:'Projeto CI',description:'',status:'Active',tags:[],createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()})});
+ boot.workspaceState=await page.evaluate(()=>JSON.parse(JSON.stringify(AppState)));
+ await page.locator('[data-sheet-action="create"]').click();
+ await page.locator('[data-sheet-project="project_ci"]').check();
  await page.locator('[data-cell="A1"]').fill('12');await page.locator('[data-cell="A2"]').fill('8');await page.locator('[data-cell="B1"]').fill('=SUM(A1:A2)');await page.locator('#sheetName').click();
  await page.waitForFunction(()=>document.getElementById('sheetStatus')?.textContent==='Salvo no servidor');assert.equal(await page.locator('[data-cell="B1"]').inputValue(),'20');
- const url=page.url();await page.reload();await page.locator('[data-cell="B1"]').waitFor();assert.equal(await page.locator('[data-cell="B1"]').inputValue(),'20');
+ const url=page.url();await page.reload();await page.locator('[data-cell="B1"]').waitFor();assert.equal(await page.locator('[data-cell="B1"]').inputValue(),'20');assert.equal(await page.locator('[data-sheet-project="project_ci"]').isChecked(),true);
  await page.locator('[data-sheet-action="new-sheet"]').click();await page.locator('[data-cell="A1"]').fill("='Folha 1'!B1*2");await page.locator('#sheetName').click();await page.waitForFunction(()=>document.getElementById('sheetStatus')?.textContent==='Salvo no servidor');assert.equal(await page.locator('[data-cell="A1"]').inputValue(),'40');
  await page.locator('[data-cell="A2"]').fill('<img src=x onerror=alert(1)>');await page.locator('#sheetName').click();assert.equal(await page.locator('.sheet-grid img').count(),0);
  await page.locator('[data-sheet-action="undo"]').click();assert.equal(await page.locator('[data-cell="A2"]').inputValue(),'');await page.locator('[data-sheet-action="redo"]').click();assert.match(await page.locator('[data-cell="A2"]').inputValue(),/^<img/);

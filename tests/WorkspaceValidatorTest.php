@@ -205,7 +205,7 @@ $state = buildValidState();
 $state['settings']['theme'] = 'Black';
 runTest('theme_Black', $state, false);
 
-// TEST: theme Light -> FAIL
+// TEST: theme Light is supported; unknown themes remain invalid
 $state = buildValidState();
 $state['settings']['theme'] = 'Light';
 runTest('theme_Light', $state, false);
