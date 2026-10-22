@@ -2,11 +2,15 @@
  'use strict';
  // Move the stylesheet behind the existing embedded rules without changing the nonce policy.
  const style=document.querySelector('link[href="/assets/workspace-modern.css"]');if(style)document.head.append(style);
+ const scheme=matchMedia('(prefers-color-scheme: light)');
+ const applySystemTheme=()=>{if(AppState?.settings?.theme==='System')document.body.dataset.theme=scheme.matches?'Light':'Dark'};
+ const oldShell=renderShell;renderShell=function(){oldShell();applySystemTheme()};
+ scheme.addEventListener('change',applySystemTheme);
  const pt=()=>currentLocale()==='pt-BR';const L=(a,b)=>pt()?a:b;
  homePage=function(){
   const now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
   const projects=AppState.projects.filter(p=>!p.archived),tasks=AppState.tasks.filter(t=>!t.archived),pending=tasks.filter(t=>t.status!=='Done');
-  const overdue=pending.filter(t=>t.dueDate&&Date.parse(t.dueDate)<today);
+  const overdue=pending.filter(t=>t.dueDate&&Date.parse(/^\d{4}-\d{2}-\d{2}$/.test(t.dueDate)?t.dueDate+'T00:00:00':t.dueDate)<today);
   const completed=new Set(AppState.events.filter(e=>e.type==='task_completed'&&Date.parse(e.timestamp)>=Date.now()-7*864e5&&Date.parse(e.timestamp)<=Date.now()&&tasks.some(t=>t.id===e.entityId)).map(e=>e.entityId)).size;
   const metrics=[[projects.length,L('Projetos não arquivados','Unarchived projects')],[completed,L('Tarefas concluídas · 7 dias','Tasks completed · 7 days')],[overdue.length,L('Tarefas atrasadas','Overdue tasks')],[pending.filter(t=>t.status==='Blocked').length,L('Tarefas bloqueadas','Blocked tasks')]];
   const upcoming=pending.filter(t=>t.dueDate).sort((a,b)=>Date.parse(a.dueDate)-Date.parse(b.dueDate)).slice(0,5);

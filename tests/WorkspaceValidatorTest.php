@@ -208,7 +208,9 @@ runTest('theme_Black', $state, false);
 // TEST: theme Light -> FAIL
 $state = buildValidState();
 $state['settings']['theme'] = 'Light';
-runTest('theme_Light', $state, true);
+runTest('theme_Light', $state, false);
+$state['settings']['theme'] = 'Unknown';
+runTest('theme_Unknown', $state, true);
 
 // TEST: language en -> PASS
 $state = buildValidState();
@@ -618,3 +620,4 @@ runTest('relationship_valid_different_relationships', $state, false);
 
 echo "\nTests Completed: $passCount PASS, $failCount FAIL\n";
 exit($failCount > 0 ? 1 : 0);
+

@@ -2790,6 +2790,10 @@ const NolvyaServer = (() => {
   function unsavedDraft() {
     try {
       const drafts = draftStore.list();
+      const legacyRaw = localStorage.getItem(`nolvya:unsaved:${boot.workspace?.publicId || "local"}`);
+      if (legacyRaw) {
+        try { const legacy = JSON.parse(legacyRaw); if (legacy?.state && Number.isInteger(legacy.version)) drafts.push({key: "legacy-workspace-draft", ...legacy}); } catch {}
+      }
       // Export every preserved session, not only the newest draft.
       return drafts.length ? {state: {format: "nolvya-recovery-bundle-v1", drafts}, version: drafts[0].version} : null;
     } catch { return null; }
