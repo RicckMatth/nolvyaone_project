@@ -145,7 +145,7 @@ final class WorkspaceValidator
         }
         if (isset($settings['collapsed']) && !is_bool($settings['collapsed'])) throw new WorkspaceValidationException('Invalid setting: collapsed.');
         if (isset($settings['reducedMotion']) && !is_bool($settings['reducedMotion'])) throw new WorkspaceValidationException('Invalid setting: reducedMotion.');
-        if (!isset($settings['theme']) || !in_array($settings['theme'], ['Dark', 'Black', 'System'], true)) throw new WorkspaceValidationException('Invalid setting: theme.');
+        if (!isset($settings['theme']) || !in_array($settings['theme'], ['Dark', 'Light', 'Black', 'System'], true)) throw new WorkspaceValidationException('Invalid setting: theme.');
         if (!isset($settings['accent']) || !in_array($settings['accent'], ['Green', 'Blue', 'Violet'], true)) throw new WorkspaceValidationException('Invalid setting: accent.');
         if (!isset($settings['density']) || !in_array($settings['density'], ['Compact', 'Comfortable'], true)) throw new WorkspaceValidationException('Invalid setting: density.');
         if (!isset($settings['language']) || !in_array($settings['language'], ['pt-BR', 'en'], true)) throw new WorkspaceValidationException('Invalid setting: language.');
@@ -481,3 +481,4 @@ final class WorkspaceValidator
         }
     }
 }
+
