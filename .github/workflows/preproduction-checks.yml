@@ -57,6 +57,9 @@ jobs:
             exit 1
           fi
 
+      - name: Validar procedencia do artefato de producao
+        run: python3 -m unittest discover -s tests -p 'test_deploy_candidate.py' -v
+
       - name: PHP lint
         shell: bash
         run: |
