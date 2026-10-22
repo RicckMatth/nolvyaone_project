@@ -148,6 +148,8 @@ jobs:
           node --check public/assets/spreadsheets.js
           node tests/spreadsheet_formulas.test.cjs
           node tests/spreadsheets_contract.test.cjs
+          node --check public/assets/mobile-detect.js
+          node tests/mobile_layout.test.cjs
 
       - name: Proteger os caminhos de substituicao do workspace
         shell: bash
