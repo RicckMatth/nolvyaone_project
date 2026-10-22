@@ -57,6 +57,9 @@ jobs:
             exit 1
           fi
 
+      - name: Testar origem dos artefatos de produção
+        run: python3 tests/deploy_provenance_test.py
+
       - name: PHP lint
         shell: bash
         run: |
@@ -71,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in tests/WorkspaceValidatorTest.php tests/SecurityBoundaryTest.php tests/DomainProjectionMapperTest.php tests/GoogleOAuthTest.php tests/workspace_render_security.php; do
+          for file in tests/WorkspaceValidatorTest.php tests/SecurityBoundaryTest.php tests/DomainProjectionMapperTest.php tests/GoogleOAuthTest.php tests/workspace_render_security.php tests/SpreadsheetValidatorTest.php; do
             if [[ -f "$file" ]]; then
               echo "Executando $file"
               php "$file"
@@ -95,6 +98,8 @@ jobs:
           bash tests/snapshot_http_smoke.sh
           bash tests/concurrent_save_mysql.sh
           bash tests/concurrent_save_restore_mysql.sh
+          mysql -h 127.0.0.1 -uroot -pci_only_password nolvya_ci_test < database/upgrade_2026_10_spreadsheets.sql
+          php tests/SpreadsheetMysqlIntegrationTest.php
 
       - name: Validar JavaScript inline do frontend
         shell: bash
@@ -117,6 +122,15 @@ jobs:
           if (!checked) throw new Error('Nenhum script inline validado');
           console.log(checked + ' script(s) verificados');
           NODE
+
+      - name: Testar planilhas e rascunhos JavaScript
+        run: node --test tests/drafts.test.cjs tests/sheet_engine.test.cjs
+
+      - name: Testar editor no Chromium com API de teste
+        run: |
+          npm install --no-save --ignore-scripts playwright@1.62.1
+          npx playwright install --with-deps chromium
+          node tests/spreadsheet_browser.test.cjs
 
       - name: Verificar apresentacao publica e acessos
         shell: bash
@@ -197,3 +211,4 @@ jobs:
 
       - name: Verificar que a automacao nao publica em producao
         run: echo "Somente validacao; nenhum deploy executado."
+
