@@ -2337,7 +2337,7 @@
         ><span id="breadcrumb">Seu mundo</span>
       </div>
       <div class="row">
-        <span class="local-status meta">Espaço local · demonstração</span
+        <span class="local-status meta">Workspace conectado · servidor</span
         ><button data-action="search" aria-label="Pesquisar no espaço de trabalho">
           ⌕ <span class="desktop">Pesquisar</span><kbd>⌘ K</kbd></button
         ><button data-action="create">+ Criar</button><form method="post" action="/logout.php" style="margin:0"><input type="hidden" name="csrf" value="" id="serverLogoutCsrf"><button type="submit" class="quiet" title="Sair">Sair</button></form>
@@ -2682,7 +2682,9 @@ const NolvyaServer = (() => {
   const MAX_RETRY_DELAY = 30000;
   const DRAFT_LIMIT = 8 * 1024 * 1024;
   const cloneSafe = value => value == null ? value : (globalThis.structuredClone ? structuredClone(value) : JSON.parse(JSON.stringify(value)));
-  const draftKey = `nolvya:unsaved:${boot.workspace?.publicId || "local"}`;
+  // Isolate every browser tab's unsaved state. Preserve legacy keys for recovery.
+  const draftPrefix = `nolvya:unsaved:${boot.workspace?.publicId || "local"}`;
+  const draftKey = draftPrefix + ":" + (globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2));
   const notify = (message, type = "error") => {
     try { if (typeof toast === "function") toast(message, type); else console[type === "error" ? "error" : "log"](message); }
     catch { console.error(message); }
@@ -2783,11 +2785,20 @@ const NolvyaServer = (() => {
     timer = setTimeout(flush, 400);
   }
   function unsavedDraft() {
+    // Read old (shared) keys as well as tab-specific drafts after reload.
+    // Never automatically merge a stale copy into the live server workspace.
     try {
-      const raw = localStorage.getItem(draftKey);
-      if (!raw) return null;
-      const draft = JSON.parse(raw);
-      return draft && draft.state && Number.isInteger(draft.version) ? draft : null;
+      const candidates = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key !== draftPrefix && !key?.startsWith(draftPrefix + ":")) continue;
+        try {
+          const draft = JSON.parse(localStorage.getItem(key) || "null");
+          if (draft && draft.state && Number.isInteger(draft.version)) candidates.push(draft);
+        } catch { /* Do not let one corrupted draft hide another. */ }
+      }
+      candidates.sort((a,b) => Number(b.savedLocallyAt || 0) - Number(a.savedLocallyAt || 0));
+      return candidates[0] || null;
     } catch { return null; }
   }
   function recoverDraft() {
@@ -6176,10 +6187,10 @@ settingsPage = function () {
     label: "Português (Brasil)"
   }])}</div><p class="meta">Navigation, command categories and key workspace controls are localized. Some detailed views remain in English in this frontend edition.</p>`;
   if (category === "Workspace") body = `<div class="settings-row"><div><h3>Identity</h3><p>Update your name, username and bio.</p></div>${button("Edit identity", "edit-profile")}</div><div class="settings-row"><div><h3>Onboarding</h3><p>Revisit the first constellation without removing your work.</p></div>${button("Restart onboarding", "restart-onboarding")}</div><div class="settings-row"><h3>Archived entities</h3>${button("Manage archive", "archive-manager")}</div>`;
-  if (category === "Data") body = `<div class="settings-row"><div><h3>${t("settings.export")}</h3><p>Includes entities, relationships, visual flows and reconstructible history.</p></div>${button("Export JSON", "export")}</div><div class="settings-row"><div><h3>${t("settings.importWs")}</h3><p>Phase 1 and Phase 2 exports are validated before confirmation.</p></div><label>JSON file<input id="importPicker" type="file" accept=".json,application/json"></label></div><div class="settings-row"><div><h3>${t("settings.resetDemo")}</h3><p>Replaces local data and starts a fresh history baseline.</p></div>${button("Reset", "reset", "danger")}</div><p class="meta" style="margin-top:22px">History begins ${dateText(AppState.history.baselineAt)} · ${AppState.history.changes.length} recorded changes. Export backups regularly; browser storage is finite.</p>`;
+  if (category === "Data") body = `<div class="settings-row"><div><h3>${t("settings.export")}</h3><p>Includes entities, relationships, visual flows and reconstructible history.</p></div>${button("Export JSON", "export")}</div><div class="settings-row"><div><h3>${t("settings.importWs")}</h3><p>Phase 1 and Phase 2 exports are validated before confirmation.</p></div><label>JSON file<input id="importPicker" type="file" accept=".json,application/json"></label></div><div class="settings-row"><div><h3>${t("settings.resetDemo")}</h3><p>Replaces workspace data after confirmation and a server snapshot.</p></div>${button("Reset", "reset", "danger")}</div><p class="meta" style="margin-top:22px">History begins ${dateText(AppState.history.baselineAt)} · ${AppState.history.changes.length} recorded changes. Export backups regularly; server history is retained according to snapshot and backup policies.</p>`;
   if (category === "Accessibility") body = `<div class="settings-row"><h3>Reduced motion</h3>${button(s.reducedMotion ? "Enabled" : "Disabled", "motion")}</div><div class="settings-row"><h3>High contrast</h3>${button(s.highContrast ? "Enabled" : "Disabled", "contrast-toggle")}</div><p class="meta" style="margin-top:20px">System reduced-motion preferences are always respected. Graph nodes support Tab, Enter and Space. Flow connections also have form controls.</p>`;
   if (category === "Shortcuts") body = button("View all shortcuts", "shortcuts");
-  if (category === "About") body = `<h2>Nolvya One · Experience & Intelligence</h2><p style="margin-top:16px">Frontend edition 2.0. One file. Local data. Contextual intelligence.</p><p class="meta" style="margin-top:16px">No backend, public identity publishing, external AI, real authentication or file uploads. Entity links resolve only where the matching workspace data exists. System theme follows your system preference with a softer dark palette when light mode is selected.</p>`;
+  if (category === "About") body = `<h2>Nolvya One · Experience & Intelligence</h2><p style="margin-top:16px">Nolvya One with authenticated PHP/MySQL workspace persistence and connected project tools.</p><p class="meta" style="margin-top:16px">The workspace uses authenticated server storage. Public identity publishing, external AI services and real file uploads are not provided by the current modules. Entity links resolve only for objects in the current workspace.</p>`;
   return head("YOUR WORLD, YOUR PREFERENCES", t("settings")) + `<div class="tabs">${["Appearance", "Workspace", "Data", "Accessibility", "Shortcuts", "About"].map(c => `<button data-action="settings-category" data-value="${c}" class="${c === category ? "selected" : ""}">${t(c.toLowerCase())}</button>`).join("")}</div><section class="panel" style="max-width:950px">${body}</section>`;
 };
 function entityPage(id) {
@@ -6956,7 +6967,7 @@ const PT_EXACT = new Map(Object.entries({
   "Today":"Hoje","Yesterday":"Ontem","This Week":"Esta semana","Earlier":"Mais antigos","All Time":"Todo o período","Time Machine":"Máquina do tempo","Compare with today":"Comparar com hoje","Return to Present":"Voltar ao presente",
   "Current":"Atual","Scenario":"Cenário","Health":"Saúde","Capacity":"Capacidade","Deadline":"Prazo","Reset Scenario":"Redefinir cenário","Resolve Blocker":"Resolver bloqueio","Complete Task":"Concluir tarefa","Pause Task":"Pausar tarefa","Resume Task":"Retomar tarefa","Add Dependency":"Adicionar dependência",
   "Edit":"Editar","Open":"Abrir","Connect":"Conectar","Archive":"Arquivar","Restore":"Restaurar","History":"Histórico","Insights":"Insights","Favorite":"Favorito","Pin to Home":"Fixar no início","Copy Link":"Copiar link","Inspect":"Inspecionar","Focus in Core":"Focar no Core",
-  "Search anything":"Pesquisar","Local workspace · demo":"Espaço local · demonstração","Your world":"Seu mundo","Personal workspace":"Espaço pessoal","More":"Mais","Create":"Criar",
+  "Search anything":"Pesquisar","Connected workspace · server":"Workspace conectado · servidor","Your world":"Seu mundo","Personal workspace":"Espaço pessoal","More":"Mais","Create":"Criar",
   "Grid":"Grade","List":"Lista","Metadata only":"Apenas metadados","Drop files here":"Solte arquivos aqui","Browse files":"Procurar arquivos",
   "IDEAS INTO MOTION":"IDEIAS EM MOVIMENTO","Every project has a world around it.":"Todo projeto tem um mundo ao redor.","+ New project":"+ Novo projeto","All tasks":"Todas as tarefas","Decision log":"Registro de decisões","Active":"Ativo","Paused":"Pausado","Pause":"Pausar","No date":"Sem data","MEMORY, MADE VISIBLE":"MEMÓRIA, AGORA VISÍVEL","Explore the history your workspace has actually recorded.":"Explore o histórico que seu espaço de trabalho realmente registrou.","EXPERIMENT WITHOUT CONSEQUENCES":"EXPERIMENTE SEM CONSEQUÊNCIAS","Explore possible futures.":"Explore futuros possíveis.","What do you want to simulate?":"O que você quer simular?","Project":"Projeto","Horizon · days":"Horizonte · dias","Scenario analysis based on workspace data and explicit assumptions. No success probabilities or external AI.":"Análise de cenário baseada nos dados do espaço e em premissas explícitas. Sem probabilidades de sucesso ou IA externa.","LET CONTEXT DO THE WORK":"DEIXE O CONTEXTO TRABALHAR","Small automations. Meaningful connections.":"Pequenas automações. Conexões significativas.","+ Create flow":"+ Criar fluxo","A PLACE FOR EVERY REFERENCE":"UM LUGAR PARA CADA REFERÊNCIA","+ Add record":"+ Adicionar registro","Drop files here or browse files":"Solte arquivos aqui ou procure arquivos","Metadata only. Files stay on your device; no upload or file content storage.":"Apenas metadados. Os arquivos permanecem no seu dispositivo; nenhum conteúdo é enviado ou armazenado.","YOUR DIGITAL SIGNATURE":"SUA ASSINATURA DIGITAL","Identity":"Identidade","A small window into your connected world.":"Uma pequena janela para o seu mundo conectado.","Edit identity":"Editar identidade","NOLVYA IDENTITY":"IDENTIDADE NOLVYA","Digital identity powered by Nolvya.":"Identidade digital da Nolvya.","Preview public profile":"Pré-visualizar perfil público","DEPENDENCY DETECTED":"DEPENDÊNCIA DETECTADA","CONTEXT GAP":"LACUNA DE CONTEXTO","REVISIT A DECISION":"REVISAR UMA DECISÃO","Everything":"Tudo","Important":"Importante","Decisions":"Decisões","Activity":"Atividade","Enabled":"Ativado","Disabled":"Desativado","Everything has a connection.":"Tudo possui uma conexão.","Fit":"Ajustar","DRAG TO EXPLORE · DOUBLE CLICK TO FOCUS":"ARRASTE PARA EXPLORAR · CLIQUE DUAS VEZES PARA FOCAR","LIVE":"AO VIVO","READ ONLY":"SOMENTE LEITURA","NOLVYA CORE":"NOLVYA CORE","CONNECTED ENTITIES":"ENTIDADES CONECTADAS","Theme":"Tema","Accent":"Destaque","Density":"Densidade","Appearance":"Aparência","Workspace":"Espaço","Data":"Dados","Accessibility":"Acessibilidade","Shortcuts":"Atalhos","About":"Sobre"
 }));
@@ -6980,7 +6991,7 @@ renderShell=function(){
   document.documentElement.lang=currentLocale()==="pt-BR"?"pt-BR":"en";
   for(const a of $$(".nav a[href]")){const key=a.getAttribute("href").replace("#/",""); const span=$("span",a); if(span&&routes.includes(key)) span.textContent=t("nav."+key);}
   $("#bottomNav").innerHTML=["home","core","projects","bills"].map(r=>`<a href="#/${r}" class="${Router.currentRoute()===r?'active':''}" ${Router.currentRoute()===r?'aria-current="page"':''}>${icon(r)}<span>${r==="home" && currentLocale()==="pt-BR" ? "Início" : t("nav."+r)}</span></a>`).join("")+`<button data-action="more">${icon("settings")}<span>${t("common.more")}</span></button>`;
-  const local=$(".local-status"); if(local)local.textContent=currentLocale()==="pt-BR"?"Espaço local · demonstração":"Local workspace · demo";
+  const local=$(".local-status"); if(local)local.textContent=currentLocale()==="pt-BR"?"Workspace conectado · servidor":"Connected workspace · server";
   const search=$("[data-action='search'] .desktop"); if(search)search.textContent=t("common.search"); const sideSearch=$(".sidebar [data-action='search'] span"); if(sideSearch)sideSearch.innerHTML=t("common.search")+" <small>⌘ K</small>";
   const create=$("[data-action='create']"); if(create)create.textContent="+ "+t("common.create");
   smartBreadcrumbs(); updateBillNavBadge(); applyRuntimeLocalization(document);
@@ -8421,6 +8432,46 @@ function initializeWorkspace() {
     renderErrorScreen(err);
   }
 }
+
+// Native workbook module. This wrapper leaves every pre-existing route unchanged.
+const spreadsheetSchemaReady = window.__NOLVYA_BOOTSTRAP__?.features?.spreadsheets === true;
+if (spreadsheetSchemaReady) {
+  paths.spreadsheets = "M3 3h18v18H3z M3 9h18 M9 3v18 M9 15h12";
+  if (!routes.includes("spreadsheets")) routes.splice(routes.indexOf("projects")+1, 0, "spreadsheets");
+}
+if (i18n["pt-BR"]?.nav) i18n["pt-BR"].nav.spreadsheets = "Planilhas";
+if (i18n.en?.nav) i18n.en.nav.spreadsheets = "Spreadsheets";
+const _renderBeforeSheets = render;
+render = function () {
+  if (routeInfo().page !== "spreadsheets") {
+    const result = _renderBeforeSheets();
+    if (spreadsheetSchemaReady && routeInfo().page === "projects" && routeInfo().id && window.NolvyaSheets) {
+      window.NolvyaSheets.mountProjectLinks(routeInfo().id, !!HistoricalState);
+    }
+    if (spreadsheetSchemaReady && routeInfo().page === "home" && window.NolvyaSheets) {
+      window.NolvyaSheets.mountHomeRecents();
+    }
+    return result;
+  }
+  if (!spreadsheetSchemaReady) {
+    location.hash = "#/home";
+    return;
+  }
+  clearTimeout(graphSearchTimer);
+  routeCleanup();
+  routeCleanup = () => window.NolvyaSheets?.cleanup();
+  clearTimeout(simulationTimer);
+  document.body.classList.remove("focus-active");
+  renderShell();
+  if (!window.NolvyaSheets) {
+    $("#main").textContent = "O módulo de planilhas não pôde ser carregado.";
+    return;
+  }
+  window.NolvyaSheets.render($("#main"), {
+    projects: AppState.projects,
+    historical: !!HistoricalState
+  });
+};
 
 // A load failure must never fall back to seed because doing so could overwrite a valid remote workspace.
 initializeWorkspace();

@@ -15,6 +15,21 @@ try {
     $state = WorkspaceRepository::state((int)$workspace['id']);
     $onboarding = WorkspaceRepository::onboarding((int)$workspace['id']);
     $tutorialProgress = WorkspaceRepository::tutorialPreferences((int)$workspace['id'], (int)$user['id']);
+    // Read-only release gate: do not expose native spreadsheets until the DBA has
+    // installed BOTH tables. Never run DDL or mutate production data during boot.
+    $spreadsheetSchemaReady = false;
+    try {
+        $check = Database::connection()->query(
+            "SELECT COUNT(*) FROM information_schema.tables
+             WHERE table_schema = DATABASE()
+             AND table_name IN ('workspace_spreadsheets', 'workspace_spreadsheet_revisions')"
+        );
+        $spreadsheetSchemaReady = ((int) $check->fetchColumn()) === 2;
+    } catch (PDOException $e) {
+        // Fail closed: existing workspace remains available if feature probing fails.
+        Security::logException('spreadsheet_schema_probe', $e);
+    }
+
     $nonce = Security::nonce();
     Security::sendHeaders($nonce);
 
@@ -23,6 +38,7 @@ try {
         'workspace' => ['publicId' => $workspace['public_id'], 'name' => $workspace['name'], 'role' => $workspace['role']],
         'workspaceState' => $state['state'],
         'workspaceVersion' => $state['version'],
+        'features' => ['spreadsheets' => $spreadsheetSchemaReady],
         'onboarding' => $onboarding,
         'tutorialProgress' => $tutorialProgress,
         'csrf' => Csrf::token(),
@@ -44,7 +60,11 @@ try {
     $template = str_replace('<style>', '<style nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">', $template);
     $template = str_replace('<script>', '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">', $template);
     $bootstrapScript = '<script nonce="' . htmlspecialchars($nonce, ENT_QUOTES) . '">window.__NOLVYA_BOOTSTRAP__=' . json_encode($bootstrap, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>';
-    $template = str_replace('</head>', $bootstrapScript . '</head>', $template);
+    // Local, CSP-compatible assets. Bootstrap executes before spreadsheet scripts.
+    $assets = '<link rel="stylesheet" href="/assets/spreadsheets.css">'
+        . '<script src="/assets/spreadsheet-formulas.js"></script>'
+        . '<script src="/assets/spreadsheets.js"></script>';
+    $template = str_replace('</head>', $bootstrapScript . $assets . '</head>', $template);
 
     echo $template;
 } catch (Throwable $e) {
