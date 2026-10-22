@@ -418,5 +418,42 @@
   document.addEventListener("paste",event=>{
     if(container && container.contains(event.target) && location.hash.startsWith("#/spreadsheets"))interact(event);
   });
-  root.NolvyaSheets=Object.freeze({render,cleanup});
+  async function mountProjectLinks(projectId, historical=false) {
+    const main=document.querySelector("#main");
+    if (!main || !projectId || main.querySelector("#nsProjectSheets")) return;
+    const section=document.createElement("section");
+    section.id="nsProjectSheets";
+    section.className="ns-project-widget";
+    section.innerHTML='<div class="ns-project-widget-head"><div><span class="ns-eyebrow">DOCUMENTOS CONECTADOS</span>'+
+      '<h2>Planilhas deste projeto</h2><p>Dados vinculados ao projeto atual</p></div>'+
+      (writable()&&!historical?'<button type="button" class="ns-primary" id="nsProjectCreate">+ Planilha</button>':"")+'</div>'+
+      '<div id="nsProjectSheetList" role="status">Buscando planilhas vinculadas...</div>';
+    main.appendChild(section);
+    const create=section.querySelector("#nsProjectCreate");
+    if(create)create.addEventListener("click",async ()=>{
+      create.disabled=true;
+      try {
+        const result=await call("POST",{action:"create",title:"Planilha do projeto",projectId});
+        location.hash="/spreadsheets/"+encodeURIComponent(result.item.id);
+      }catch(error){
+        const target=section.querySelector("#nsProjectSheetList");
+        if(target)target.textContent=error.message;
+        create.disabled=false;
+      }
+    });
+    try {
+      const result=await call("GET");
+      if(!section.isConnected)return;
+      const linked=(result.items||[]).filter(sheet=>sheet.projectId===projectId && !Number(sheet.archived));
+      const target=section.querySelector("#nsProjectSheetList");
+      if(target)target.innerHTML=linked.length
+        ?linked.map(sheet=>'<a class="ns-project-sheet-link" href="#/spreadsheets/'+encodeURIComponent(sheet.id)+'">'+
+          icon()+'<span>'+escapeHTML(sheet.title)+'</span><small>Versão '+escapeHTML(sheet.version)+'</small></a>').join("")
+        :'<p class="ns-project-sheet-empty">Nenhuma planilha vinculada ainda.</p>';
+    }catch(error){
+      const target=section.querySelector("#nsProjectSheetList");
+      if(target)target.textContent=error.message;
+    }
+  }
+  root.NolvyaSheets=Object.freeze({render,cleanup,mountProjectLinks});
 })(window);
