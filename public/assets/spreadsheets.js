@@ -457,5 +457,30 @@
       if(target)target.textContent=error.message;
     }
   }
-  root.NolvyaSheets=Object.freeze({render,cleanup,mountProjectLinks});
+  async function mountHomeRecents() {
+    const main=document.querySelector("#main");
+    if(!main || main.querySelector("#nsHomeSheets"))return;
+    const section=document.createElement("section");
+    section.className="ns-home-widget";section.id="nsHomeSheets";
+    section.innerHTML='<div class="ns-home-head"><div><span class="ns-eyebrow">WORKSPACE</span>'+
+      '<h2>Planilhas recentes</h2><p>Continue de onde parou, com dados salvos no servidor.</p></div>'+
+      '<a class="ns-back" href="#/spreadsheets">Ver todas →</a></div>'+
+      '<div class="ns-home-content" role="status">Carregando...</div>';
+    main.appendChild(section);
+    try {
+      const result=await call("GET");
+      if(!section.isConnected)return;
+      const target=section.querySelector(".ns-home-content"),recent=(result.items||[])
+        .filter(sheet=>!Number(sheet.archived)).slice(0,4);
+      if(target)target.innerHTML=recent.length
+        ?recent.map(sheet=>'<a class="ns-home-link" href="#/spreadsheets/'+encodeURIComponent(sheet.id)+'">'+
+          '<span class="ns-home-icon">'+icon()+'</span><strong>'+escapeHTML(sheet.title)+'</strong>'+
+          '<small>'+escapeHTML(sheet.updatedAt||"")+'</small></a>').join("")
+        :'<p>Ainda não existem planilhas. Acesse Planilhas para criar a primeira.</p>';
+    }catch(error){
+      const target=section.querySelector(".ns-home-content");
+      if(target)target.textContent=error.message;
+    }
+  }
+  root.NolvyaSheets=Object.freeze({render,cleanup,mountProjectLinks,mountHomeRecents});
 })(window);
