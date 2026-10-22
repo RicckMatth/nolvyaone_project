@@ -15,4 +15,7 @@ assert(policy.includes("FOR UPDATE") && policy.includes("WorkspaceVersionConflic
 assert(policy.includes("workspace_spreadsheet_revisions"));
 assert(sql.includes("CREATE TABLE IF NOT EXISTS workspace_spreadsheets"));
 assert(sql.includes("CREATE TABLE IF NOT EXISTS workspace_spreadsheet_revisions"));
+assert(boot.includes("'features' => ['spreadsheets' => $spreadsheetSchemaReady]"));
+assert(boot.includes("information_schema.tables"));
+assert(html.includes("spreadsheetSchemaReady && routeInfo().page"));
 console.log("Spreadsheet wiring contract check passed (static only)");
