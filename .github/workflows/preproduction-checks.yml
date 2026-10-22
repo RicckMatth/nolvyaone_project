@@ -98,6 +98,7 @@ jobs:
           bash tests/snapshot_http_smoke.sh
           bash tests/concurrent_save_mysql.sh
           bash tests/concurrent_save_restore_mysql.sh
+          php tests/SpreadsheetRepositoryMysqlTest.php
 
       - name: Validar JavaScript inline do frontend
         shell: bash
