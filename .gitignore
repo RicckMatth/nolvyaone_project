@@ -19,3 +19,8 @@ storage/cache/*
 !storage/cache/.gitkeep
 .DS_Store
 database/*.sqlite
+
+
+__pycache__/
+node_modules/
+package-lock.json

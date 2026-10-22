@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment: production
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'master' && github.event.workflow_run.head_repository.full_name == github.repository)
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'master' && github.event.workflow_run.head_repository.full_name == github.repository)
     steps:
       - name: Checkout para validação
         uses: actions/checkout@v4
@@ -52,22 +52,14 @@ jobs:
           set -euo pipefail
           [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo 'run_id inválido'; exit 1; }
           gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > "$RUNNER_TEMP/nolvya-ci-run.json"
-          python3 - <<'PY'
-          import json, os
-          r=json.load(open(os.environ['RUNNER_TEMP']+'/nolvya-ci-run.json'))
-          assert r['status']=='completed' and r['conclusion']=='success', 'CI precisa estar verde'
-          assert r['path']=='.github/workflows/preproduction-checks.yml', 'Workflow CI incorreto'
-          assert r['head_repository']['full_name']==r['repository']['full_name'], 'Repositório inesperado'
-          assert r['event'] in ('push','pull_request','workflow_dispatch'), 'Origem do CI inesperada'
-          if os.environ['TRIGGER']=='workflow_run':
-              assert r['head_branch']=='master' and r['event']=='push', 'Deploy automático somente após CI do push na master'
-          with open(os.environ['RUNNER_TEMP']+'/nolvya-artifact-name','w') as f:
-              f.write('nolvya-release-'+r['head_sha'])
-          PY
+          MASTER_SHA="$(gh api "repos/$GH_REPO/git/ref/heads/master" --jq '.object.sha')"
+          python3 scripts/validate-deploy-run.py "$RUNNER_TEMP/nolvya-ci-run.json" "$GH_REPO" "$MASTER_SHA" > "$RUNNER_TEMP/nolvya-artifact-name"
+          echo "$MASTER_SHA" > "$RUNNER_TEMP/nolvya-approved-sha"
           mkdir -p release
           gh run download "$RUN_ID" -n "$(cat "$RUNNER_TEMP/nolvya-artifact-name")" -D release
           cd release
           sha256sum -c SHA256SUMS.txt
+          test "$(tr -d '\r\n' < COMMIT.txt)" = "$(cat "$RUNNER_TEMP/nolvya-approved-sha")"
           python3 - <<'PY'
           import tarfile
           from pathlib import PurePosixPath
@@ -105,6 +97,14 @@ jobs:
           grep -Fxq 'app' "$RUNNER_TEMP/ftp-listing.txt"
           grep -Fxq 'public' "$RUNNER_TEMP/ftp-listing.txt"
           echo "Destino FTPS validado."
+
+      - name: Revalidar master antes da publicação
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/git/ref/heads/master" --jq '.object.sha')" = "$(cat "$RUNNER_TEMP/nolvya-approved-sha")"
 
       - name: Publicar pacote aprovado via FTPS
         shell: bash
@@ -177,3 +177,4 @@ jobs:
         run: |
           echo 'Deploy FTPS concluido sem migracao SQL nem exclusoes remotas.' >> "$GITHUB_STEP_SUMMARY"
           cat release/COMMIT.txt >> "$GITHUB_STEP_SUMMARY"
+

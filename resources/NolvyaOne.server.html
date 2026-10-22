@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#050607" />
     <title>NOLVYA ONE — Seu mundo conectado</title>
+    <script src="/assets/modules/drafts.js"></script>
+    <link rel="stylesheet" href="/assets/workspace-modern.css">
+    <script src="/assets/modules/sheet-engine.js"></script>
     <style>
 
       :root {
@@ -2682,7 +2685,8 @@ const NolvyaServer = (() => {
   const MAX_RETRY_DELAY = 30000;
   const DRAFT_LIMIT = 8 * 1024 * 1024;
   const cloneSafe = value => value == null ? value : (globalThis.structuredClone ? structuredClone(value) : JSON.parse(JSON.stringify(value)));
-  const draftKey = `nolvya:unsaved:${boot.workspace?.publicId || "local"}`;
+  // A page identifier is deliberately not sessionStorage: duplicated tabs copy it.
+  const draftStore = NolvyaDrafts.create(null, boot.workspace?.publicId || "local", boot.user?.publicId || "unknown", crypto.randomUUID());
   const notify = (message, type = "error") => {
     try { if (typeof toast === "function") toast(message, type); else console[type === "error" ? "error" : "log"](message); }
     catch { console.error(message); }
@@ -2695,14 +2699,14 @@ const NolvyaServer = (() => {
         notify("Alterações grandes demais para o backup local. Exporte seu workspace antes de sair.", "warning");
         return;
       }
-      localStorage.setItem(draftKey, draft);
+      draftStore.write(JSON.parse(draft));
     } catch (error) {
       console.warn("Nolvya: unable to store unsaved draft", error);
       notify("Backup local indisponível. Exporte seu workspace antes de sair.", "warning");
     }
   }
   function clearDraft() {
-    try { localStorage.removeItem(draftKey); } catch {}
+    try { draftStore.clear(); } catch {}
   }
   function scheduleRetry() {
     if (blockedByConflict || !pendingState || retryTimer) return;
@@ -2774,6 +2778,7 @@ const NolvyaServer = (() => {
     }
   }
   function queueSave(state) {
+    if (!["owner", "admin", "member"].includes(boot.workspace?.role)) return;
     pendingState = cloneSafe(state);
     changeSequence++;
     markDirty();
@@ -2784,23 +2789,25 @@ const NolvyaServer = (() => {
   }
   function unsavedDraft() {
     try {
-      const raw = localStorage.getItem(draftKey);
-      if (!raw) return null;
-      const draft = JSON.parse(raw);
-      return draft && draft.state && Number.isInteger(draft.version) ? draft : null;
+      const drafts = draftStore.list();
+      const legacyRaw = localStorage.getItem(`nolvya:unsaved:${boot.workspace?.publicId || "local"}`);
+      if (legacyRaw) {
+        try { const legacy = JSON.parse(legacyRaw); if (legacy?.state && Number.isInteger(legacy.version)) drafts.push({key: "legacy-workspace-draft", ...legacy}); } catch {}
+      }
+      // Export every preserved session, not only the newest draft.
+      return drafts.length ? {state: {format: "nolvya-recovery-bundle-v1", drafts}, version: drafts[0].version} : null;
     } catch { return null; }
   }
   function recoverDraft() {
     const draft = unsavedDraft();
     if (!draft) return;
-    blockedByConflict = true;
-    markDirty();
+    // Other tabs may still be editing. Offer their backups without locking this page.
     // Do not silently overwrite server data: the server may have advanced in another tab.
     const warning = document.createElement("div");
     warning.setAttribute("role", "alert");
     warning.style.cssText = "position:fixed;bottom:16px;left:16px;right:16px;z-index:999999;background:#261c14;color:#fff;border:1px solid #f6c453;border-radius:12px;padding:14px;font:14px system-ui";
     const message = document.createElement("span");
-    message.textContent = "Há alterações não confirmadas pelo servidor neste navegador. Baixe o rascunho para recuperá-las antes de editar ou recarregar.";
+    message.textContent = "Há alterações não confirmadas pelo servidor neste navegador. Exporte o pacote de rascunhos para conferir as edições de cada sessão. Nenhuma delas será aplicada automaticamente.";
     const exportButton = document.createElement("button");
     exportButton.type = "button";
     exportButton.textContent = "Baixar rascunho JSON";
@@ -2810,7 +2817,7 @@ const NolvyaServer = (() => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = "nolvya-rascunho-nao-salvo.json";
+      link.download = "nolvya-rascunhos-nao-salvos.json";
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
@@ -2899,7 +2906,7 @@ function isValidTimestamp(t) {
 }
 function baseValidate(s) {
   if (!s || s.schemaVersion !== 3 || !s.user || typeof s.user.name !== "string" || !s.settings) throw Error("Unsupported workspace format");
-  if (!["Dark", "Black", "System"].includes(s.settings.theme) || !["Green", "Blue", "Violet"].includes(s.settings.accent) || !["Comfortable", "Compact"].includes(s.settings.density) || !["pt-BR", "en"].includes(s.settings.language)) throw Error("Invalid settings");
+  if (!["Dark", "Light", "Black", "System"].includes(s.settings.theme) || !["Green", "Blue", "Violet"].includes(s.settings.accent) || !["Comfortable", "Compact"].includes(s.settings.density) || !["pt-BR", "en"].includes(s.settings.language)) throw Error("Invalid settings");
   const all = [];
   for (const key of Object.values(collections)) {
     if (!Array.isArray(s[key]) || s[key].length > 10000) throw Error("Missing collection: " + key);
@@ -6159,7 +6166,7 @@ settingsPage = function () {
     return `<option value="${esc(value)}" ${s[key] === value ? "selected" : ""}>${esc(label)}</option>`;
   }).join("")}</select></label>`;
   let body = "";
-  if (category === "Appearance") body = `<div class="settings-grid">${setting("theme", "Theme", ["Dark", "Black", "System"])}${setting("accent", "Accent", [{
+  if (category === "Appearance") body = `<div class="settings-grid">${setting("theme", "Theme", ["Dark", "Light", "Black", "System"])}${setting("accent", "Accent", [{
     value: "Green",
     label: "Nolvya Green"
   }, {
@@ -6926,7 +6933,7 @@ settingsPage = function() {
   const setting=(key,label,options)=>`<label>${label}<select data-setting="${key}">${options.map(o=>{const value=typeof o==="string"?o:o.value, label=typeof o==="string"?o:o.label; return `<option value="${esc(value)}" ${s[key]===value?"selected":""}>${esc(label)}</option>`;}).join("")}</select></label>`;
   const catLabel={Appearance:t("settings.appearance"),Workspace:t("settings.workspace"),Data:t("settings.data"),Accessibility:t("settings.accessibility"),Shortcuts:t("settings.shortcuts"),About:t("settings.about")};
   let body="";
-  if(category==="Appearance") body=`<div class="settings-grid">${setting("theme",t("settings.theme"),[{value:"Dark",label:pt?"Escuro":"Dark"},{value:"Black",label:pt?"Preto":"Black"},{value:"System",label:pt?"Sistema":"System"}])}${setting("accent",t("settings.accent"),[{value:"Green",label:pt?"Verde Nolvya":"Nolvya Green"},{value:"Blue",label:pt?"Azul elétrico":"Electric Blue"},{value:"Violet",label:pt?"Violeta":"Violet"}])}${setting("density",t("settings.density"),[{value:"Comfortable",label:pt?"Confortável":"Comfortable"},{value:"Compact",label:pt?"Compacta":"Compact"}])}${setting("language",pt?"Idioma":"Language",[{value:"pt-BR",label:"Português (Brasil)"},{value:"en",label:"English"}])}</div><p class="meta">${pt?"O português é o idioma padrão. A alteração de idioma é aplicada imediatamente sem mudar seus dados.":"Portuguese is the default language. Language changes apply immediately without changing your data."}</p>`;
+  if(category==="Appearance") body=`<div class="settings-grid">${setting("theme",t("settings.theme"),[{value:"Dark",label:pt?"Escuro":"Dark"},{value:"Light",label:pt?"Claro":"Light"},{value:"Black",label:pt?"Preto":"Black"},{value:"System",label:pt?"Sistema":"System"}])}${setting("accent",t("settings.accent"),[{value:"Green",label:pt?"Verde Nolvya":"Nolvya Green"},{value:"Blue",label:pt?"Azul elétrico":"Electric Blue"},{value:"Violet",label:pt?"Violeta":"Violet"}])}${setting("density",t("settings.density"),[{value:"Comfortable",label:pt?"Confortável":"Comfortable"},{value:"Compact",label:pt?"Compacta":"Compact"}])}${setting("language",pt?"Idioma":"Language",[{value:"pt-BR",label:"Português (Brasil)"},{value:"en",label:"English"}])}</div><p class="meta">${pt?"O português é o idioma padrão. A alteração de idioma é aplicada imediatamente sem mudar seus dados.":"Portuguese is the default language. Language changes apply immediately without changing your data."}</p>`;
   if(category==="Workspace") body=`<div class="settings-row"><div><h3>${t("settings.identity")}</h3><p>${pt?"Atualize seu nome, usuário e biografia.":"Update your name, username and bio."}</p></div>${button(t("identity.edit"),"edit-profile")}</div><div class="settings-row"><div><h3>Onboarding</h3><p>${pt?"Revise sua primeira constelação sem remover seu trabalho.":"Revisit your first constellation without removing your work."}</p></div>${button(t("settings.restart"),"restart-onboarding")}</div><div class="settings-row"><div><h3>${pt?"Itens arquivados":"Archived entities"}</h3><p>${pt?"Restaure itens que saíram das visualizações ativas.":"Restore items removed from active views."}</p></div>${button(t("settings.manageArch"),"archive-manager")}</div><div class="settings-row"><div><h3>${t("nav.bills")}</h3><p>${pt?"Gerencie contas, vencimentos e avisos financeiros.":"Manage bills, due dates and payment reminders."}</p></div>${button(pt?"Abrir contas":"Open bills","route","", "bills")}</div>`;
   if(category==="Data") body=`<div class="settings-row"><div><h3>${t("settings.export")}</h3><p>${pt?"Inclui entidades, relacionamentos, fluxos e histórico reconstruível.":"Includes entities, relationships, flows and reconstructible history."}</p></div>${button(pt?"Exportar JSON":"Export JSON","export")}</div><div class="settings-row"><div><h3>${t("settings.importWs")}</h3><p>${pt?"Arquivos antigos são migrados e validados antes da substituição.":"Older exports are migrated and validated before replacement."}</p></div><label>${pt?"Arquivo JSON":"JSON file"}<input id="importPicker" type="file" accept=".json,application/json"></label></div><div class="settings-row"><div><h3>${t("settings.resetDemo")}</h3><p>${pt?"Remove todos os dados locais e cria um workspace vazio para novos testes.":"Removes all local data and creates an empty workspace for fresh testing."}</p></div>${button(pt?"Limpar":"Clear","reset","danger")}</div><p class="meta" style="margin-top:22px">${pt?"O histórico começa em":"History begins"} ${dateText(AppState.history.baselineAt)} · ${AppState.history.changes.length} ${pt?"alterações registradas":"recorded changes"}.</p>`;
   if(category==="Accessibility") body=`<div class="settings-row"><div><h3>${t("settings.reducedMotion")}</h3><p>${pt?"Reduz animações e transições não essenciais.":"Reduces non-essential animation and transitions."}</p></div>${button(s.reducedMotion?t("settings.enabled"):t("settings.disabled"),"motion")}</div><div class="settings-row"><div><h3>${t("settings.highContrast")}</h3><p>${pt?"Aumenta contraste em textos e divisores.":"Increases contrast in text and separators."}</p></div>${button(s.highContrast?t("settings.enabled"):t("settings.disabled"),"contrast-toggle")}</div>`;
@@ -8423,6 +8430,10 @@ function initializeWorkspace() {
 }
 
 // A load failure must never fall back to seed because doing so could overwrite a valid remote workspace.
+</script>
+<script src="/assets/modules/spreadsheets.js"></script>
+<script src="/assets/modules/workspace-modern.js"></script>
+<script>
 initializeWorkspace();
 
 if (typeof Nolvya !== "undefined") {
@@ -8438,3 +8449,4 @@ if (typeof Nolvya !== "undefined") {
 </script>
   </body>
 </html>
+
