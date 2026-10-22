@@ -340,3 +340,258 @@ html.nolvya-handset #main .ns-card { max-width: 100%; }
   html.nolvya-handset .bottom-nav { padding-inline: 2px; }
   html.nolvya-handset .page-head h1 { font-size: 25px; }
 }
+
+/*
+ * Touch-size and density revision. The first mobile patch arranged columns but
+ * left desktop-site mode with a 980px viewport and tiny physical pixels.
+ * An opt-in bounded zoom restores the physical scale, while these rules give
+ * each route a readable type hierarchy and tap targets on actual mobile.
+ */
+html.nolvya-handset body {
+  zoom: var(--nolvya-handset-zoom, 1);
+  font-size: 16px;
+  line-height: 1.5;
+}
+html.nolvya-handset main {
+  min-height: calc(var(--nolvya-handset-height, 100dvh) - 64px);
+  padding-inline: 18px;
+  padding-top: 24px;
+}
+html.nolvya-handset #main {
+  font-size: 16px;
+  line-height: 1.5;
+}
+html.nolvya-handset #main p,
+html.nolvya-handset #main .meta,
+html.nolvya-handset #main small {
+  font-size: 14px;
+  line-height: 1.55;
+}
+html.nolvya-handset #main .eyebrow,
+html.nolvya-handset #main .section-label,
+html.nolvya-handset #main .home-signals .eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  line-height: 1.55;
+}
+html.nolvya-handset #main h1 {
+  font-size: clamp(28px, 7.5vw, 35px);
+  letter-spacing: -.045em;
+  font-weight: 580;
+}
+html.nolvya-handset #main h2 { font-size: clamp(20px, 5.3vw, 25px); line-height: 1.25; }
+html.nolvya-handset #main h3 { font-size: 17px; line-height: 1.35; }
+html.nolvya-handset #main .hero-line {
+  font-size: 14px;
+  line-height: 1.6;
+  margin-block: 13px 20px;
+}
+html.nolvya-handset button,
+html.nolvya-handset #main a:not(.row),
+html.nolvya-handset input,
+html.nolvya-handset select,
+html.nolvya-handset textarea {
+  touch-action: manipulation;
+}
+html.nolvya-handset #main button:not(.graph-node),
+html.nolvya-handset .topbar button,
+html.nolvya-handset .modal button,
+html.nolvya-handset .inspector button {
+  min-height: 44px;
+  font-size: 14px;
+  line-height: 1.35;
+  padding: 10px 13px;
+}
+html.nolvya-handset .topbar {
+  min-height: 65px;
+  height: 65px;
+  padding-inline: 15px;
+}
+html.nolvya-handset .topbar > .row:last-child {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+html.nolvya-handset #breadcrumb { font-size: 14px; line-height: 1.25; }
+html.nolvya-handset .topbar button[data-action="search"] { font-size: 21px; }
+html.nolvya-handset .topbar button[data-action="create"],
+html.nolvya-handset .topbar form button {
+  font-size: 0 !important;
+  width: 44px;
+  min-height: 44px;
+  padding: 7px;
+}
+html.nolvya-handset .topbar button[data-action="create"]::after,
+html.nolvya-handset .topbar form button::after { font-size: 23px; }
+html.nolvya-handset .topbar button[data-action="undo"],
+html.nolvya-handset .topbar button[data-action="redo"] {
+  min-height: 42px;
+  min-width: 38px;
+  padding: 7px;
+  font-size: 19px;
+}
+html.nolvya-handset .bottom-nav {
+  min-height: 72px;
+  padding-block: 8px max(12px, env(safe-area-inset-bottom));
+}
+html.nolvya-handset .bottom-nav a,
+html.nolvya-handset .bottom-nav button {
+  min-height: 56px;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 6px;
+  padding: 6px 2px;
+}
+html.nolvya-handset .bottom-nav .icon {
+  width: 25px;
+  height: 25px;
+}
+html.nolvya-handset .bottom-nav span {
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+html.nolvya-handset .intelligence {
+  width: 52px;
+  height: 52px;
+  font-size: 24px;
+  bottom: calc(93px + env(safe-area-inset-bottom));
+  right: 17px;
+}
+html.nolvya-handset .tabs {
+  margin-block: 19px;
+  padding-bottom: 8px;
+  gap: 7px;
+}
+html.nolvya-handset .tabs button {
+  font-size: 14px;
+  font-weight: 550;
+  min-height: 44px;
+  padding: 10px 15px;
+  border-radius: 11px;
+}
+html.nolvya-handset .world-layout { gap: 20px; }
+html.nolvya-handset .graph-shell,
+html.nolvya-handset .graph-shell.large {
+  height: clamp(420px, 55vh, 540px);
+  min-height: 420px;
+  max-height: 540px;
+  border-radius: 17px;
+}
+html.nolvya-desktop-viewport .graph-shell,
+html.nolvya-desktop-viewport .graph-shell.large {
+  height: clamp(410px, calc(var(--nolvya-handset-height) * 0.53), 510px);
+}
+html.nolvya-handset .graph-shell svg { min-height: 0; height: 100%; }
+html.nolvya-handset .graph-label {
+  left: 16px;
+  top: 17px;
+  max-width: 78%;
+}
+html.nolvya-handset .graph-label .eyebrow { font-size: 10px; }
+html.nolvya-handset .graph-label .meta { font-size: 13px; line-height: 1.4; }
+html.nolvya-handset .graph-tools {
+  bottom: 13px;
+  left: 13px;
+  gap: 7px;
+}
+html.nolvya-handset .graph-tools button {
+  min-width: 45px;
+  min-height: 45px;
+  padding: 10px;
+  font-size: 15px;
+}
+html.nolvya-handset .graph-note { display: none; }
+html.nolvya-handset .graph-caption {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  letter-spacing: .035em;
+}
+html.nolvya-handset .graph-caption details { max-width: 100%; }
+html.nolvya-handset .graph-caption details > div { justify-content: flex-start; }
+html.nolvya-handset .world-meta { gap: 10px; padding: 15px 1px; }
+html.nolvya-handset .world-meta strong { font-size: 24px; }
+html.nolvya-handset .pulse-rail { gap: 13px; }
+html.nolvya-handset .pulse-rail article { padding: 15px 0; }
+html.nolvya-handset .home-signals {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin-top: 22px;
+}
+html.nolvya-handset .home-signals article {
+  flex: 0 0 auto;
+  width: 100%;
+  padding: 19px 0;
+  border-bottom: 1px solid var(--line);
+}
+html.nolvya-handset .home-signals h3 {
+  font-size: 16px;
+  font-weight: 500;
+  margin: 10px 0;
+}
+html.nolvya-handset .home-signals article button,
+html.nolvya-handset .pulse-rail button {
+  min-height: 44px;
+  padding: 9px 12px;
+  font-size: 14px;
+}
+html.nolvya-handset .panel,
+html.nolvya-handset .const-card,
+html.nolvya-handset .bill-card,
+html.nolvya-handset .task-card,
+html.nolvya-handset .today-panel,
+html.nolvya-handset .note-editor {
+  border-radius: 15px;
+}
+html.nolvya-handset .panel { padding: 19px; }
+html.nolvya-handset .const-card .details,
+html.nolvya-handset .task-card { padding: 17px; }
+html.nolvya-handset .project-row { min-height: 72px; padding-block: 12px; }
+html.nolvya-handset .project-row .meta,
+html.nolvya-handset .task-row .meta { font-size: 13px; }
+html.nolvya-handset .settings-row {
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 11px;
+}
+html.nolvya-handset .settings-row > * { min-width: 0; max-width: 100%; }
+html.nolvya-handset .choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+html.nolvya-handset .choices button {
+  min-height: 54px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  text-align: left;
+  white-space: normal;
+}
+html.nolvya-handset .modal,
+html.nolvya-handset .inspector {
+  max-height: min(85vh, calc(var(--nolvya-handset-height, 95vh) * .88));
+}
+html.nolvya-handset .modal h2,
+html.nolvya-handset .inspector h2 { font-size: 22px; }
+html.nolvya-handset #main input,
+html.nolvya-handset #main select,
+html.nolvya-handset #main textarea { min-height: 45px; }
+html.nolvya-handset .note-editor input.note-title { font-size: 25px; }
+html.nolvya-handset .nblock textarea { line-height: 1.6; }
+html.nolvya-handset #main .ns-heading h1 { font-size: 30px; }
+html.nolvya-handset #main .ns-card button,
+html.nolvya-handset #main .ns-heading button { min-height: 44px; font-size: 14px; }
+@media (max-width: 430px) {
+  html.nolvya-handset .topbar { padding-inline: 10px; }
+  html.nolvya-handset main { padding-inline: 14px; }
+  html.nolvya-handset .topbar button[data-action="undo"],
+  html.nolvya-handset .topbar button[data-action="redo"] { padding: 6px; min-width: 34px; }
+}
