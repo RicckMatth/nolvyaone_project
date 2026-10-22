@@ -12,39 +12,73 @@ const register = read("public/register.php");
 const appCss = read("public/assets/mobile-layout.css");
 const publicCss = read("public/assets/mobile-public.css");
 
-function classify({width, height, touch=false, dpr=1, ua=""}) {
-  let mobile=false, viewport="";
-  const root = {classList: {add(name) { if(name === "nolvya-handset") mobile=true; }}};
-  const context = {
-    navigator: {userAgent:ua, maxTouchPoints:touch?5:0},
-    document: {
-      documentElement: root,
-      querySelector(selector) {
-        assert.equal(selector,'meta[name="viewport"]');
-        return {setAttribute(k,v) { assert.equal(k,"content"); viewport=v; }};
-      }
-    },
-    window: {
-      screen: {width,height},
-      devicePixelRatio:dpr,
-      matchMedia: () => ({matches:touch})
+function classify({width, height, viewportWidth=width, viewportHeight=height,
+                   touch=false, dpr=1, ua=""}) {
+  const state = {mobile:false, zoom:1, mode:false, height:"", viewport:"", resize:null};
+  const props = {};
+  const root = {
+    clientWidth:viewportWidth,
+    style:{setProperty(k,v){props[k]=v;}},
+    dataset:{},
+    classList:{
+      add(name){if(name==="nolvya-handset")state.mobile=true;},
+      toggle(name,active){if(name==="nolvya-desktop-viewport")state.mode=active;}
     }
   };
-  vm.runInNewContext(detector, context, {timeout:1000});
-  assert.match(viewport,/width=device-width/);
-  return mobile;
+  const win = {
+    screen:{width,height}, innerWidth:viewportWidth, innerHeight:viewportHeight,
+    devicePixelRatio:dpr, matchMedia:()=>({matches:touch}),
+    addEventListener(name,fn){if(name==="resize")state.resize=fn;}
+  };
+  const ctx = {
+    navigator:{userAgent:ua, maxTouchPoints:touch?5:0},
+    document:{
+      documentElement:root,
+      querySelector(name){
+        assert.equal(name,'meta[name="viewport"]');
+        return {setAttribute(k,v){assert.equal(k,"content");state.viewport=v;}};
+      }
+    },
+    window:win
+  };
+  vm.runInNewContext(detector,ctx,{timeout:1000});
+  state.zoom=Number(props["--nolvya-handset-zoom"]||1);
+  state.height=props["--nolvya-handset-height"]||"";
+  state.root=root;
+  state.win=win;
+  return state;
 }
-assert.equal(classify({width:390,height:844,touch:true,ua:"Mozilla/5.0 Android Mobile"}),true);
-assert.equal(classify({width:412,height:915,touch:true,ua:"Mozilla/5.0 X11 Linux desktop-site",dpr:3}),true);
-assert.equal(classify({width:980,height:2170,touch:true,ua:"Mozilla/5.0 desktop-site",dpr:3}),true);
-assert.equal(classify({width:1920,height:1080,ua:"Mozilla/5.0 Windows"}),false);
-assert.equal(classify({width:800,height:600,ua:"Mozilla/5.0 desktop"}),false);
+const standard = classify({width:390,height:844,touch:true,dpr:3,
+  ua:"Mozilla/5.0 (Linux; Android 17; Phone) Chrome/140 Mobile Safari/537.36"});
+assert.equal(standard.mobile,true);
+assert.equal(standard.zoom,1, "ordinary mobile must not be enlarged");
+assert.equal(standard.mode,false);
+assert.match(standard.viewport,/width=device-width/);
+const desktopRequested = classify({width:390,height:844,viewportWidth:980,
+  viewportHeight:1840,touch:true,dpr:3,ua:"Mozilla/5.0 X11 Linux desktop-site"});
+assert.equal(desktopRequested.mobile,true);
+assert(desktopRequested.zoom >= 1.5 && desktopRequested.zoom <= 1.85);
+assert.equal(desktopRequested.mode,true);
+assert(Number.parseFloat(desktopRequested.height) >= 400);
+desktopRequested.win.innerWidth = 412;
+desktopRequested.resize();
+assert.equal(desktopRequested.root.dataset.mobileScale,"1",
+  "resize back to native viewport must cancel forced zoom");
+const desktopSpoof = classify({width:980,height:2170,viewportWidth:980,
+  touch:true,dpr:3,ua:"Mozilla/5.0 X11 Linux desktop-site"});
+assert(desktopSpoof.zoom >= 1.5,"tall touch desktop UA must still be corrected");
+const normalDesktop = classify({width:1920,height:1080,ua:"Mozilla/5.0 Windows"});
+assert.equal(normalDesktop.mobile,false);
+assert.equal(normalDesktop.zoom,1);
+const touchLaptop = classify({width:1366,height:768,viewportWidth:1366,
+  touch:true,dpr:1,ua:"Mozilla/5.0 Windows desktop"});
+assert.equal(touchLaptop.mobile,false, "touchscreen desktop must keep desktop layout");
 assert(app.indexOf("mobile-detect.js") < app.indexOf("<style>"), "handset detection must happen before app CSS");
 assert(app.includes('document.documentElement.classList.contains("nolvya-handset") || innerWidth < 768'));
-assert(index.includes('mobile-layout.css?v=20261022'));
+assert(index.includes('mobile-layout.css?v=20261022-b'));
 for (const source of [welcome,login,register]) {
-  assert(source.includes('mobile-detect.js?v=20261022'));
-  assert(source.includes('mobile-public.css?v=20261022'));
+  assert(source.includes('mobile-detect.js?v=20261022-b'));
+  assert(source.includes('mobile-public.css?v=20261022-b'));
   assert(source.indexOf("mobile-detect.js") < source.indexOf("<style"));
   assert(source.includes("viewport-fit=cover"));
 }
@@ -65,4 +99,12 @@ for (const selector of [
   "html.nolvya-handset .auth-card",
   "html.nolvya-handset .site-shell .nav-links"
 ]) assert(publicCss.includes(selector), selector);
+
+assert(appCss.includes("zoom: var(--nolvya-handset-zoom, 1)"));
+assert(publicCss.includes("zoom: var(--nolvya-handset-zoom, 1)"));
+assert(appCss.includes("html.nolvya-handset .home-signals"));
+assert(appCss.includes("flex-direction: column"));
+assert(appCss.includes("html.nolvya-handset .bottom-nav .icon"));
+assert(appCss.includes("min-height: 44px"));
+assert(app.includes("Math.max(420, Math.min(600, shell.clientHeight))"));
 console.log("Mobile layout detection and wiring tests passed.");

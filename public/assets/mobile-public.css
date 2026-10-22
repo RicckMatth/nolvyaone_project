@@ -104,3 +104,39 @@ html.nolvya-handset .auth-card .google-login { min-height: 48px; }
   html.nolvya-handset .site-shell .preview-right { grid-template-columns: minmax(0,1fr); }
   html.nolvya-handset .site-shell .hero h1 { font-size: 36px; }
 }
+
+/* Restore physical text and control sizes for forced desktop viewports. */
+html.nolvya-handset body {
+  zoom: var(--nolvya-handset-zoom, 1);
+  font-size: 16px;
+  line-height: 1.55;
+}
+html.nolvya-handset .site-shell { width:100%; }
+html.nolvya-handset .site-shell .topbar { min-height:68px; height:68px; }
+html.nolvya-handset .site-shell .nav-enter { font-size:15px; min-height:45px; }
+html.nolvya-handset .site-shell .hero .eyebrow { font-size:11px; line-height:1.5; }
+html.nolvya-handset .site-shell .hero h1 {
+  font-size:clamp(37px, 6vw, 50px);
+  line-height:1.08;
+}
+html.nolvya-handset .site-shell .hero-lead { font-size:16px; line-height:1.75; }
+html.nolvya-handset .site-shell .btn {
+  min-height:51px;
+  padding:13px 17px;
+  font-size:15px;
+  border-radius:12px;
+}
+html.nolvya-handset .site-shell .register-line { font-size:14px; }
+html.nolvya-handset .site-shell .features .feature-card p,
+html.nolvya-handset .site-shell .manifesto p,
+html.nolvya-handset .site-shell .final-cta p { font-size:15px; line-height:1.7; }
+html.nolvya-handset .site-shell .feature-grid { gap:14px; }
+html.nolvya-handset .site-shell .feature-card { padding:24px; }
+html.nolvya-handset .site-shell .footer { font-size:13px; }
+html.nolvya-handset .auth-shell { min-height:var(--nolvya-handset-height, 100dvh); }
+html.nolvya-handset .auth-card { padding:27px 22px; }
+html.nolvya-handset .auth-card h1 { font-size:31px; }
+html.nolvya-handset .auth-card p,
+html.nolvya-handset .auth-card label { font-size:15px; }
+html.nolvya-handset .auth-card input { min-height:48px; font-size:16px; }
+html.nolvya-handset .auth-card :is(.primary,.google-login) { min-height:50px; font-size:15px; }

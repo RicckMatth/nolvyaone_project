@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050607" />
     <title>NOLVYA ONE — Seu mundo conectado</title>
-    <script src="/assets/mobile-detect.js?v=20261022"></script>
+    <script src="/assets/mobile-detect.js?v=20261022-b"></script>
     <style>
 
       :root {
@@ -4901,7 +4901,7 @@ function initGraphV2(id, options = {}) {
     };
   const mobile = document.documentElement.classList.contains("nolvya-handset") || innerWidth < 768,
     W = mobile ? Math.max(360, shell.clientWidth) : 1200,
-    H = mobile ? Math.max(600, shell.clientHeight) : 680;
+    H = mobile ? Math.max(420, Math.min(600, shell.clientHeight)) : 680;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   svg.setAttribute("role", "group");
   const ctl = new AbortController();
