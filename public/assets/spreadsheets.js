@@ -261,7 +261,9 @@
       const cols=[];
       for(let c=1;c<=12;c++) {
         const value=String(sheet.cells[formula.colLabel(c)+r]??"");
-        cols.push('"'+value.replace(/"/g,'""')+'"');
+        // Prevent spreadsheet formula injection when CSV is opened in Excel/LibreOffice.
+        const safe=/^[\s]*[=+@-]/.test(value) ? "'"+value : value;
+        cols.push('"'+safe.replace(/"/g,'""')+'"');
       }
       rows.push(cols.join(","));
     }
