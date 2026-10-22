@@ -2682,7 +2682,9 @@ const NolvyaServer = (() => {
   const MAX_RETRY_DELAY = 30000;
   const DRAFT_LIMIT = 8 * 1024 * 1024;
   const cloneSafe = value => value == null ? value : (globalThis.structuredClone ? structuredClone(value) : JSON.parse(JSON.stringify(value)));
-  const draftKey = `nolvya:unsaved:${boot.workspace?.publicId || "local"}`;
+  // Isolate every browser tab's unsaved state. Preserve legacy keys for recovery.
+  const draftPrefix = `nolvya:unsaved:${boot.workspace?.publicId || "local"}`;
+  const draftKey = draftPrefix + ":" + (globalThis.crypto?.randomUUID?.() || String(Date.now()) + Math.random().toString(36).slice(2));
   const notify = (message, type = "error") => {
     try { if (typeof toast === "function") toast(message, type); else console[type === "error" ? "error" : "log"](message); }
     catch { console.error(message); }
@@ -2783,11 +2785,20 @@ const NolvyaServer = (() => {
     timer = setTimeout(flush, 400);
   }
   function unsavedDraft() {
+    // Read old (shared) keys as well as tab-specific drafts after reload.
+    // Never automatically merge a stale copy into the live server workspace.
     try {
-      const raw = localStorage.getItem(draftKey);
-      if (!raw) return null;
-      const draft = JSON.parse(raw);
-      return draft && draft.state && Number.isInteger(draft.version) ? draft : null;
+      const candidates = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key !== draftPrefix && !key?.startsWith(draftPrefix + ":")) continue;
+        try {
+          const draft = JSON.parse(localStorage.getItem(key) || "null");
+          if (draft && draft.state && Number.isInteger(draft.version)) candidates.push(draft);
+        } catch { /* Do not let one corrupted draft hide another. */ }
+      }
+      candidates.sort((a,b) => Number(b.savedLocallyAt || 0) - Number(a.savedLocallyAt || 0));
+      return candidates[0] || null;
     } catch { return null; }
   }
   function recoverDraft() {
