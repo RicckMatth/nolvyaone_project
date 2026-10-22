@@ -11,8 +11,9 @@
   var longest = Math.max(window.screen.width || 0, window.screen.height || 0);
   var touch = (navigator.maxTouchPoints || 0) > 0 ||
     (window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-  var phoneAgent = /iPhone|iPod|Android[^;]*Mobile|Mobile[^;]*Android/i.test(ua);
-  var phoneScreen = touch && shortest <= 820;
+  var phoneAgent = /iPhone|iPod|Android.*Mobile|Mobile.*Android/i.test(ua);
+  var phoneScreen = touch && shortest <= 820 &&
+    (phoneAgent || window.devicePixelRatio >= 1.5 || longest > shortest * 1.85);
   var tallTouchScreen = touch && shortest <= 1100 && longest > shortest * 1.8 &&
     window.devicePixelRatio >= 1.3;
   if (phoneAgent || phoneScreen || tallTouchScreen) {
