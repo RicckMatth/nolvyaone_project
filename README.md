@@ -1,5 +1,8 @@
 # Nolvya One — PHP/MySQL para HostGator
 
+
+Editor nolvya https://vscode.dev/github/RicckMatth/nolvyaone_project?utm_source=chatgpt.com&vscode-lang=pt-br
+
 Esta versão preserva o frontend interativo da Nolvya (Core, constelações, Flow Canvas, Time Machine, Simulation, Contas, Estudos, Radar etc.) e move **autenticação e persistência do workspace para PHP + MySQL**.
 
 ## O que mudou
