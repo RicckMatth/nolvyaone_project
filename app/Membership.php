@@ -21,7 +21,7 @@ final class Membership
         return ['level' => $level, 'name' => [1 => 'Membro Explorer', 2 => 'Membro Orbit', 3 => 'Membro One Premium'][$level],
             'score' => $score, 'milestones' => $milestones, 'nextAt' => $level === 1 ? 3 : null,
             'premium' => ['monthlyPrice' => 25, 'currency' => 'BRL', 'purchasesEnabled' => false, 'invitationOnly' => true, 'authorized' => $premiumAuthorized],
-            'features' => ['reports' => $level >= 2, 'export' => $level >= 3, 'encryptedBackup' => $level >= 3]];
+            'features' => ['reports' => $level >= 2, 'export' => $level >= 3, 'encryptedBackup' => $level >= 3, 'insights' => $level >= 3]];
     }
 
     /** Premium is granted only by a trusted, server-side allowlist (numeric account IDs). */
