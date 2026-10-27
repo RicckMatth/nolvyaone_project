@@ -1,0 +1,44 @@
+{
+  "id": "/",
+  "name": "Nolvya One — Seu universo conectado",
+  "short_name": "Nolvya One",
+  "description": "Projetos, metas e conhecimento conectados em um só espaço.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#08121b",
+  "theme_color": "#10372e",
+  "lang": "pt-BR",
+  "orientation": "any",
+  "categories": [
+    "productivity",
+    "business"
+  ],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Projetos",
+      "short_name": "Projetos",
+      "url": "/#/projects"
+    },
+    {
+      "name": "Meu universo",
+      "short_name": "Universo",
+      "url": "/#/core"
+    }
+  ]
+}
