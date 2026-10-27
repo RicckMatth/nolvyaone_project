@@ -8,6 +8,11 @@ if (PHP_SAPI !== 'cli') {
 }
 $root = dirname(__DIR__);
 $required = [
+    'app/Membership.php',
+    'public/api/membership.php',
+    'public/assets/one-universe.js',
+    'public/assets/one-universe.css',
+    'public/assets/one-crypto.js',
     'app/WorkspaceSnapshotService.php',
     'app/WorkspaceValidator.php',
     'app/RateLimiter.php',
@@ -43,3 +48,4 @@ if (!is_string($frontend) || strpos($frontend, 'captureBeforeReplacement') === f
 foreach ($errors as $error) fwrite(STDERR, "[ERROR] {$error}\n");
 if ($errors) exit(1);
 fwrite(STDOUT, "Release file gate passed. This does not validate runtime, database migrations, or browser behavior.\n");
+

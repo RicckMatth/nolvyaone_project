@@ -39,6 +39,7 @@ try {
         'workspaceState' => $state['state'],
         'workspaceVersion' => $state['version'],
         'features' => ['spreadsheets' => $spreadsheetSchemaReady],
+        'membership' => Membership::describe($state['state'] ?? []),
         'onboarding' => $onboarding,
         'tutorialProgress' => $tutorialProgress,
         'csrf' => Csrf::token(),
@@ -64,7 +65,10 @@ try {
     $assets = '<link rel="stylesheet" href="/assets/spreadsheets.css">'
         . '<script src="/assets/spreadsheet-formulas.js"></script>'
         . '<script src="/assets/spreadsheets.js"></script>'
-        . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261022-b">';
+        . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261022-b">'
+        . '<link rel="stylesheet" href="/assets/one-universe.css?v=20261027">'
+        . '<script defer src="/assets/one-crypto.js?v=20261027"></script>'
+        . '<script defer src="/assets/one-universe.js?v=20261027"></script>';
     $template = str_replace('</head>', $bootstrapScript . $assets . '</head>', $template);
 
     echo $template;
@@ -78,3 +82,4 @@ try {
     header('X-Request-ID: ' . $requestId);
     echo "Um erro interno ocorreu. Código: " . htmlspecialchars($requestId, ENT_QUOTES, 'UTF-8');
 }
+
