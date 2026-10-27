@@ -17,16 +17,16 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/assets/icon-192.png",
-      "type": "image/png",
+      "src": "/assets/one-app-icon.svg",
+      "type": "image/svg+xml",
       "sizes": "192x192",
       "purpose": "any"
     },
     {
-      "src": "/assets/icon-512.png",
-      "type": "image/png",
+      "src": "/assets/one-app-icon.svg",
+      "type": "image/svg+xml",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "shortcuts": [
