@@ -1,0 +1,17 @@
+const fs = require('fs'), vm=require('vm'), assert=require('node:assert/strict');
+const read = f => fs.readFileSync(f,'utf8');
+new vm.Script(read('public/assets/one-studio.js'), {filename:'one-studio.js'});
+new vm.Script(read('public/service-worker.js'), {filename:'service-worker.js'});
+const manifest=JSON.parse(read('public/manifest.webmanifest'));
+assert.equal(manifest.display,'standalone');
+assert.equal(manifest.scope,'/');
+assert.ok(manifest.icons.some(icon=>icon.sizes==='192x192'));
+assert.ok(manifest.icons.some(icon=>icon.sizes==='512x512'));
+for (const icon of manifest.icons) assert.ok(fs.existsSync('public'+icon.src),icon.src);
+assert.match(read('public/index.php'),/assets\/one-studio\.js/);
+assert.match(read('public/index.php'),/rel="manifest"/);
+assert.match(read('public/api/one-studio.php'),/Auth::requireUser\(\)/);
+assert.match(read('public/api/one-studio.php'),/Membership::isPremiumAuthorized/);
+assert.doesNotMatch(read('public/service-worker.js'),/caches\.open|cache\.put|localStorage/);
+assert.match(read('public/service-worker.js'),/Cache-Control.*no-store/);
+console.log('One Studio and PWA contract passed');
