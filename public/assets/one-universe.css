@@ -36,3 +36,7 @@ body.one-focus #sidebar,body.one-focus #bottomNav{display:none!important}body.on
 body.reduce-motion button,body.reduce-motion a,body.reduce-motion input,body.reduce-motion select{transition:none!important}
 body.one-focus .topbar{margin-left:0!important}
 body.high-contrast .one-cosmos{opacity:.3}
+
+.one-mobile-entry{display:none}
+@media(max-width:768px){.one-mobile-entry{display:inline-flex;align-items:center;justify-content:center}}
+html.nolvya-handset .one-mobile-entry{display:inline-flex;align-items:center;justify-content:center}

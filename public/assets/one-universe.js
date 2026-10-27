@@ -114,5 +114,7 @@
   function updateClock(){const left=Math.max(0,Math.ceil((focusEnd-Date.now())/1000));const text=focusEnd?`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`:'25:00';const el=dialog?.querySelector('.one-focus-clock');if(el)el.textContent=text;const exit=document.querySelector('.one-focus-exit');if(exit)exit.textContent=left?'Foco '+text+' · encerrar':'Sessão concluída · fechar';if(focusEnd&&left===0){clearInterval(focusTimer);document.body.classList.remove('one-focus');}}
   function startFocus(){if(!focusEnd||focusEnd<Date.now())focusEnd=Date.now()+25*60000;document.body.classList.add('one-focus');if(!document.querySelector('.one-focus-exit')){const b=document.createElement('button');b.className='one-focus-exit';b.onclick=stopFocus;document.body.append(b);}clearInterval(focusTimer);focusTimer=setInterval(updateClock,1000);updateClock();dialog.close();}
   function stopFocus(){focusEnd=0;clearInterval(focusTimer);document.body.classList.remove('one-focus');document.querySelector('.one-focus-exit')?.remove();updateClock();}
+  const topbar=document.querySelector('.topbar .row:last-child');
+  if(topbar){const entry=document.createElement('button');entry.className='one-mobile-entry';entry.textContent='✦ One';entry.setAttribute('aria-label','Abrir central Membro One');entry.onclick=openCenter;topbar.prepend(entry);}
   scan();
 })();

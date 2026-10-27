@@ -11,7 +11,7 @@ const server=http.createServer((req,res)=>{
 (async()=>{await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({headless:true});try{
  for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765');await page.waitForSelector('.one-nav');await page.waitForSelector('.one-cosmos');
  await page.screenshot({path:'/tmp/galaxy-'+width+'.png'});
- await page.locator('.one-nav').evaluate(e=>e.click());await page.waitForSelector('dialog[open]');await page.locator('#one-report').click();await page.getByText('Projeto <teste>',{exact:true}).waitFor();
+ await page.locator(width<768?'.one-mobile-entry':'.one-nav').click();await page.waitForSelector('dialog[open]');await page.locator('#one-report').click();await page.getByText('Projeto <teste>',{exact:true}).waitFor();
  const overflow=await page.locator('dialog').evaluate(el=>el.scrollWidth>el.clientWidth+2);if(overflow)throw Error('Dialog overflows '+width);
  await page.screenshot({path:'/tmp/membership-'+width+'.png'});
  await page.locator('#one-theme').selectOption('violet');await page.locator('#one-motion').uncheck();await page.locator('#one-focus').click();await page.waitForSelector('.one-focus-exit');await page.locator('.one-focus-exit').click();
