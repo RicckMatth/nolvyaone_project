@@ -12,6 +12,9 @@ check(Membership::describe($s)['premium']['monthlyPrice'] === 25, 'preco transpa
 check(Membership::describe($s)['premium']['purchasesEnabled'] === false, 'checkout desabilitado');
 check(!Membership::describe($s)['features']['export'], 'export premium bloqueado');
 check(Membership::describe($s, true)['features']['export'], 'export premium permitido para convidado');
+check(!Membership::describe($s)['features']['insights'], 'insights bloqueados sem convite');
+check(Membership::describe($s, true)['features']['insights'], 'insights habilitados com convite');
+check(Membership::insights($s)['blockedTasks'] === 2, 'analise de bloqueios');
 $r=Membership::report($s);
 check($r['projects'][0]['progress'] === 60 && $r['blocked'] === 2, 'report counts');
 $s['tasks'][0]['archived'] = true;
