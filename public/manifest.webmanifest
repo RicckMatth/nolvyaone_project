@@ -17,15 +17,21 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/assets/one-app-icon.svg",
-      "type": "image/svg+xml",
+      "src": "/assets/one-icon-192.png",
+      "type": "image/png",
       "sizes": "192x192",
-      "purpose": "any"
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/assets/one-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
     },
     {
       "src": "/assets/one-app-icon.svg",
       "type": "image/svg+xml",
-      "sizes": "512x512",
+      "sizes": "any",
       "purpose": "any"
     }
   ],
@@ -40,5 +46,6 @@
       "short_name": "Universo",
       "url": "/#/core"
     }
-  ]
+  ],
+  "screenshots": []
 }

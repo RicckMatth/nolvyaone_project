@@ -67,12 +67,13 @@ try {
         . '<script src="/assets/spreadsheet-formulas.js"></script>'
         . '<script src="/assets/spreadsheets.js"></script>'
         . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261022-b">'
-        . '<link rel="stylesheet" href="/assets/one-universe.css?v=20261027">'
+        . '<link rel="stylesheet" href="/assets/one-universe.css?v=20261027-b">'
         . '<script defer src="/assets/one-crypto.js?v=20261027"></script>'
-        . '<script defer src="/assets/one-universe.js?v=20261027"></script>'
-        . '<link rel="stylesheet" href="/assets/one-studio.css?v=20261027-a">'
-        . '<script defer src="/assets/one-studio.js?v=20261027-a"></script>';
-    $template = str_replace('</head>', $bootstrapScript . '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10372e">' . $assets . '</head>', $template);
+        . '<script defer src="/assets/one-universe.js?v=20261027-b"></script>'
+        . '<script defer src="/assets/one-universe-v2.js?v=20261027-b"></script>'
+        . '<link rel="stylesheet" href="/assets/one-studio.css?v=20261027-b">'
+        . '<script defer src="/assets/one-studio.js?v=20261027-b"></script>';
+    $template = str_replace('</head>', $bootstrapScript . '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10372e"><link rel="icon" type="image/png" href="/assets/one-icon-192.png">' . $assets . '</head>', $template);
 
     echo $template;
 } catch (Throwable $e) {

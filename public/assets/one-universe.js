@@ -58,7 +58,9 @@
     for(const star of g.stars){ctx.globalAlpha=.25+.5*(.5+.5*Math.sin(time*.0007+star.p));ctx.fillStyle='#d8ebff';ctx.beginPath();ctx.arc(star.x*w,star.y*h,star.r,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
   }
   const animated=()=>motion&&!reduce.matches&&!document.body.classList.contains('reduce-motion')&&!document.hidden;
-  function tick(now){raf=0;const elapsed=last?now-last:34;if(elapsed>=33){clock+=Math.min(elapsed,60);last=now;for(const g of galaxies.values())if(g.visible)draw(g,clock);}if(animated()&&[...galaxies.values()].some(g=>g.visible))raf=requestAnimationFrame(tick);}
+  // Cap animations to 30 FPS on phones, data-saver or modest CPUs; allow 60 FPS on desktops.
+  const frameMs = (innerWidth < 768 || navigator.connection?.saveData || (navigator.hardwareConcurrency || 8) <= 4) ? 33 : 16;
+  function tick(now){raf=0;const elapsed=last?now-last:frameMs;if(elapsed>=frameMs){clock+=Math.min(elapsed,60);last=now;for(const g of galaxies.values())if(g.visible)draw(g,clock);}if(animated()&&[...galaxies.values()].some(g=>g.visible))raf=requestAnimationFrame(tick);}
   function wake(){cancelAnimationFrame(raf);raf=0;last=0;for(const g of galaxies.values())if(g.visible)draw(g,clock);if(animated()&&[...galaxies.values()].some(g=>g.visible))raf=requestAnimationFrame(tick);}
   function scan(){
     for(const [shell,g] of galaxies)if(!shell.isConnected){g.ro.disconnect();g.io.disconnect();galaxies.delete(shell);}

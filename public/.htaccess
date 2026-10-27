@@ -13,3 +13,10 @@ DirectoryIndex index.php
 <FilesMatch "(?i)(^\.(?!well-known$)|(^|\.)env($|\.)|^composer\.(json|lock)$|^package(-lock)?\.json$|\.(sql|sqlite|db|log|bak|backup|old|orig|swp|swo|pem|key|p12|pfx)(\.|$)|~$)">
     Require all denied
 </FilesMatch>
+
+# Installable PWA assets (public, no authenticated data caching).
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+    AddType image/png .png
+    AddType image/svg+xml .svg
+</IfModule>

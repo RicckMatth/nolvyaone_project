@@ -12,11 +12,12 @@ declare(strict_types=1);
   <script src="/assets/mobile-detect.js?v=20261022-b"></script>
   <meta name="theme-color" content="#070a0b">
   <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/svg+xml" href="/assets/one-app-icon.svg">
+  <link rel="icon" type="image/png" href="/assets/one-icon-192.png">
   <meta name="description" content="Conheça o Nolvya One: organize seus projetos, tarefas, metas, ideias e conexões em um só universo digital.">
   <title>Nolvya One — Tudo que importa, conectado</title>
   <style nonce="<?= htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') ?>"><?php include dirname(__DIR__) . '/public/assets/welcome.css'; ?></style>
   <link rel="stylesheet" href="/assets/mobile-public.css?v=20261022-b">
+  <script defer src="/assets/one-pwa-public.js?v=20261027-b"></script>
 </head>
 <body>
 <a class="skip" href="#principal">Ir para o conteúdo principal</a>
