@@ -7,7 +7,7 @@ try {
     $workspace = WorkspaceRepository::currentWorkspace((int) $user['id']);
     $stored = WorkspaceRepository::state((int) $workspace['id']);
     $state = $stored['state'] ?? [];
-    $membership = Membership::describe($state);
+    $membership = Membership::describe($state, Membership::isPremiumAuthorized((int)$user['id']));
     $action = $_GET['action'] ?? 'status';
     if (!in_array($action, ['status', 'report', 'export', 'backup'], true)) Response::json(['error' => 'Ação inválida.'], 422);
     if ($action === 'status') Response::json(['ok' => true, 'membership' => $membership]);
