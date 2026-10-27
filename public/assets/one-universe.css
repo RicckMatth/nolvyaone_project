@@ -40,3 +40,5 @@ body.high-contrast .one-cosmos{opacity:.3}
 .one-mobile-entry{display:none}
 @media(max-width:768px){.one-mobile-entry{display:inline-flex;align-items:center;justify-content:center}}
 html.nolvya-handset .one-mobile-entry{display:inline-flex;align-items:center;justify-content:center}
+
+.one-premium-notice{border:1px solid #ba9cff79;background:linear-gradient(125deg,#272042,#122339);border-radius:16px;padding:18px 20px;margin:22px 0}.one-premium-notice strong{display:block;color:#e8d8ff;font-size:19px}.one-premium-notice p{margin:10px 0}.one-premium-notice button{border:1px solid #ba9cff;background:#262044;color:#f0e7ff;border-radius:12px;padding:10px 16px}.one-tier:last-child{border-color:#a184d77a}.one-tier:last-child:not(.active){opacity:.9}

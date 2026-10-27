@@ -7,12 +7,13 @@ try {
     $workspace = WorkspaceRepository::currentWorkspace((int) $user['id']);
     $stored = WorkspaceRepository::state((int) $workspace['id']);
     $state = $stored['state'] ?? [];
-    $membership = Membership::describe($state);
+    $membership = Membership::describe($state, Membership::isPremiumAuthorized((int)$user['id']));
     $action = $_GET['action'] ?? 'status';
-    if (!in_array($action, ['status', 'report', 'export', 'backup'], true)) Response::json(['error' => 'Ação inválida.'], 422);
+    if (!in_array($action, ['status', 'report', 'export', 'backup', 'insights'], true)) Response::json(['error' => 'Ação inválida.'], 422);
     if ($action === 'status') Response::json(['ok' => true, 'membership' => $membership]);
-    $feature = ['report' => 'reports', 'export' => 'export', 'backup' => 'encryptedBackup'][$action];
+    $feature = ['report' => 'reports', 'export' => 'export', 'backup' => 'encryptedBackup', 'insights' => 'insights'][$action];
     if (!$membership['features'][$feature]) Response::json(['error' => 'Recurso ainda não liberado para o nível deste workspace.'], 403);
+    if ($action === 'insights') Response::json(['ok' => true, 'insights' => Membership::insights($state)]);
     if ($action === 'backup') Response::json(['ok' => true, 'state' => $state, 'version' => $stored['version']]);
     $report = Membership::report($state);
     if ($action === 'report') Response::json(['ok' => true, 'report' => $report]);
