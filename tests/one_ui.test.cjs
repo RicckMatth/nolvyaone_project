@@ -14,7 +14,7 @@ const server=http.createServer((req,res)=>{
  await page.locator(width<768?'.one-mobile-entry':'.one-nav').click();await page.waitForSelector('dialog[open]');await page.locator('#one-report').click();await page.getByText('Projeto <teste>',{exact:true}).waitFor();
  const overflow=await page.locator('dialog').evaluate(el=>el.scrollWidth>el.clientWidth+2);if(overflow)throw Error('Dialog overflows '+width);
  await page.screenshot({path:'/tmp/membership-'+width+'.png'});
- await page.locator('#one-theme').selectOption('violet');await page.locator('#one-motion').uncheck();await page.locator('#one-focus').click();await page.waitForSelector('.one-focus-exit');await page.locator('.one-focus-exit').click();
+ await page.locator('#one-upgrade').click();await page.locator('.one-status').getByText('Premium', {exact:false}).waitFor();await page.locator('#one-theme').selectOption('violet');await page.locator('#one-motion').uncheck();await page.locator('#one-focus').click();await page.waitForSelector('.one-focus-exit');await page.locator('.one-focus-exit').click();
  await page.evaluate(()=>location.hash='#/projects');await page.waitForTimeout(150);if(await page.locator('.one-cosmos').count())throw Error('Detached galaxy was retained');await page.evaluate(()=>location.hash='#/core');await page.waitForTimeout(300);const canvases=await page.locator('.one-cosmos').count();if(canvases!==1)throw Error('canvas lifecycle '+canvases);
  if(errors.length)throw Error(errors.join('\n'));console.log('PASS UI '+width+'px, report escaping, focus, theme, route lifecycle');await page.close();}
  }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

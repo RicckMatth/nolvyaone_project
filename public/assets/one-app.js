@@ -29,12 +29,12 @@
           <section class="one-app-highlights"><div><span>PROJETOS</span><strong id="one-app-projects">0</strong></div><div><span>TAREFAS</span><strong id="one-app-tasks">0</strong></div><div><span>CONCLUÍDAS</span><strong id="one-app-done">0</strong></div></section>
           <section class="one-app-block"><div class="one-app-blockhead"><h3>Acesso rápido</h3><span>SEUS ESPAÇOS</span></div><div class="one-app-shortcuts">
           <button data-one-route="#/projects"><span>◈</span>Projetos</button>
-          <button data-one-route="#/tasks"><span>✓</span>Tarefas</button>
-          <button data-one-route="#/goals"><span>◎</span>Metas</button>
+          <button data-one-route="#/pulse"><span>✓</span>Atividades</button>
+          <button data-one-route="#/timeline"><span>◎</span>Linha do tempo</button>
           <button data-one-route="#/core"><span>✧</span>Galáxias</button></div></section>
           <section class="one-app-feature"><span>MEMBRO ONE</span><h3 id="one-app-level">Membro Explorer</h3><p>Conquiste o Orbit gratuitamente. One Premium: R$ 25/mês, somente para usuários selecionados e ainda indisponível para compra.</p><button id="one-app-plan">Ver minha progressão</button></section>
           <section class="one-app-install"><h3>Leve o Nolvya no bolso</h3><p>Esta é uma primeira experiência instalável pela web. Os dados exigem conexão e permanecem no seu workspace atual.</p><button id="one-app-install">Como instalar no celular</button><p class="one-app-install-note" aria-live="polite"></p></section>
-        </div><nav class="one-app-tabbar" aria-label="Atalhos do aplicativo"><button data-one-route="#/core"><span>⌂</span>Início</button><button data-one-route="#/projects"><span>◈</span>Projetos</button><button data-one-route="#/tasks"><span>☑</span>Tarefas</button><button data-one-route="#/settings"><span>⚙</span>Ajustes</button></nav>
+        </div><nav class="one-app-tabbar" aria-label="Atalhos do aplicativo"><button data-one-route="#/home"><span>⌂</span>Início</button><button data-one-route="#/projects"><span>◈</span>Projetos</button><button data-one-route="#/pulse"><span>☑</span>Atividades</button><button data-one-route="#/settings"><span>⚙</span>Ajustes</button></nav>
       </div>`;
       document.body.append(dialog);
       dialog.querySelector('.one-app-close').onclick=()=>dialog.close();
@@ -58,6 +58,7 @@
     dialog.querySelector('.one-app-install-note').textContent='';
     updateInstall();
     if(!dialog.open)dialog.showModal();
+    fetch('/api/membership.php?action=status',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{if(data?.membership&&dialog?.open)dialog.querySelector('#one-app-level').textContent=data.membership.name;}).catch(()=>{});
   }
   const topbar=document.querySelector('.topbar .row:last-child');
   if(topbar){const entry=document.createElement('button');entry.type='button';entry.className='one-app-entry';entry.textContent='◈ App';entry.setAttribute('aria-label','Visualizar Nolvya One para celular');entry.addEventListener('click',open);topbar.prepend(entry);}
