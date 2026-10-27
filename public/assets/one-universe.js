@@ -5,7 +5,7 @@
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let membership = boot.membership, theme = 'aurora', motion = true;
   try { theme = localStorage.getItem('nolvya:galaxy') || theme; motion = localStorage.getItem('nolvya:motion') !== 'off'; } catch {}
-  const palettes = {aurora:['#54e5bb','#669bff'], violet:['#c48cff','#6eaaff'], solar:['#ffbd75','#f179b5']};
+  const palettes = {aurora:['#54e5bb','#669bff'], violet:['#c48cff','#6eaaff'], solar:['#ffbd75','#f179b5'], midnight:['#4dd8ff','#7e80f0'], emerald:['#64ffd0','#40c2a4']};
   if (!palettes[theme]) theme = 'aurora';
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const galaxies = new Map();
@@ -29,7 +29,9 @@
     let seed = 19027;
     const random = () => {seed = (1664525 * seed + 1013904223) >>> 0;return seed / 4294967296;};
     const stars = Array.from({length:innerWidth < 768 ? 65 : 130}, () => ({x:random(),y:random(),r:.35+random()*1.15,p:random()*6.28}));
-    const instance = {canvas,ctx,texture,stars,w:1,h:1,visible:false};
+    const instance = {canvas,ctx,texture,stars,w:1,h:1,visible:false,pointer:{x:0,y:0}};
+    shell.addEventListener('pointermove', e => {if(!animated() || e.pointerType==='touch')return;const b=shell.getBoundingClientRect();instance.pointer.x=(e.clientX-b.left)/Math.max(1,b.width)-.5;instance.pointer.y=(e.clientY-b.top)/Math.max(1,b.height)-.5;},{passive:true});
+    shell.addEventListener('pointerleave',()=>{instance.pointer.x=instance.pointer.y=0;},{passive:true});
     instance.build = () => {
       g.clearRect(0,0,640,640);
       const [a,b] = palettes[theme];
@@ -52,7 +54,7 @@
   }
   function draw(g,time){
     const {ctx,w,h}=g;ctx.clearRect(0,0,w,h);
-    ctx.save();ctx.translate(w*.51,h*.48);ctx.scale(1,.6);ctx.rotate(time*.000018);const size=Math.max(w*.85,h*1.35);ctx.drawImage(g.texture,-size/2,-size/2,size,size);ctx.restore();
+    ctx.save();ctx.translate(w*.51+g.pointer.x*28,h*.48+g.pointer.y*18);ctx.scale(1,.6);ctx.rotate(time*.000018);const size=Math.max(w*.85,h*1.35);ctx.drawImage(g.texture,-size/2,-size/2,size,size);ctx.restore();
     for(const star of g.stars){ctx.globalAlpha=.25+.5*(.5+.5*Math.sin(time*.0007+star.p));ctx.fillStyle='#d8ebff';ctx.beginPath();ctx.arc(star.x*w,star.y*h,star.r,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
   }
   const animated=()=>motion&&!reduce.matches&&!document.body.classList.contains('reduce-motion')&&!document.hidden;
@@ -85,7 +87,7 @@
       <section class="one-premium-notice"><strong>✦ One Premium — R$ 25/mês</strong><p>O Premium foi liberado apenas para alguns usuários do sistema, porém ainda não está disponível para compra.</p><button type="button" id="one-premium-info">Conhecer o Premium</button></section>
       <ul class="one-milestones">${m.milestones.map(x=>`<li class="${x.done?'done':''}">${x.done?'✓':'○'} ${escape(x.label)}</li>`).join('')}</ul>
       <div class="one-actions"><button id="one-refresh">Atualizar progresso</button><span>Após salvar suas alterações, atualize os marcos.</span></div>
-      <section class="one-section"><h3>Atmosfera da galáxia</h3><div class="one-actions"><label>Paleta <select id="one-theme">${[['aurora','Aurora'],['violet','Nebulosa violeta'],['solar','Poeira solar']].map(([v,l])=>`<option value="${v}" ${theme===v?'selected':''}>${l}</option>`).join('')}</select></label><label><input id="one-motion" type="checkbox" ${motion?'checked':''}> Movimento ambiente</label></div><p>A preferência de movimento reduzido do dispositivo e do Nolvya sempre tem prioridade.</p></section>
+      <section class="one-section"><h3>Atmosfera da galáxia</h3><div class="one-actions"><label>Paleta <select id="one-theme">${[['aurora','Aurora'],['violet','Nebulosa violeta'],['solar','Poeira solar'],['midnight','Mar profundo'],['emerald','Jardim estelar']].map(([v,l])=>`<option value="${v}" ${theme===v?'selected':''}>${l}</option>`).join('')}</select></label><label><input id="one-motion" type="checkbox" ${motion?'checked':''}> Movimento ambiente</label></div><p>A preferência de movimento reduzido do dispositivo e do Nolvya sempre tem prioridade.</p></section>
       <section class="one-section"><h3>Sessão de foco</h3><p>Reserve 25 minutos para sua próxima tarefa. O cronômetro continua enquanto você navega nesta aba.</p><div class="one-focus-clock" aria-label="Tempo restante">25:00</div><div class="one-actions"><button id="one-focus">${focusEnd?'Voltar ao foco':'Iniciar foco'}</button><button id="one-stop">Encerrar foco</button></div></section>
       <section class="one-section"><h3>Inteligência do portfólio · nível 2</h3><div class="one-actions"><button id="one-report" ${m.features.reports?'':'disabled'}>Analisar projetos</button><button id="one-export" ${m.features.export?'':'disabled'}>Exportar CSV · nível 3</button></div><div id="one-report-content"></div></section>
       <section class="one-section"><h3>One Insights · análise exclusiva Premium</h3><p>Diagnóstico do progresso e dos bloqueios, com orientação baseada nos dados reais de seus projetos.</p><button id="one-insights" ${m.features.insights?'':'disabled'}>Gerar diagnóstico Premium</button><div id="one-insights-content" aria-live="polite"></div></section>
