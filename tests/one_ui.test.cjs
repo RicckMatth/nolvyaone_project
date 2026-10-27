@@ -34,7 +34,7 @@ const server=http.createServer((req,res)=>{
  const studioOverflow=await page.locator('.studio-dialog').evaluate(el=>el.scrollWidth>el.clientWidth+2);
  if(studioOverflow)throw Error('Studio overflow '+width);
  await page.locator('.studio-tabs [data-tab="quests"]').click();
- await page.getByText('Concluir tarefas',{exact:true}).waitFor();
+ await page.locator('.studio-quests article').filter({hasText:'Concluir tarefas'}).first().waitFor();
  await page.locator('.studio-tabs [data-tab="templates"]').click();
  await page.getByText('Modelo CSV',{exact:true}).waitFor();
  await page.locator('.studio-tabs [data-tab="guide"]').click();
