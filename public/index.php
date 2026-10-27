@@ -68,7 +68,11 @@ try {
         . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261022-b">'
         . '<link rel="stylesheet" href="/assets/one-universe.css?v=20261027">'
         . '<script defer src="/assets/one-crypto.js?v=20261027"></script>'
-        . '<script defer src="/assets/one-universe.js?v=20261027"></script>';
+        . '<script defer src="/assets/one-universe.js?v=20261027-b"></script>'
+        . '<link rel="stylesheet" href="/assets/one-app.css?v=20261027-b">'
+        . '<script defer src="/assets/one-app.js?v=20261027-b"></script>'
+        . '<link rel="manifest" href="/manifest.webmanifest">'
+        . '<meta name="theme-color" content="#07121a">';
     $template = str_replace('</head>', $bootstrapScript . $assets . '</head>', $template);
 
     echo $template;
