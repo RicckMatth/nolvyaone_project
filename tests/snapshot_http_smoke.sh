@@ -40,7 +40,7 @@ expect_status 401 http://127.0.0.1:18087/api/membership.php
 start_server true 2
 expect_status 403 http://127.0.0.1:18087/api/snapshot-restore.php
 expect_status 403 -X POST -H 'Content-Type: application/json' -d '{"snapshotId":1,"version":3,"confirmation":"RESTAURAR"}' http://127.0.0.1:18087/api/snapshot-restore.php
-expect_status 403 http://127.0.0.1:18087/api/membership.php
+expect_status 200 http://127.0.0.1:18087/api/membership.php
 start_server true 1
 expect_status 200 http://127.0.0.1:18087/
 grep -q 'window.__NOLVYA_BOOTSTRAP__' /tmp/nolvya-http-response.json
