@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in tests/WorkspaceValidatorTest.php tests/SecurityBoundaryTest.php tests/DomainProjectionMapperTest.php tests/GoogleOAuthTest.php tests/workspace_render_security.php; do
+          for file in tests/WorkspaceValidatorTest.php tests/SecurityBoundaryTest.php tests/DomainProjectionMapperTest.php tests/GoogleOAuthTest.php tests/MembershipTest.php tests/workspace_render_security.php; do
             if [[ -f "$file" ]]; then
               echo "Executando $file"
               php "$file"
@@ -150,6 +150,9 @@ jobs:
           node tests/spreadsheets_contract.test.cjs
           node --check public/assets/mobile-detect.js
           node tests/mobile_layout.test.cjs
+          node --check public/assets/one-universe.js
+          node --check public/assets/one-crypto.js
+          node --test tests/one_crypto.test.cjs
 
       - name: Proteger os caminhos de substituicao do workspace
         shell: bash
@@ -180,6 +183,24 @@ jobs:
           must(html.includes('executeSnapshotRestore') && html.includes('confirmDestructiveAction("antes-restauracao")'), 'Restore UI guard missing');
           console.log('Workspace destructive operation guards present');
           NODE
+
+      - name: Validar universo e central One no navegador desktop e celular
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/one-ui" playwright@1.58.2
+          "$RUNNER_TEMP/one-ui/node_modules/.bin/playwright" install --with-deps chromium
+          PLAYWRIGHT_MODULE="$RUNNER_TEMP/one-ui/node_modules/playwright" node tests/one_ui.test.cjs
+
+      - name: Guardar capturas da central One
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: one-ui-${{ github.sha }}
+          path: |
+            /tmp/galaxy-*.png
+            /tmp/membership-*.png
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Conferir arquivos do pacote antes de liberar
         shell: bash
@@ -212,3 +233,4 @@ jobs:
 
       - name: Verificar que a automacao nao publica em producao
         run: echo "Somente validacao; nenhum deploy executado."
+

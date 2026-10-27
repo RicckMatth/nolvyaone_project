@@ -36,9 +36,11 @@ expect_status 302 -D /tmp/nolvya-http-headers.txt http://127.0.0.1:18087/auth/go
 grep -qi 'Location: /login.php?google=unavailable' /tmp/nolvya-http-headers.txt
 expect_status 200 http://127.0.0.1:18087/login.php
 expect_status 401 http://127.0.0.1:18087/api/snapshot-restore.php
+expect_status 401 http://127.0.0.1:18087/api/membership.php
 start_server true 2
 expect_status 403 http://127.0.0.1:18087/api/snapshot-restore.php
 expect_status 403 -X POST -H 'Content-Type: application/json' -d '{"snapshotId":1,"version":3,"confirmation":"RESTAURAR"}' http://127.0.0.1:18087/api/snapshot-restore.php
+expect_status 403 http://127.0.0.1:18087/api/membership.php
 start_server true 1
 expect_status 200 http://127.0.0.1:18087/
 grep -q 'window.__NOLVYA_BOOTSTRAP__' /tmp/nolvya-http-response.json
@@ -48,4 +50,11 @@ if grep -q 'Tudo que importa' /tmp/nolvya-http-response.json; then
 fi
 expect_status 419 -X POST -H 'Content-Type: application/json' -d '{"snapshotId":1,"version":3,"confirmation":"RESTAURAR"}' http://127.0.0.1:18087/api/snapshot-restore.php
 expect_status 405 -X DELETE http://127.0.0.1:18087/api/snapshot-restore.php
+expect_status 200 http://127.0.0.1:18087/api/membership.php
+grep -q '"level":1' /tmp/nolvya-http-response.json
+expect_status 403 'http://127.0.0.1:18087/api/membership.php?action=report'
+expect_status 403 'http://127.0.0.1:18087/api/membership.php?action=export&level=3'
+expect_status 403 'http://127.0.0.1:18087/api/membership.php?action=backup'
+expect_status 405 -X POST http://127.0.0.1:18087/api/membership.php
 echo "PASS: public landing, normal login, Google disabled safely, authenticated app, HTTP 401/403/419/405"
+
