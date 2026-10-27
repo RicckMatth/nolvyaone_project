@@ -23,14 +23,14 @@ const server=http.createServer((req,res)=>{
 (async()=>{await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({headless:true});try{
  for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('BROWSER ERROR',e.message);});page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE ERROR',m.text());});await page.goto('http://127.0.0.1:8765/#/core');await page.waitForSelector(width<768?'.one-mobile-entry':'.one-nav');await page.screenshot({path:'/tmp/galaxy-'+width+'.png'});await page.waitForSelector('.one-cosmos');
  await page.screenshot({path:'/tmp/galaxy-'+width+'.png'});
- await page.locator(width<768?'.one-mobile-entry':'.one-nav').click();await page.waitForSelector('dialog[open]');await page.locator('#one-report').click();await page.getByText('Projeto <teste>',{exact:true}).waitFor();
+ await page.locator(width<768?'.one-mobile-entry':'.one-nav').click();await page.waitForSelector('dialog[open]');await page.locator('#one-report').click();await page.locator('.one-dialog').getByText('Projeto <teste>',{exact:true}).waitFor();
  const overflow=await page.locator('dialog').evaluate(el=>el.scrollWidth>el.clientWidth+2);if(overflow)throw Error('Dialog overflows '+width);
  await page.screenshot({path:'/tmp/membership-'+width+'.png'});
  await page.locator('#one-theme').selectOption('violet');await page.locator('#one-motion').uncheck();await page.locator('#one-focus').click();await page.waitForSelector('.one-focus-exit');await page.locator('.one-focus-exit').click();
  await page.evaluate(()=>location.hash='#/projects');await page.waitForTimeout(150);if(await page.locator('.one-cosmos').count())throw Error('Detached galaxy was retained');await page.evaluate(()=>location.hash='#/core');await page.waitForTimeout(300);const canvases=await page.locator('.one-cosmos').count();if(canvases!==1)throw Error('canvas lifecycle '+canvases);
  await page.locator(width<768?'.studio-mobile':'.studio-nav').click();
  await page.waitForSelector('.studio-dialog[open]');
- await page.getByText('Projeto <teste>',{exact:true}).waitFor();
+ await page.locator('.studio-dialog').getByText('Projeto <teste>',{exact:true}).waitFor();
  const studioOverflow=await page.locator('.studio-dialog').evaluate(el=>el.scrollWidth>el.clientWidth+2);
  if(studioOverflow)throw Error('Studio overflow '+width);
  await page.locator('.studio-tabs [data-tab="quests"]').click();
