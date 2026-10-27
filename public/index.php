@@ -39,7 +39,7 @@ try {
         'workspaceState' => $state['state'],
         'workspaceVersion' => $state['version'],
         'features' => ['spreadsheets' => $spreadsheetSchemaReady],
-        'membership' => Membership::describe($state['state'] ?? []),
+        'membership' => Membership::describe($state['state'] ?? [], Membership::earlyAccessForUser($user)),
         'onboarding' => $onboarding,
         'tutorialProgress' => $tutorialProgress,
         'csrf' => Csrf::token(),
