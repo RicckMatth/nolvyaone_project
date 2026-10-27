@@ -13,3 +13,8 @@ DirectoryIndex index.php
 <FilesMatch "(?i)(^\.(?!well-known$)|(^|\.)env($|\.)|^composer\.(json|lock)$|^package(-lock)?\.json$|\.(sql|sqlite|db|log|bak|backup|old|orig|swp|swo|pem|key|p12|pfx)(\.|$)|~$)">
     Require all denied
 </FilesMatch>
+
+# Serve the installable Nolvya web application manifest with its proper MIME type.
+<IfModule mod_mime.c>
+    AddType application/manifest+json .webmanifest
+</IfModule>

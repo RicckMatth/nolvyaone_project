@@ -15,6 +15,7 @@ declare(strict_types=1);
   <title>Nolvya One — Tudo que importa, conectado</title>
   <style nonce="<?= htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') ?>"><?php include dirname(__DIR__) . '/public/assets/welcome.css'; ?></style>
   <link rel="stylesheet" href="/assets/mobile-public.css?v=20261022-b">
+  <link rel="stylesheet" href="/assets/one-pricing.css?v=20261027-b">
 </head>
 <body>
 <a class="skip" href="#principal">Ir para o conteúdo principal</a>
@@ -28,6 +29,7 @@ declare(strict_types=1);
     </a>
     <nav class="nav-links" aria-label="Navegação principal">
       <a href="#recursos">Recursos</a>
+      <a href="#planos">Níveis e Premium</a>
       <a href="#experiencia">Como funciona</a>
       <a href="#sobre">Sobre</a>
     </nav>
@@ -134,6 +136,14 @@ declare(strict_types=1);
       <div class="manifesto-copy"><span class="eyebrow">PENSADO PARA QUEM CRIA</span><h2 id="manifesto-title">Sua vida não acontece<br>em <em>caixinhas separadas.</em></h2><p>O Nolvya One foi pensado para reunir diferentes partes da sua jornada em um ambiente que faz sentido: da primeira ideia ao próximo projeto, do que você precisa fazer ao que deseja conquistar.</p><a href="/login.php" class="text-link">Conheça seu espaço <span aria-hidden="true">→</span></a></div>
     </section>
 
+    <section id="planos" class="one-pricing" aria-labelledby="one-pricing-title">
+      <div class="one-pricing-head"><span class="eyebrow">EVOLUA NO SEU RITMO</span><h2 id="one-pricing-title">Sua jornada começa grátis.<br><span>O próximo universo é One.</span></h2><p>Organize seus projetos, desbloqueie o nível 2 por conquistas e conheça os benefícios do Premium.</p></div>
+      <div class="one-pricing-grid">
+        <article class="one-price-card"><span class="one-price-level">NÍVEL 1 · EXPLORER</span><h3>Comece a explorar</h3><div class="one-price-value">Grátis</div><p>Organize tarefas, projetos, metas, ideias e descubra suas galáxias.</p><span class="one-price-foot">Disponível para todos</span></article>
+        <article class="one-price-card one-price-orbit"><span class="one-price-level">NÍVEL 2 · ORBIT</span><h3>Evolua com conquistas</h3><div class="one-price-value">Grátis</div><p>Complete três marcos e desbloqueie relatórios de portfólio e indicadores de progresso.</p><span class="one-price-foot">Desbloqueado por conquistas</span></article>
+        <article class="one-price-card one-price-premium"><span class="one-price-level">NÍVEL 3 · ONE PREMIUM</span><h3>Seu universo sem limites</h3><div class="one-price-value">R$ 25 <small>/mês</small></div><p>Insights avançados, relatórios exportáveis e backups privados criptografados.</p><strong class="one-premium-status">Acesso antecipado para usuários selecionados</strong><span class="one-price-foot">Ainda não disponível para compra. Nenhuma cobrança é realizada.</span></article>
+      </div>
+    </section>
     <section id="sobre" class="final-cta"><span class="eyebrow">SEU PRÓXIMO CAPÍTULO COMEÇA AQUI</span><h2>Seu universo merece<br>um lugar só dele.</h2><p>Entre no Nolvya One e continue construindo o que importa.</p><a class="btn btn-primary" href="/login.php">Acessar Nolvya One <span aria-hidden="true">↗</span></a></section>
   </main>
   <footer class="footer"><a class="wordmark" href="/"><span class="mark mini" aria-hidden="true">✳</span><span>NOLVYA <strong>ONE</strong></span></a><span>Feito para conectar o que importa.</span><span>© <?= date('Y') ?> Nolvya One</span></footer>
