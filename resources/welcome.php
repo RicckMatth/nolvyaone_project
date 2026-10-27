@@ -11,6 +11,8 @@ declare(strict_types=1);
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script src="/assets/mobile-detect.js?v=20261022-b"></script>
   <meta name="theme-color" content="#070a0b">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/assets/one-app-icon.svg">
   <meta name="description" content="Conheça o Nolvya One: organize seus projetos, tarefas, metas, ideias e conexões em um só universo digital.">
   <title>Nolvya One — Tudo que importa, conectado</title>
   <style nonce="<?= htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') ?>"><?php include dirname(__DIR__) . '/public/assets/welcome.css'; ?></style>
