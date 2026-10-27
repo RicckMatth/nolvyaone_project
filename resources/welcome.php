@@ -30,6 +30,7 @@ declare(strict_types=1);
       <a href="#recursos">Recursos</a>
       <a href="#experiencia">Como funciona</a>
       <a href="#sobre">Sobre</a>
+      <a href="#planos">Planos</a>
     </nav>
     <a class="nav-enter" href="/login.php">Entrar <span aria-hidden="true">↗</span></a>
   </header>
@@ -128,6 +129,8 @@ declare(strict_types=1);
         <article class="feature-card"><span class="feature-icon">◷</span><span class="feature-number">04 / VISUALIZAR</span><h3>Seu tempo, sua história</h3><p>Use a linha do tempo e as diferentes visualizações para entender sua jornada.</p><span class="feature-arrow" aria-hidden="true">↗</span></article>
       </div>
     </section>
+
+    <section id="planos" class="one-plan-section" aria-labelledby="one-plan-heading"><div class="one-plan-header"><span class="eyebrow">EVOLUA NO SEU RITMO</span><h2 id="one-plan-heading">Uma jornada gratuita. Um universo Premium.</h2><p>O nível Orbit é conquistado com sua evolução. O One Premium oferece ferramentas avançadas para quem quer ir mais longe.</p></div><div class="one-plan-grid"><article><small>NÍVEL 1</small><h3>Explorer</h3><strong>Grátis</strong><p>Projetos, tarefas, metas e seu universo conectado.</p></article><article><small>NÍVEL 2 · POR CONQUISTAS</small><h3>Orbit</h3><strong>Grátis</strong><p>Relatórios de portfólio e análise de progresso. Desbloqueie concluindo conquistas.</p></article><article class="featured"><small>NÍVEL 3 · ACESSO ANTECIPADO</small><h3>One Premium</h3><strong>R$ 25 <span>/ mês</span></strong><p>Exportação avançada, backup protegido e recursos exclusivos em evolução.</p><p class="one-preview-note">O Premium foi liberado apenas para alguns usuários do sistema, porém ainda não está disponível para compra.</p><span class="one-unavailable">Compra indisponível no momento</span></article></div></section>
 
     <section id="experiencia" class="manifesto" aria-labelledby="manifesto-title">
       <div class="manifesto-art" aria-hidden="true"><span class="outer-orbit"></span><span class="inner-orbit"></span><span class="center-star">✳</span><span class="spark spark-a">✧</span><span class="spark spark-b">✦</span></div>
