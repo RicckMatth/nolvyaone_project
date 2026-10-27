@@ -42,3 +42,20 @@ body.high-contrast .one-cosmos{opacity:.3}
 html.nolvya-handset .one-mobile-entry{display:inline-flex;align-items:center;justify-content:center}
 
 .one-premium-notice{border:1px solid #ba9cff79;background:linear-gradient(125deg,#272042,#122339);border-radius:16px;padding:18px 20px;margin:22px 0}.one-premium-notice strong{display:block;color:#e8d8ff;font-size:19px}.one-premium-notice p{margin:10px 0}.one-premium-notice button{border:1px solid #ba9cff;background:#262044;color:#f0e7ff;border-radius:12px;padding:10px 16px}.one-tier:last-child{border-color:#a184d77a}.one-tier:last-child:not(.active){opacity:.9}
+
+/* Phase 2: galaxy explorer controls and subtle nebula depth; the SVG still owns navigation. */
+.graph-shell.one-universe-v2{isolation:isolate;background:radial-gradient(ellipse 64% 55% at 65% 43%,#15465b5d,transparent 82%),radial-gradient(ellipse 55% 60% at 28% 67%,#28405b30,transparent 78%),#090f19}
+.graph-shell.one-universe-v2 .one-cosmos{z-index:0;opacity:.87}
+.graph-shell.one-universe-v2 > svg{position:relative;z-index:1}
+.one-orbit-toolbar{position:absolute;right:13px;top:14px;z-index:5;display:flex;align-items:center;gap:5px;padding:5px;border:1px solid #6bc9af45;border-radius:13px;background:#07131ad9;backdrop-filter:blur(14px)}
+.one-orbit-toolbar button{width:36px;height:36px;min-width:36px;padding:6px;border:1px solid #59847755;border-radius:9px;background:#1a3638;color:#baf8dd;font-size:20px;line-height:1;cursor:pointer}
+.one-orbit-toolbar button:hover{background:#235752}
+.one-orbit-toolbar button:focus-visible{outline:2px solid #b6ffe1;outline-offset:2px}
+.one-universe-help{position:absolute;z-index:5;bottom:15px;right:15px;max-width:min(340px,70%);padding:8px 11px;border:1px solid #508f8b66;background:#091820ea;backdrop-filter:blur(9px);border-radius:11px;color:#a3d5cc;font-size:12px}
+.one-universe-help summary{list-style-position:inside;cursor:pointer}
+.one-universe-help p{font-size:12px;margin:9px 2px;line-height:1.5;color:#c7e5df}
+.graph-shell.one-universe-v2.one-immersive{position:fixed!important;inset:12px;z-index:110;height:calc(100dvh - 24px)!important;width:calc(100vw - 24px)!important;max-width:none!important;min-height:0!important;border-radius:20px;box-shadow:0 0 0 30px #050a10d9,0 45px 120px #000b}
+.graph-shell.one-immersive > svg{min-height:100%!important;height:100%!important}
+.graph-shell.one-immersive .one-orbit-toolbar{top:19px;right:19px}
+@media(max-width:650px){.one-orbit-toolbar{top:9px;right:9px;padding:3px;gap:3px}.one-orbit-toolbar button{height:38px;width:38px;min-width:38px}.one-universe-help{max-width:58%;font-size:11px;bottom:10px;right:10px}.graph-shell.one-universe-v2.one-immersive{inset:4px;width:calc(100vw - 8px)!important;height:calc(100dvh - 8px)!important;border-radius:13px}}
+@media(prefers-reduced-motion:reduce){.graph-shell.one-universe-v2 *{scroll-behavior:auto!important}}

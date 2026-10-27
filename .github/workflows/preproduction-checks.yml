@@ -156,6 +156,9 @@ jobs:
           node --check public/assets/one-studio.js
           node --check public/service-worker.js
           node tests/one_studio_contract.test.cjs
+          node --check public/assets/one-universe-v2.js
+          node --check public/assets/one-pwa-public.js
+          node tests/one_platform_phase2_contract.test.cjs
 
       - name: Proteger os caminhos de substituicao do workspace
         shell: bash

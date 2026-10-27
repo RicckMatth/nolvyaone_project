@@ -4,7 +4,9 @@ const root=require('path').resolve(__dirname,'..');
 const membership={level:3,name:'Membro One Premium',score:6,nextAt:null,milestones:['Projeto','Tarefas','Conclusões','Meta','Conexões','Constelação'].map(label=>({label,done:true})),features:{reports:true,export:true,encryptedBackup:true}};
 const boot={user:{publicId:'test',name:'Teste',email:'test@example.invalid'},workspace:{publicId:'w',name:'Teste',role:'owner'},workspaceState:null,workspaceVersion:0,features:{spreadsheets:false},membership,onboarding:{complete:true},tutorialProgress:{home:{dismissed:true},core:{dismissed:true}},csrf:'test',endpoints:{save:'/api/save.php',onboarding:'/api/onboarding.php',tutorial:'/api/tutorial.php'}};
 const server=http.createServer((req,res)=>{
- if(req.url.startsWith('/assets/')){const file=root+'/public'+req.url.split('?')[0];res.setHeader('Content-Type',file.endsWith('.css')?'text/css':'application/javascript');return res.end(fs.readFileSync(file));}
+ if(req.url === '/service-worker.js'){res.setHeader('Content-Type','application/javascript');return res.end(fs.readFileSync(root+'/public/service-worker.js'));}
+ if(req.url === '/manifest.webmanifest'){res.setHeader('Content-Type','application/manifest+json');return res.end(fs.readFileSync(root+'/public/manifest.webmanifest'));}
+ if(req.url.startsWith('/assets/')){const file=root+'/public'+req.url.split('?')[0];res.setHeader('Content-Type',file.endsWith('.css')?'text/css':file.endsWith('.png')?'image/png':file.endsWith('.svg')?'image/svg+xml':'application/javascript');return res.end(fs.readFileSync(file));}
  if(req.url.startsWith('/api/one-studio.php')){
   const action=new URL(req.url,'http://localhost').searchParams.get('action');
   const responses={
@@ -18,10 +20,15 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({ok:true,...(responses[action]||{})}));
  }
  if(req.url.startsWith('/api/')){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({ok:true,membership,report:{tasks:5,done:3,blocked:2,projects:[{name:'Projeto <teste>',tasks:5,done:3,blocked:2,progress:60}]}}));}
- let html=fs.readFileSync(root+'/resources/NolvyaOne.server.html','utf8');html=html.replace('</head>',`<script>window.__NOLVYA_BOOTSTRAP__=${JSON.stringify(boot)};</script><link rel="stylesheet" href="/assets/mobile-layout.css"><link rel="stylesheet" href="/assets/one-universe.css"><script defer src="/assets/one-crypto.js"></script><script defer src="/assets/one-universe.js"></script><link rel="stylesheet" href="/assets/one-studio.css"><script defer src="/assets/one-studio.js"></script></head>`);res.setHeader('Content-Type','text/html');res.end(html);
+ let html=fs.readFileSync(root+'/resources/NolvyaOne.server.html','utf8');html=html.replace('</head>',`<script>window.__NOLVYA_BOOTSTRAP__=${JSON.stringify(boot)};</script><link rel="stylesheet" href="/assets/mobile-layout.css"><link rel="stylesheet" href="/assets/one-universe.css"><script defer src="/assets/one-crypto.js"></script><script defer src="/assets/one-universe.js"></script><script defer src="/assets/one-universe-v2.js"></script><link rel="stylesheet" href="/assets/one-studio.css"><script defer src="/assets/one-studio.js"></script></head>`);res.setHeader('Content-Type','text/html');res.end(html);
 });
 (async()=>{await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({headless:true});try{
  for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('BROWSER ERROR',e.message);});page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE ERROR',m.text());});await page.goto('http://127.0.0.1:8765/#/core');await page.waitForSelector(width<768?'.one-mobile-entry':'.one-nav');await page.screenshot({path:'/tmp/galaxy-'+width+'.png'});await page.waitForSelector('.one-cosmos');
+ await page.waitForSelector('.one-orbit-toolbar');
+ await page.locator('.one-orbit-toolbar [data-one-expand]').click();
+ if(!await page.locator('#coreGraph').evaluate(el=>el.classList.contains('one-immersive')))throw Error('Immersive mode failed');
+ await page.locator('.one-orbit-toolbar [data-one-expand]').click();
+ await page.locator('#coreGraph').press('0');
  await page.screenshot({path:'/tmp/galaxy-'+width+'.png'});
  await page.locator(width<768?'.one-mobile-entry':'.one-nav').click();await page.waitForSelector('dialog[open]');await page.locator('#one-report').click();await page.locator('.one-dialog').getByText('Projeto <teste>',{exact:true}).waitFor();
  const overflow=await page.locator('dialog').evaluate(el=>el.scrollWidth>el.clientWidth+2);if(overflow)throw Error('Dialog overflows '+width);
@@ -30,6 +37,14 @@ const server=http.createServer((req,res)=>{
  await page.evaluate(()=>location.hash='#/projects');await page.waitForTimeout(150);if(await page.locator('.one-cosmos').count())throw Error('Detached galaxy was retained');await page.evaluate(()=>location.hash='#/core');await page.waitForTimeout(300);const canvases=await page.locator('.one-cosmos').count();if(canvases!==1)throw Error('canvas lifecycle '+canvases);
  await page.locator(width<768?'.studio-mobile':'.studio-nav').click();
  await page.waitForSelector('.studio-dialog[open]');
+ await page.waitForSelector('.studio-widget[data-widget="summary"]');
+ await page.locator('.studio-widget-chooser [data-widget-toggle="goals"]').uncheck();
+ if(await page.locator('.studio-widget[data-widget="goals"]').count())throw Error('Hide dashboard widget failed');
+ await page.locator('[data-layout-move="summary:1"]').click();
+ const firstWidget=await page.locator('.studio-widget').first().getAttribute('data-widget');
+ if(firstWidget!=='statuses')throw Error('Dashboard reordering failed: '+firstWidget);
+ await page.locator('#studio-reset-layout').click();
+ if(await page.locator('.studio-widget').count()!==6)throw Error('Restoring dashboard widgets failed');
  await page.locator('.studio-dialog').getByText('Projeto <teste>',{exact:true}).waitFor();
  const studioOverflow=await page.locator('.studio-dialog').evaluate(el=>el.scrollWidth>el.clientWidth+2);
  if(studioOverflow)throw Error('Studio overflow '+width);

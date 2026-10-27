@@ -32,6 +32,138 @@
       ' · ' + pct + '%</span></div><div class="studio-bar"><i style="width:' + pct +
       '%"></i></div></div>';
   };
+
+  // Only harmless layout preferences are stored in localStorage. Never cache workspace data.
+  const widgetDefinitions = {
+    summary: 'Indicadores principais',
+    statuses: 'Etapas das tarefas',
+    projects: 'Projetos prioritários',
+    goals: 'Metas e progresso',
+    universe: 'Universo conectado',
+    focus: 'Atenção e bloqueios'
+  };
+  const widgetIds = Object.keys(widgetDefinitions);
+  const profile = window.__NOLVYA_BOOTSTRAP__ || {};
+  const layoutKey = 'nolvya:pulse:layout:v2:' + (profile.user?.publicId || 'unknown') +
+    ':' + (profile.workspace?.publicId || 'default');
+  function readLayout() {
+    let candidate;
+    try { candidate = JSON.parse(localStorage.getItem(layoutKey) || 'null'); } catch {}
+    const order = Array.isArray(candidate?.order)
+      ? [...new Set(candidate.order.filter(x => widgetIds.includes(x))), ...widgetIds.filter(x => !candidate.order.includes(x))]
+      : [...widgetIds];
+    const hidden = Array.isArray(candidate?.hidden)
+      ? candidate.hidden.filter(x => widgetIds.includes(x)) : [];
+    return {order, hidden};
+  }
+  let layout = readLayout(), latestOverview = null;
+  function saveLayout() {
+    try { localStorage.setItem(layoutKey, JSON.stringify(layout)); }
+    catch { notify('Preferências não foram salvas neste navegador.'); }
+  }
+  function renderPulse(o) {
+    latestOverview = o;
+    const widgets = {
+      summary: '<div class="studio-metrics">' +
+        tile('Projetos', o.projects, 'Ativos') +
+        tile('Tarefas', o.tasks, 'Organizadas') +
+        tile('Concluídas', o.done, o.completion + '% de conclusão') +
+        tile('Metas', o.goals, o.goalProgress + '% de progresso médio') + '</div>',
+      statuses: Object.entries(o.statuses).map(([name, value]) => bar(name, value, o.tasks)).join(''),
+      projects: o.projectSummary.length ? '<div class="studio-projects">' +
+        o.projectSummary.map(p => '<article><b>' + esc(p.name) + '</b><span>' + p.percentage +
+          '% concluído · ' + p.blocked + ' bloqueadas</span></article>').join('') + '</div>' :
+        '<p>Crie seu primeiro projeto para preencher esta área.</p>',
+      goals: '<div class="studio-metrics">' + tile('Metas', o.goals) +
+        tile('Progresso médio', o.goalProgress + '%') + '</div>',
+      universe: '<div class="studio-metrics">' + tile('Conexões', o.relationships) +
+        tile('Constelações', o.constellations) + tile('Documentos', o.documents) +
+        tile('Fluxos', o.flows) + '</div>',
+      focus: '<div class="studio-metrics">' +
+        tile('Bloqueadas', o.statuses.Blocked || 0, 'Solicitam ação') +
+        tile('Em andamento', o.statuses['In Progress'] || 0, 'Em execução') +
+        tile('Planejadas', o.statuses.Planned || 0, 'Próximas entregas') + '</div>'
+    };
+    const visible = layout.order.filter(id => !layout.hidden.includes(id));
+    return '<div class="studio-pulse-head"><div><h3>One Pulse <small>Dashboard personalizado</small></h3>' +
+      '<p>Reordene arrastando os cartões ou use os botões de movimento. Preferências ficam neste dispositivo.</p></div>' +
+      '<button type="button" id="studio-reset-layout">Restaurar layout</button></div>' +
+      '<div class="studio-widget-chooser" aria-label="Exibir ou ocultar cartões">' +
+      widgetIds.map(id => '<label><input type="checkbox" data-widget-toggle="' + id + '"' +
+        (layout.hidden.includes(id) ? '' : ' checked') + '> ' + esc(widgetDefinitions[id]) + '</label>').join('') + '</div>' +
+      (visible.length ? '<div class="studio-widget-grid">' +
+        visible.map((id, index) => '<section class="studio-widget" data-widget="' + id +
+          '" draggable="true" tabindex="0" aria-label="' + esc(widgetDefinitions[id]) +
+          ', cartão ' + (index + 1) + ' de ' + visible.length +
+          '. Use mover para cima ou para baixo para reorganizar."><header><h4>' +
+          esc(widgetDefinitions[id]) + '</h4><div class="studio-widget-actions">' +
+          '<button type="button" data-layout-move="' + id + ':-1" aria-label="Mover ' +
+          esc(widgetDefinitions[id]) + ' para cima"' + (index === 0 ? ' disabled' : '') + '>↑</button>' +
+          '<button type="button" data-layout-move="' + id + ':1" aria-label="Mover ' +
+          esc(widgetDefinitions[id]) + ' para baixo"' + (index === visible.length - 1 ? ' disabled' : '') + '>↓</button>' +
+          '<button type="button" data-layout-hide="' + id + '" aria-label="Ocultar ' +
+          esc(widgetDefinitions[id]) + '">×</button></div></header>' +
+          '<div class="studio-widget-body">' + widgets[id] + '</div></section>').join('') +
+        '</div>' : '<p>Selecione ao menos um cartão acima para visualizar o dashboard.</p>') +
+      '<p class="studio-note">O layout é independente por conta e workspace, neste navegador. Indicadores são sempre carregados do servidor.</p>';
+  }
+  function redrawPulse(focusId) {
+    if (!latestOverview) return;
+    body(renderPulse(latestOverview));
+    bindPulse();
+    if (focusId) modal.querySelector('[data-widget="' + focusId + '"]')?.focus();
+  }
+  function movePulse(id, direction) {
+    const visible = layout.order.filter(x => !layout.hidden.includes(x));
+    const index = visible.indexOf(id), next = index + direction;
+    if (next < 0 || next >= visible.length) return;
+    const original = layout.order.indexOf(id), neighbor = layout.order.indexOf(visible[next]);
+    [layout.order[original], layout.order[neighbor]] = [layout.order[neighbor], layout.order[original]];
+    saveLayout(); redrawPulse(id);
+  }
+  function bindPulse() {
+    modal.querySelector('#studio-reset-layout')?.addEventListener('click', () => {
+      layout = {order:[...widgetIds],hidden:[]}; saveLayout(); redrawPulse();
+    });
+    modal.querySelectorAll('[data-widget-toggle]').forEach(input =>
+      input.addEventListener('change', () => {
+        const id = input.dataset.widgetToggle;
+        layout.hidden = input.checked ? layout.hidden.filter(x => x !== id) :
+          [...layout.hidden.filter(x => x !== id), id];
+        saveLayout(); redrawPulse();
+      }));
+    modal.querySelectorAll('[data-layout-hide]').forEach(button =>
+      button.addEventListener('click', () => {
+        layout.hidden.push(button.dataset.layoutHide); saveLayout(); redrawPulse();
+      }));
+    modal.querySelectorAll('[data-layout-move]').forEach(button =>
+      button.addEventListener('click', () => {
+        const [id, move] = button.dataset.layoutMove.split(':');
+        movePulse(id, Number(move));
+      }));
+    let dragged = null;
+    modal.querySelectorAll('.studio-widget').forEach(item => {
+      item.addEventListener('dragstart', e => {
+        dragged = item.dataset.widget; e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', dragged);
+      });
+      item.addEventListener('dragover', e => {e.preventDefault(); e.dataTransfer.dropEffect = 'move';});
+      item.addEventListener('drop', e => {
+        e.preventDefault();
+        const target = item.dataset.widget;
+        if (!dragged || !widgetIds.includes(dragged) || dragged === target) return;
+        layout.order.splice(layout.order.indexOf(dragged), 1);
+        layout.order.splice(layout.order.indexOf(target), 0, dragged);
+        saveLayout(); redrawPulse(dragged); dragged = null;
+      });
+      item.addEventListener('dragend', () => {dragged = null;});
+      item.addEventListener('keydown', e => {
+        if (!e.altKey || !['ArrowUp','ArrowDown'].includes(e.key)) return;
+        e.preventDefault(); movePulse(item.dataset.widget, e.key === 'ArrowUp' ? -1 : 1);
+      });
+    });
+  }
+
   function shell() {
     if (modal) return;
     modal = document.createElement('dialog');
@@ -86,19 +218,8 @@
     try {
       let html = '';
       if (tab === 'pulse') {
-        const o = (await data('overview')).overview;
-        html = '<h3>One Pulse <small>Visão do workspace</small></h3><div class="studio-metrics">' +
-          tile('Projetos', o.projects, 'Em andamento ou ativos') +
-          tile('Tarefas', o.tasks, 'Itens organizados') +
-          tile('Concluídas', o.done, o.completion + '% de conclusão') +
-          tile('Metas', o.goals, o.goalProgress + '% de progresso médio') +
-          '</div><h4>Fluxo das tarefas</h4>' +
-          Object.entries(o.statuses).map(([name, value]) => bar(name, value, o.tasks)).join('') +
-          '<h4>Projetos que exigem atenção</h4>' +
-          (o.projectSummary.length ? '<div class="studio-projects">' +
-            o.projectSummary.map(p => '<article><b>' + esc(p.name) + '</b><span>' +
-            p.percentage + '% concluído · ' + p.blocked + ' bloqueadas</span></article>').join('') +
-            '</div>' : '<p>Crie seu primeiro projeto para preencher os indicadores.</p>');
+        const overview = (await data('overview')).overview;
+        html = renderPulse(overview);
       } else if (tab === 'quests') {
         const q = (await data('quests')).quests;
         html = '<h3>One Quest <small>Progresso real</small></h3><p>' +
@@ -157,6 +278,7 @@
       }
       if (request !== pending || !modal.open) return;
       body(html);
+      if (tab === 'pulse') bindPulse();
       if (tab === 'templates') modal.querySelectorAll('[data-template]').forEach(button =>
         button.addEventListener('click', () => download(button)));
       if (tab === 'offline') modal.querySelector('#studio-install')?.addEventListener('click', install);
