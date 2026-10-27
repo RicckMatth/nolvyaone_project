@@ -55,6 +55,26 @@ final class Membership
             'generatedAt' => gmdate('c')];
     }
 
+    /** Premium read-only decision support derived from the current saved workspace. */
+    public static function insights(array $state): array
+    {
+        $report = self::report($state);
+        $rows = $report['projects'];
+        $atRisk = array_values(array_filter($rows, static fn(array $p): bool => $p['blocked'] > 0));
+        $unfinished = max(0, $report['tasks'] - $report['done']);
+        $completion = $report['tasks'] ? (int) round(100 * $report['done'] / $report['tasks']) : 0;
+        usort($atRisk, static fn(array $a, array $b): int => ($b['blocked'] <=> $a['blocked']) ?: strcmp($a['name'], $b['name']));
+        return [
+            'completionRate' => $completion,
+            'unfinishedTasks' => $unfinished,
+            'blockedTasks' => $report['blocked'],
+            'projectsAtRisk' => array_slice($atRisk, 0, 5),
+            'recommendation' => $report['blocked'] > 0
+                ? 'Comece pelas tarefas bloqueadas para destravar seu portfólio.'
+                : ($unfinished > 0 ? 'Priorize as tarefas abertas de seus projetos em andamento.' : 'Nenhuma pendência detectada nos dados salvos.'),
+        ];
+    }
+
     public static function csvCell(string $value): string
     {
         // Neutralize spreadsheet formulas, including leading control characters.
