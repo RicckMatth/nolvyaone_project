@@ -80,6 +80,15 @@ const server=http.createServer((req,res)=>{
  if(savedGalaxy.theme!=='blue'||savedGalaxy.quality!=='economy'||savedGalaxy.motion!=='on'||savedGalaxy.interaction!=='off')
    throw Error('Galaxy preferences not persisted: '+JSON.stringify(savedGalaxy));
  await page.evaluate(()=>location.hash='#/home');
+ await page.waitForTimeout(350);
+ console.log('GALAXY HOME DEBUG',JSON.stringify(await page.evaluate(()=>({
+   hash:location.hash,
+   mainStart:document.querySelector('#main')?.innerHTML.slice(0,500),
+   graphCount:document.querySelectorAll('.graph-shell').length,
+   worldGraph:!!document.getElementById('worldGraph'),
+   liveCount:document.querySelectorAll('.one-galaxy-live').length,
+   galaxyModule:!!window.NolvyaGalaxies
+ }))));
  await page.waitForSelector('#worldGraph .one-galaxy-live');
  if(await page.locator('.one-cosmos').count()!==1)throw Error('More than one galaxy backdrop mounted in Home');
  const autoRequests=[];
