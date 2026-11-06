@@ -2418,7 +2418,7 @@ function currentLocale() {
 }
 
 function t(path) {
-  const aliases = { settings:"nav.settings", project:"project.task", language:"settings.language", world:"home.world", capture:"capture", pinned:"pinned", present:"timeline.present", search:"common.search", save:"common.save", focus:"focus", constellations:"nav.constellations" };
+  const aliases = { settings:"nav.settings", project:"project.task", language:"settings.language", world:"home.world", capture:"capture", pinned:"pinned", present:"timeline.present", search:"common.search", save:"common.save", focus:"focus", constellations:"nav.constellations", galaxies:"nav.galaxies", automations:"nav.automations" };
   path = aliases[path] || path;
   const lang = currentLocale();
   const parts = path.split('.');
