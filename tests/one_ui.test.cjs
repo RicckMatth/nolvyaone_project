@@ -20,7 +20,7 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({ok:true,...(responses[action]||{})}));
  }
  if(req.url.startsWith('/api/')){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({ok:true,membership,report:{tasks:5,done:3,blocked:2,projects:[{name:'Projeto <teste>',tasks:5,done:3,blocked:2,progress:60}]}}));}
- let html=fs.readFileSync(root+'/resources/NolvyaOne.server.html','utf8');html=html.replace('</head>',`<script>window.__NOLVYA_BOOTSTRAP__=${JSON.stringify(boot)};</script><link rel="stylesheet" href="/assets/mobile-layout.css"><link rel="stylesheet" href="/assets/one-universe.css"><script defer src="/assets/one-crypto.js"></script><script defer src="/assets/one-universe.js"></script><script defer src="/assets/one-universe-v2.js"></script><link rel="stylesheet" href="/assets/one-studio.css"><script defer src="/assets/one-studio.js"></script></head>`);res.setHeader('Content-Type','text/html');res.end(html);
+ let html=fs.readFileSync(root+'/resources/NolvyaOne.server.html','utf8');html=html.replace('</head>',`<script>window.__NOLVYA_BOOTSTRAP__=${JSON.stringify(boot)};</script><link rel="stylesheet" href="/assets/mobile-layout.css"><link rel="stylesheet" href="/assets/one-universe.css"><script defer src="/assets/one-crypto.js"></script><script defer src="/assets/one-universe.js"></script><script defer src="/assets/one-universe-v2.js"></script><link rel="stylesheet" href="/assets/one-studio.css"><script defer src="/assets/one-studio.js"></script><link rel="stylesheet" href="/assets/automations.css"><script defer src="/assets/automations.js"></script></head>`);res.setHeader('Content-Type','text/html');res.end(html);
 });
 (async()=>{await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({headless:true});try{
  for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('BROWSER ERROR',e.message);});page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE ERROR',m.text());});await page.goto('http://127.0.0.1:8765/#/core');await page.waitForSelector(width<768?'.one-mobile-entry':'.one-nav');await page.screenshot({path:'/tmp/galaxy-'+width+'.png'});await page.waitForSelector('.one-cosmos');
@@ -59,5 +59,21 @@ const server=http.createServer((req,res)=>{
  await page.locator('.studio-tabs [data-tab="analytics"]').click();
  await page.getByText('Priorize o bloqueio.',{exact:true}).waitFor();
  await page.locator('.studio-close').click();
+ const autoRequests=[];
+ page.on('request',req=>{ if(req.url().includes('/api/automations.php'))autoRequests.push(req.url()); });
+ await page.evaluate(()=>{location.hash='#/automations';});
+ await page.waitForSelector('.auto-app #auto-editor-form');
+ const storeUrl=await page.locator('.auto-store-link').getAttribute('href');
+ if(storeUrl!=='https://chromewebstore.google.com/detail/pacific-automate/gmmfnnoghpfjnligdlfepkoaiplomhbo?authuser=2&hl=pt-BR')throw Error('Chrome Web Store URL mismatch');
+ if(await page.locator('.auto-search, .auto-grid, [data-auto-action="submit"], [data-auto-action="review"]').count())throw Error('Old catalog UI remains');
+ await page.locator('.auto-app [name="title"]').fill('Teste de geração');
+ await page.locator('.auto-app [name="match"]').fill('https://example.com/*');
+ const [scriptDownload]=await Promise.all([
+   page.waitForEvent('download'),page.locator('.auto-app button[type="submit"]').click()
+ ]);
+ if(scriptDownload.suggestedFilename()!=='teste-de-geracao.user.js')throw Error('Script filename mismatch');
+ if(autoRequests.length)throw Error('Generator called legacy automations API');
+ const autoOverflow=await page.locator('.auto-app').evaluate(el=>el.scrollWidth>el.clientWidth+2);
+ if(autoOverflow)throw Error('Automation editor overflow '+width);
  if(errors.length)throw Error(errors.join('\n'));console.log('PASS UI '+width+'px, report escaping, focus, theme, route lifecycle');await page.close();}
  }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

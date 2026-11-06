@@ -1,49 +1,34 @@
-# Automações Beta — Nolvya One + Pacific Automate
+# Automações Beta — Gerador local de scripts
 
-## Entrega
+## Revisão simplificada (novembro de 2026)
 
-A aba **Automações Beta** aparece na navegação Nolvya na rota #/automations, sem alterar os dados do workspace. Há quatro seções:
+A aba `#/automations` agora funciona **sem servidor de scripts, armazenamento, busca, catálogo ou moderação**. O usuário escreve um código JavaScript para um domínio autorizado, gera um arquivo `.user.js` no próprio navegador e o importa manualmente no Pacific Automate.
 
-- Explorar: biblioteca comunitária de scripts aprovados, com download do arquivo .user.js.
-- Minhas automações: rascunhos, envios pendentes, aprovados ou rejeitados com parecer.
-- Editor manual: título, descrição, domínio @match e JavaScript, até 100 KB. O cabeçalho UserScript é construído no servidor.
-- Moderação: acesso exclusivo de administradores autorizados pela configuração do servidor, com leitura do código integral e decisão de aprovar ou rejeitar.
+**Não é preciso executar nenhuma migração SQL nem configurar `AUTOMATIONS_ADMIN_EMAILS`.**
 
-O pacote da extensão no GitHub ainda usa o nome Pacific Monkey, anterior a Pacific Automate. O botão da interface aponta para o ZIP do repositório real.
+O botão **Usar no Chrome** abre a página oficial informada pelo proprietário da extensão:
 
-**Nunca executar scripts da comunidade dentro do Nolvya.** O download não instala nem autoriza automaticamente uma extensão Chrome; cada pessoa precisa importar o arquivo na extensão, ativar a opção "Permitir scripts do usuário" e consentir com as permissões do domínio.
+https://chromewebstore.google.com/detail/pacific-automate/gmmfnnoghpfjnligdlfepkoaiplomhbo?authuser=2&hl=pt-BR
 
-## Fluxo e segurança
+O link não tenta baixar arquivos do repositório privado. Na Chrome Web Store, a instalação depende do usuário e das permissões do Chrome.
 
-1. Um rascunho é privado e acessível ao autor e administradores.
-2. Ao enviar, passa a status pending e entra na fila de moderação.
-3. Somente aprovação administrativa faz o script aparecer na biblioteca pública para usuários autenticados.
-4. A rejeição registra parecer e permite editar e reenviar.
-5. Alterar um script já aprovado retira a publicação, cria nova revisão e exige nova análise.
-6. O próprio autor não pode aprovar seu envio mesmo que seja administrador.
+## Como funciona
 
-A API usa login de sessão e CSRF; controla acesso no servidor, valida o domínio, limita tamanho do JavaScript e usa travas transacionais na moderação. As decisões ficam em uma tabela de histórico. Aprovação humana não representa garantia de segurança do código; revise quaisquer chamadas de rede e acesso a dados antes de publicar.
+1. Na aba Automações Beta, informe título, endereço (padrão `@match`) e código JavaScript. A descrição é opcional.
+2. Clique em **Gerar arquivo .user.js**. O arquivo é criado com `Blob` e `URL.createObjectURL`, exclusivamente no navegador. Também é possível **Copiar .user.js**.
+3. Abra a extensão com **Usar no Chrome**, instale-a (se necessário) e importe o arquivo gerado.
+4. Revise o código, conceda permissão apenas ao site autorizado e habilite o script manualmente na extensão.
 
-## Instalação em produção: ações obrigatórias
+A criação e geração do arquivo não fazem chamadas de rede e não utilizam localStorage, sessionStorage ou IndexedDB; quando o usuário sai da página, os campos são descartados. O arquivo baixado fica apenas no dispositivo que o usuário escolheu. O script **não é executado** no Nolvya.
 
-**A pipeline HostGator não executa SQL e preserva o .env.** A atualização de código só terá a biblioteca funcional depois dos dois passos abaixo.
+A antiga API `/api/automations.php` passou a retornar **HTTP 410 Gone** para métodos GET e POST, sem incluir bootstrap e sem conectar ao banco. Isso desativa a publicação ou armazenamento legado inclusive se as tabelas antigas já tiverem sido criadas. As tabelas legadas não são apagadas automaticamente para não destruir dados.
 
-1. Faça backup do MySQL de produção e, no phpMyAdmin, execute o SQL aditivo em database/upgrade_2026_11_automations.sql. Ele cria as tabelas community_automations e community_automation_reviews sem alterar tabelas antigas.
-2. No arquivo .env real, mantido fora do public_html, configure AUTOMATIONS_ADMIN_EMAILS com o e-mail da conta de administrador Nolvya. Aceita várias contas separadas por vírgulas. Sem configuração, não há permissões de moderação por padrão.
-3. Publique na branch master e acompanhe os workflows de CI e deploy; a publicação automática só roda após os testes.
-4. Verifique a rota #/automations, crie um rascunho, envie, aprove usando outra conta administrativa e confirme sua presença no catálogo.
-5. Importe o .user.js gerado no Pacific Automate, teste apenas com sites autorizados e confirme Chrome 138+.
+## Verificação
 
-Se o banco ainda não foi preparado, a API devolve HTTP 503 MIGRATION_REQUIRED com orientação, sem iniciar DDL em requisições web.
+- `node tests/automations_contract.test.cjs`
+- `node --check public/assets/automations.js`
+- Testes PHP, MySQL e de interface existentes na CI de pré-produção.
 
-## Testes
+## Limitações
 
-- php tests/AutomationLibraryTest.php
-- php tests/AutomationLibraryMysqlTest.php (com MySQL de teste e schema importado)
-- node tests/automations_contract.test.cjs
-- node --check public/assets/automations.js
-- CI existente: regressão de autenticação, proteção do workspace, frontend e deploy.
-
-## O que fica para a próxima etapa
-
-Instalação por códigos de convite já integrados ao backend do Pacific Automate, sincronização direta com a extensão, análise estática de scripts, avaliações e comentários da comunidade, histórico completo de versões e categorias.
+Scripts instalados na extensão podem ler ou alterar conteúdo das páginas autorizadas. A página Nolvya apenas gera texto e não executa, valida a segurança ou instala scripts automaticamente. Ao usar o link da Web Store em celular, o próprio Chrome pode limitar a instalação da extensão.
