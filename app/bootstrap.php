@@ -21,6 +21,7 @@ require_once $root . '/app/WorkspaceAccessDeniedException.php';
 require_once $root . '/app/WorkspacePolicy.php';
 require_once $root . '/app/Membership.php';
 require_once $root . '/app/OneStudio.php';
+require_once $root . '/app/AutomationLibrary.php';
 require_once $root . '/app/DomainProjectionMapper.php';
 require_once $root . '/app/DomainProjectionRepository.php';
 require_once $root . '/app/WorkspaceRepository.php';

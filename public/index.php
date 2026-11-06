@@ -72,7 +72,9 @@ try {
         . '<script defer src="/assets/one-universe.js?v=20261027-b"></script>'
         . '<script defer src="/assets/one-universe-v2.js?v=20261027-b"></script>'
         . '<link rel="stylesheet" href="/assets/one-studio.css?v=20261027-b">'
-        . '<script defer src="/assets/one-studio.js?v=20261027-b"></script>';
+        . '<script defer src="/assets/one-studio.js?v=20261027-b"></script>'
+        . '<link rel="stylesheet" href="/assets/automations.css?v=20261106-a">'
+        . '<script defer src="/assets/automations.js?v=20261106-a"></script>';
     $template = str_replace('</head>', $bootstrapScript . '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10372e"><link rel="icon" type="image/png" href="/assets/one-icon-192.png">' . $assets . '</head>', $template);
 
     echo $template;

@@ -8474,6 +8474,28 @@ render = function () {
   });
 };
 
+// Automações Beta: rota nativa, isolada do estado do workspace.
+i18n.en.nav.automations = "Automations Beta";
+i18n["pt-BR"].nav.automations = "Automações Beta";
+paths.automations = "M4 5h7v6H4z M13 13h7v6h-7z M11 8h4v2h3v3 M6 11v5h7";
+if (!routes.includes("automations")) routes.splice(routes.indexOf("settings"), 0, "automations");
+const _renderBeforeAutomations = render;
+render = function () {
+  if (routeInfo().page !== "automations") return _renderBeforeAutomations();
+  clearTimeout(graphSearchTimer);
+  routeCleanup();
+  routeCleanup = () => {};
+  clearTimeout(simulationTimer);
+  document.body.classList.remove("focus-active");
+  renderShell();
+  const outlet = $("#main");
+  if (!window.NolvyaAutomations) {
+    outlet.textContent = "O módulo Automações Beta ainda está carregando. Atualize a página se necessário.";
+    return;
+  }
+  window.NolvyaAutomations.render(outlet);
+};
+
 // A load failure must never fall back to seed because doing so could overwrite a valid remote workspace.
 initializeWorkspace();
 

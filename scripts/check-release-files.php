@@ -9,6 +9,11 @@ if (PHP_SAPI !== 'cli') {
 $root = dirname(__DIR__);
 $required = [
     'app/Membership.php',
+    'app/AutomationLibrary.php',
+    'public/api/automations.php',
+    'public/assets/automations.js',
+    'public/assets/automations.css',
+    'database/upgrade_2026_11_automations.sql',
     'public/api/membership.php',
     'public/assets/one-universe.js',
     'public/assets/one-universe.css',

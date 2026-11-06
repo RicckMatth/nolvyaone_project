@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for file in tests/WorkspaceValidatorTest.php tests/SecurityBoundaryTest.php tests/DomainProjectionMapperTest.php tests/GoogleOAuthTest.php tests/MembershipTest.php tests/OneStudioTest.php tests/workspace_render_security.php; do
+          for file in tests/WorkspaceValidatorTest.php tests/SecurityBoundaryTest.php tests/DomainProjectionMapperTest.php tests/GoogleOAuthTest.php tests/MembershipTest.php tests/AutomationLibraryTest.php tests/OneStudioTest.php tests/workspace_render_security.php; do
             if [[ -f "$file" ]]; then
               echo "Executando $file"
               php "$file"
@@ -99,6 +99,7 @@ jobs:
           bash tests/concurrent_save_mysql.sh
           bash tests/concurrent_save_restore_mysql.sh
           php tests/SpreadsheetRepositoryMysqlTest.php
+          php tests/AutomationLibraryMysqlTest.php
 
       - name: Validar JavaScript inline do frontend
         shell: bash
@@ -156,6 +157,8 @@ jobs:
           node --check public/assets/one-studio.js
           node --check public/service-worker.js
           node tests/one_studio_contract.test.cjs
+          node tests/automations_contract.test.cjs
+          node --check public/assets/automations.js
           node --check public/assets/one-universe-v2.js
           node --check public/assets/one-pwa-public.js
           node tests/one_platform_phase2_contract.test.cjs
