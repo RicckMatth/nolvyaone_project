@@ -13,6 +13,8 @@ $required = [
     'public/api/automations.php',
     'public/assets/automations.js',
     'public/assets/automations.css',
+    'public/assets/galaxias-vivas.js',
+    'public/assets/galaxias-vivas.css',
     'database/upgrade_2026_11_automations.sql',
     'public/api/membership.php',
     'public/assets/one-universe.js',

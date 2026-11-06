@@ -20,11 +20,13 @@ const server=http.createServer((req,res)=>{
   res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({ok:true,...(responses[action]||{})}));
  }
  if(req.url.startsWith('/api/')){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({ok:true,membership,report:{tasks:5,done:3,blocked:2,projects:[{name:'Projeto <teste>',tasks:5,done:3,blocked:2,progress:60}]}}));}
- let html=fs.readFileSync(root+'/resources/NolvyaOne.server.html','utf8');html=html.replace('</head>',`<script>window.__NOLVYA_BOOTSTRAP__=${JSON.stringify(boot)};</script><link rel="stylesheet" href="/assets/mobile-layout.css"><link rel="stylesheet" href="/assets/one-universe.css"><script defer src="/assets/one-crypto.js"></script><script defer src="/assets/one-universe.js"></script><script defer src="/assets/one-universe-v2.js"></script><link rel="stylesheet" href="/assets/one-studio.css"><script defer src="/assets/one-studio.js"></script><link rel="stylesheet" href="/assets/automations.css"><script defer src="/assets/automations.js"></script></head>`);res.setHeader('Content-Type','text/html');res.end(html);
+ let html=fs.readFileSync(root+'/resources/NolvyaOne.server.html','utf8');html=html.replace('</head>',`<script>window.__NOLVYA_BOOTSTRAP__=${JSON.stringify(boot)};</script><link rel="stylesheet" href="/assets/mobile-layout.css"><link rel="stylesheet" href="/assets/one-universe.css"><script defer src="/assets/one-crypto.js"></script><script defer src="/assets/one-universe.js"></script><script defer src="/assets/one-universe-v2.js"></script><link rel="stylesheet" href="/assets/one-studio.css"><script defer src="/assets/one-studio.js"></script><link rel="stylesheet" href="/assets/automations.css"><script defer src="/assets/automations.js"></script><link rel="stylesheet" href="/assets/galaxias-vivas.css"><script defer src="/assets/galaxias-vivas.js"></script></head>`);res.setHeader('Content-Type','text/html');res.end(html);
 });
 (async()=>{await new Promise(r=>server.listen(8765,'127.0.0.1',r));const browser=await chromium.launch({headless:true});try{
  for(const width of [1440,390]){const page=await browser.newPage({viewport:{width,height:900}});const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('BROWSER ERROR',e.message);});page.on('console',m=>{if(m.type()==='error')console.log('CONSOLE ERROR',m.text());});await page.goto('http://127.0.0.1:8765/#/core');await page.waitForSelector(width<768?'.one-mobile-entry':'.one-nav');await page.screenshot({path:'/tmp/galaxy-'+width+'.png'});await page.waitForSelector('.one-cosmos');
  await page.waitForSelector('.one-orbit-toolbar');
+ await page.waitForSelector('#coreGraph .one-galaxy-live');
+ if(!await page.locator('#coreGraph canvas').evaluate(el=>el.width>0&&el.height>0))throw Error('Galaxy canvas not initialized in Core');
  await page.locator('.one-orbit-toolbar [data-one-expand]').click();
  if(!await page.locator('#coreGraph').evaluate(el=>el.classList.contains('one-immersive')))throw Error('Immersive mode failed');
  await page.locator('.one-orbit-toolbar [data-one-expand]').click();
@@ -59,10 +61,33 @@ const server=http.createServer((req,res)=>{
  await page.locator('.studio-tabs [data-tab="analytics"]').click();
  await page.getByText('Priorize o bloqueio.',{exact:true}).waitFor();
  await page.locator('.studio-close').click();
+ await page.evaluate(()=>location.hash='#/galaxies');
+ await page.waitForSelector('.one-galaxy-stage .one-galaxy-live');
+ if(!await page.locator('.one-galaxy-stage canvas').evaluate(el=>el.width>0&&el.height>0))throw Error('Galaxy gallery canvas not initialized');
+ if(await page.locator('.one-galaxy-stage-tools [data-galaxy-action="fullscreen"]').count()!==1)throw Error('Missing fullscreen button');
+ await page.evaluate(()=>location.hash='#/settings');
+ await page.waitForSelector('.one-galaxy-settings [data-galaxy-setting="theme"]');
+ await page.locator('[data-galaxy-setting="theme"]').selectOption('blue');
+ await page.locator('[data-galaxy-setting="quality"]').selectOption('economy');
+ await page.locator('[data-galaxy-setting="motion"]').check();
+ await page.locator('[data-galaxy-setting="interaction"]').uncheck();
+ const savedGalaxy=await page.evaluate(()=>({
+    theme:localStorage.getItem('nolvya:galaxy'),
+    quality:localStorage.getItem('nolvya:galaxy-quality'),
+    motion:localStorage.getItem('nolvya:motion'),
+    interaction:localStorage.getItem('nolvya:galaxy-interaction')
+ }));
+ if(savedGalaxy.theme!=='blue'||savedGalaxy.quality!=='economy'||savedGalaxy.motion!=='on'||savedGalaxy.interaction!=='off')
+   throw Error('Galaxy preferences not persisted: '+JSON.stringify(savedGalaxy));
+ await page.evaluate(()=>location.hash='#/home');
+ await page.waitForSelector('#worldGraph .one-galaxy-live');
+ if(await page.locator('.one-cosmos').count()!==1)throw Error('More than one galaxy backdrop mounted in Home');
  const autoRequests=[];
  page.on('request',req=>{ if(req.url().includes('/api/automations.php'))autoRequests.push(req.url()); });
  await page.evaluate(()=>{location.hash='#/automations';});
  await page.waitForSelector('.auto-app #auto-editor-form');
+ await page.waitForSelector('.auto-hero .one-galaxy-live');
+ if(!await page.locator('.auto-hero canvas').evaluate(el=>el.width>0&&el.height>0))throw Error('Galaxy absent in Automations Beta');
  const storeUrl=await page.locator('.auto-store-link').getAttribute('href');
  if(storeUrl!=='https://chromewebstore.google.com/detail/pacific-automate/gmmfnnoghpfjnligdlfepkoaiplomhbo?authuser=2&hl=pt-BR')throw Error('Chrome Web Store URL mismatch');
  if(await page.locator('.auto-search, .auto-grid, [data-auto-action="submit"], [data-auto-action="review"]').count())throw Error('Old catalog UI remains');

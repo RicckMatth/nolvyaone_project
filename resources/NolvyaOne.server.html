@@ -2418,7 +2418,7 @@ function currentLocale() {
 }
 
 function t(path) {
-  const aliases = { settings:"nav.settings", project:"project.task", language:"settings.language", world:"home.world", capture:"capture", pinned:"pinned", present:"timeline.present", search:"common.search", save:"common.save", focus:"focus", constellations:"nav.constellations" };
+  const aliases = { settings:"nav.settings", project:"project.task", language:"settings.language", world:"home.world", capture:"capture", pinned:"pinned", present:"timeline.present", search:"common.search", save:"common.save", focus:"focus", constellations:"nav.constellations", galaxies:"nav.galaxies", automations:"nav.automations" };
   path = aliases[path] || path;
   const lang = currentLocale();
   const parts = path.split('.');
@@ -6939,6 +6939,7 @@ settingsPage = function() {
   const catLabel={Appearance:t("settings.appearance"),Workspace:t("settings.workspace"),Data:t("settings.data"),Accessibility:t("settings.accessibility"),Shortcuts:t("settings.shortcuts"),About:t("settings.about")};
   let body="";
   if(category==="Appearance") body=`<div class="settings-grid">${setting("theme",t("settings.theme"),[{value:"Dark",label:pt?"Escuro":"Dark"},{value:"Black",label:pt?"Preto":"Black"},{value:"System",label:pt?"Sistema":"System"}])}${setting("accent",t("settings.accent"),[{value:"Green",label:pt?"Verde Nolvya":"Nolvya Green"},{value:"Blue",label:pt?"Azul elétrico":"Electric Blue"},{value:"Violet",label:pt?"Violeta":"Violet"}])}${setting("density",t("settings.density"),[{value:"Comfortable",label:pt?"Confortável":"Comfortable"},{value:"Compact",label:pt?"Compacta":"Compact"}])}${setting("language",pt?"Idioma":"Language",[{value:"pt-BR",label:"Português (Brasil)"},{value:"en",label:"English"}])}</div><p class="meta">${pt?"O português é o idioma padrão. A alteração de idioma é aplicada imediatamente sem mudar seus dados.":"Portuguese is the default language. Language changes apply immediately without changing your data."}</p>`;
+  if(category==="Appearance") body += window.NolvyaGalaxies?.settingsMarkup?.() || "";
   if(category==="Workspace") body=`<div class="settings-row"><div><h3>${t("settings.identity")}</h3><p>${pt?"Atualize seu nome, usuário e biografia.":"Update your name, username and bio."}</p></div>${button(t("identity.edit"),"edit-profile")}</div><div class="settings-row"><div><h3>Onboarding</h3><p>${pt?"Revise sua primeira constelação sem remover seu trabalho.":"Revisit your first constellation without removing your work."}</p></div>${button(t("settings.restart"),"restart-onboarding")}</div><div class="settings-row"><div><h3>${pt?"Itens arquivados":"Archived entities"}</h3><p>${pt?"Restaure itens que saíram das visualizações ativas.":"Restore items removed from active views."}</p></div>${button(t("settings.manageArch"),"archive-manager")}</div><div class="settings-row"><div><h3>${t("nav.bills")}</h3><p>${pt?"Gerencie contas, vencimentos e avisos financeiros.":"Manage bills, due dates and payment reminders."}</p></div>${button(pt?"Abrir contas":"Open bills","route","", "bills")}</div>`;
   if(category==="Data") body=`<div class="settings-row"><div><h3>${t("settings.export")}</h3><p>${pt?"Inclui entidades, relacionamentos, fluxos e histórico reconstruível.":"Includes entities, relationships, flows and reconstructible history."}</p></div>${button(pt?"Exportar JSON":"Export JSON","export")}</div><div class="settings-row"><div><h3>${t("settings.importWs")}</h3><p>${pt?"Arquivos antigos são migrados e validados antes da substituição.":"Older exports are migrated and validated before replacement."}</p></div><label>${pt?"Arquivo JSON":"JSON file"}<input id="importPicker" type="file" accept=".json,application/json"></label></div><div class="settings-row"><div><h3>${t("settings.resetDemo")}</h3><p>${pt?"Remove todos os dados locais e cria um workspace vazio para novos testes.":"Removes all local data and creates an empty workspace for fresh testing."}</p></div>${button(pt?"Limpar":"Clear","reset","danger")}</div><p class="meta" style="margin-top:22px">${pt?"O histórico começa em":"History begins"} ${dateText(AppState.history.baselineAt)} · ${AppState.history.changes.length} ${pt?"alterações registradas":"recorded changes"}.</p>`;
   if(category==="Accessibility") body=`<div class="settings-row"><div><h3>${t("settings.reducedMotion")}</h3><p>${pt?"Reduz animações e transições não essenciais.":"Reduces non-essential animation and transitions."}</p></div>${button(s.reducedMotion?t("settings.enabled"):t("settings.disabled"),"motion")}</div><div class="settings-row"><div><h3>${t("settings.highContrast")}</h3><p>${pt?"Aumenta contraste em textos e divisores.":"Increases contrast in text and separators."}</p></div>${button(s.highContrast?t("settings.enabled"):t("settings.disabled"),"contrast-toggle")}</div>`;
@@ -7193,8 +7194,9 @@ function exportBillsICS(){
 function injectToday(){
   const main=$("#main"),head=$(".page-head",main);if(!head||$(".today-panel",main)||HistoricalState)return;
   if(!allEntities().length){
-    $(".world-layers",main)?.remove();$("#worldGraph",main)?.remove();$(".graph-caption",main)?.remove();
-    head.insertAdjacentHTML("afterend",`<section class="empty-hero panel"><span class="eyebrow green">${L("COMECE POR AQUI","START HERE")}</span><h2 style="margin:12px 0 8px">${L("Seu universo está vazio, e isso é bom.","Your universe is empty, and that's fine.")}</h2><p>${L("Crie algo, use um modelo pronto ou explore um mundo de exemplo para ver tudo conectado.","Create something, use a template, or explore a sample world to see everything connected.")}</p><div class="row wrap" style="margin-top:22px">${button(L("+ Criar primeiro projeto","+ Create first project"),"new-project","primary")}${button(L("Usar um modelo","Use a template"),"project-template")}${button(L("Explorar com exemplo","Explore a sample"),"load-sample")}${button(L("Adicionar conta","Add bill"),"new-bill")}</div></section>`);
+    // Preserve Galáxias Vivas as the Home backdrop even for a new, empty workspace.
+    const galaxy = $("#worldGraph", main);
+    (galaxy || head).insertAdjacentHTML("afterend",`<section class="empty-hero panel"><span class="eyebrow green">${L("COMECE POR AQUI","START HERE")}</span><h2 style="margin:12px 0 8px">${L("Seu universo está vazio, e isso é bom.","Your universe is empty, and that's fine.")}</h2><p>${L("Crie algo, use um modelo pronto ou explore um mundo de exemplo para ver tudo conectado.","Create something, use a template, or explore a sample world to see everything connected.")}</p><div class="row wrap" style="margin-top:22px">${button(L("+ Criar primeiro projeto","+ Create first project"),"new-project","primary")}${button(L("Usar um modelo","Use a template"),"project-template")}${button(L("Explorar com exemplo","Explore a sample"),"load-sample")}${button(L("Adicionar conta","Add bill"),"new-bill")}</div></section>`);
     return;
   }
   const open=AppState.tasks.filter(t=>!t.archived&&t.status!=="Done"),seen=new Set(),pick=a=>a.filter(t=>!seen.has(t.id)&&seen.add(t.id));
@@ -8494,6 +8496,43 @@ render = function () {
     return;
   }
   window.NolvyaAutomations.render(outlet);
+};
+
+// Galáxias Vivas: página própria e navegação integrada, além dos mapas e constelações.
+i18n.en.nav.galaxies = "Galaxies";
+i18n["pt-BR"].nav.galaxies = "Galáxias";
+paths.galaxies = "M12 2l2.2 6.8L21 12l-6.8 3.2L12 22l-3.2-6.8L2 12l6.8-3.2L12 2z M4 4l1.5 1.5 M20 20l-1.5-1.5";
+if (!routes.includes("galaxies")) routes.splice(routes.indexOf("constellations") + 1, 0, "galaxies");
+const _renderBeforeGalaxiesVivas = render;
+render = function () {
+  if (routeInfo().page !== "galaxies") return _renderBeforeGalaxiesVivas();
+  clearTimeout(graphSearchTimer);
+  routeCleanup();
+  routeCleanup = () => {};
+  clearTimeout(simulationTimer);
+  document.body.classList.remove("focus-active");
+  renderShell();
+  const pt = currentLocale() === "pt-BR";
+  $("#main").innerHTML = head(
+    pt ? "UM UNIVERSO EM MOVIMENTO" : "A LIVING UNIVERSE",
+    pt ? "Galáxias Vivas" : "Living Galaxies",
+    pt ? "Partículas brilhantes que orbitam e reagem ao movimento do mouse e ao toque." : "Bright particles orbit and respond to mouse and touch."
+  ) + '<div class="one-galaxy-gallery">' +
+    '<section class="one-galaxy-stage" aria-label="' + (pt ? "Galáxias animadas e interativas" : "Interactive living galaxies") + '">' +
+      '<div class="one-galaxy-stage-copy"><span class="eyebrow">NOLVYA ONE · UNIVERSE</span>' +
+        '<h2>' + (pt ? "GALÁXIAS VIVAS" : "LIVING GALAXIES") + '</h2>' +
+        '<p>' + (pt ? "Mova o cursor para afastar as estrelas. Clique ou toque para expandir as ondas de partículas." : "Move your pointer to repel stars. Click or touch to send waves through them.") + '</p></div>' +
+      '<div class="one-galaxy-stage-tools" role="group" aria-label="' + (pt ? "Controles da galáxia" : "Galaxy controls") + '">' +
+        '<button type="button" data-galaxy-action="pause">' + (pt ? "Pausar / retomar" : "Pause / resume") + '</button>' +
+        '<button type="button" data-galaxy-action="fullscreen">' + (pt ? "⤢ Tela cheia" : "⤢ Fullscreen") + '</button>' +
+        '<a href="#/settings">' + (pt ? "⚙ Configurações" : "⚙ Settings") + '</a>' +
+      '</div></section>' +
+    '<p class="one-galaxy-gallery-tip">' + (pt
+      ? 'Paleta, brilho, velocidade e densidade das partículas são configuráveis em Configurações → Aparência. O efeito respeita a preferência de movimento reduzido.'
+      : 'Palette, glow, speed and particle density are configurable under Settings → Appearance. Reduced-motion preferences are respected.') + '</p>' +
+    '<div class="one-galaxy-gallery-links"><a href="#/home">' + (pt ? "Voltar ao meu universo" : "Back to my universe") + ' <span>↗</span></a>' +
+    '<a href="#/constellations">' + (pt ? "Explorar constelações" : "Explore constellations") + ' <span>↗</span></a>' +
+    '<a href="#/automations">' + (pt ? "Automações Beta" : "Automations Beta") + ' <span>↗</span></a></div></div>';
 };
 
 // A load failure must never fall back to seed because doing so could overwrite a valid remote workspace.

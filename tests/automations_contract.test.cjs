@@ -54,6 +54,6 @@ const html = read('resources/NolvyaOne.server.html');
 assert.match(html, /i18n\["pt-BR"\]\.nav\.automations = "Automações Beta"/);
 assert.match(html, /window\.NolvyaAutomations\.render\(outlet\)/);
 const index = read('public/index.php');
-assert.match(index, /automations\.js\?v=20261106-b/);
+assert.match(index, /automations\.js\?v=20261106-galaxies/);
 assert.match(index, /automations\.css\?v=20261106-b/);
 console.log('Automações Beta — gerador local e link Chrome Web Store: OK');
