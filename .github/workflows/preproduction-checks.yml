@@ -158,6 +158,8 @@ jobs:
           node --check public/service-worker.js
           node tests/one_studio_contract.test.cjs
           node tests/automations_contract.test.cjs
+          node tests/galaxias_vivas_contract.test.cjs
+          node --check public/assets/galaxias-vivas.js
           node --check public/assets/automations.js
           node --check public/assets/one-universe-v2.js
           node --check public/assets/one-pwa-public.js

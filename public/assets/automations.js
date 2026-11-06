@@ -94,7 +94,7 @@
               <span class="auto-hero-pill">✦ Gerador local · sem armazenamento</span>
             </div>
           </div>
-          <div class="auto-orb" aria-hidden="true"><span>✦</span><small>MAKE IT FLOW</small></div>
+          <div class="auto-galaxy-note" aria-hidden="true">GALÁXIAS VIVAS · NOLVYA ONE</div>
         </section>
 
         <section class="auto-steps" aria-label="Como funciona">
