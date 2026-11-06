@@ -7194,8 +7194,9 @@ function exportBillsICS(){
 function injectToday(){
   const main=$("#main"),head=$(".page-head",main);if(!head||$(".today-panel",main)||HistoricalState)return;
   if(!allEntities().length){
-    $(".world-layers",main)?.remove();$("#worldGraph",main)?.remove();$(".graph-caption",main)?.remove();
-    head.insertAdjacentHTML("afterend",`<section class="empty-hero panel"><span class="eyebrow green">${L("COMECE POR AQUI","START HERE")}</span><h2 style="margin:12px 0 8px">${L("Seu universo está vazio, e isso é bom.","Your universe is empty, and that's fine.")}</h2><p>${L("Crie algo, use um modelo pronto ou explore um mundo de exemplo para ver tudo conectado.","Create something, use a template, or explore a sample world to see everything connected.")}</p><div class="row wrap" style="margin-top:22px">${button(L("+ Criar primeiro projeto","+ Create first project"),"new-project","primary")}${button(L("Usar um modelo","Use a template"),"project-template")}${button(L("Explorar com exemplo","Explore a sample"),"load-sample")}${button(L("Adicionar conta","Add bill"),"new-bill")}</div></section>`);
+    // Preserve Galáxias Vivas as the Home backdrop even for a new, empty workspace.
+    const galaxy = $("#worldGraph", main);
+    (galaxy || head).insertAdjacentHTML("afterend",`<section class="empty-hero panel"><span class="eyebrow green">${L("COMECE POR AQUI","START HERE")}</span><h2 style="margin:12px 0 8px">${L("Seu universo está vazio, e isso é bom.","Your universe is empty, and that's fine.")}</h2><p>${L("Crie algo, use um modelo pronto ou explore um mundo de exemplo para ver tudo conectado.","Create something, use a template, or explore a sample world to see everything connected.")}</p><div class="row wrap" style="margin-top:22px">${button(L("+ Criar primeiro projeto","+ Create first project"),"new-project","primary")}${button(L("Usar um modelo","Use a template"),"project-template")}${button(L("Explorar com exemplo","Explore a sample"),"load-sample")}${button(L("Adicionar conta","Add bill"),"new-bill")}</div></section>`);
     return;
   }
   const open=AppState.tasks.filter(t=>!t.archived&&t.status!=="Done"),seen=new Set(),pick=a=>a.filter(t=>!seen.has(t.id)&&seen.add(t.id));
