@@ -66,7 +66,7 @@ try {
         . '<script src="/assets/spreadsheet-formulas.js"></script>'
         . '<script src="/assets/spreadsheets.js"></script>'
         . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261022-b">'
-        . '<link rel="stylesheet" href="/assets/one-universe.css?v=20261027-b">'
+        . '<link rel="stylesheet" href="/assets/one-universe.css?v=20261108-project-nodes">'
         . '<script defer src="/assets/one-crypto.js?v=20261027"></script>'
         . '<script defer src="/assets/one-universe.js?v=20261106-galaxies"></script>'
         . '<script defer src="/assets/one-universe-v2.js?v=20261027-b"></script>'
