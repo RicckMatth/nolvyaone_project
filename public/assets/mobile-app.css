@@ -1,0 +1,452 @@
+/*
+ * Nolvya One / One Mobile.
+ * This file is intentionally scoped to html.nolvya-app-mode so the normal
+ * mobile website and desktop interface keep their existing presentation.
+ */
+html.nolvya-app-mode {
+  --app-bg: #050b10;
+  --app-surface: rgba(11, 21, 28, .82);
+  --app-surface-strong: rgba(14, 29, 36, .96);
+  --app-line: rgba(142, 239, 211, .16);
+  --app-green: #62f6c1;
+  --app-blue: #82cfff;
+  background: var(--app-bg);
+  color-scheme: dark;
+  overflow-x: hidden;
+}
+html.nolvya-app-mode body {
+  min-width: 0;
+  overflow-x: hidden;
+  background:
+    radial-gradient(circle at 88% 4%, rgba(28, 120, 125, .14), transparent 30rem),
+    radial-gradient(circle at 8% 35%, rgba(0, 255, 135, .08), transparent 24rem),
+    #050b10;
+  font-size: 15px;
+}
+html.nolvya-app-mode .skip {
+  z-index: 120;
+}
+html.nolvya-app-mode .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 72;
+  width: 100%;
+  min-width: 0;
+  height: 74px;
+  margin-left: 0;
+  padding: max(8px, env(safe-area-inset-top)) 15px 8px;
+  gap: 10px;
+  border-bottom: 1px solid var(--app-line);
+  background: rgba(4, 12, 17, .78);
+  box-shadow: 0 12px 35px rgba(0,0,0,.20);
+  backdrop-filter: blur(24px) saturate(1.25);
+  -webkit-backdrop-filter: blur(24px) saturate(1.25);
+}
+html.nolvya-app-mode .topbar > .row {
+  min-width: 0;
+  gap: 8px;
+}
+html.nolvya-app-mode .topbar > .row:first-child {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+html.nolvya-app-mode .topbar > .row:first-child > span:first-child {
+  display: none;
+}
+html.nolvya-app-mode .topbar #breadcrumb {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  color: #eafff6;
+  font-size: 15px;
+  font-weight: 640;
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+html.nolvya-app-mode .topbar #breadcrumb::before {
+  content: "NOLVYA ONE  ·  ";
+  color: var(--app-green);
+  font: 700 10px ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: .16em;
+}
+html.nolvya-app-mode .topbar > .row:last-child {
+  flex: 0 0 auto;
+  gap: 6px;
+}
+html.nolvya-app-mode .topbar .local-status,
+html.nolvya-app-mode .topbar kbd,
+html.nolvya-app-mode .topbar .desktop,
+html.nolvya-app-mode .topbar form {
+  display: none !important;
+}
+html.nolvya-app-mode .topbar [data-action="search"],
+html.nolvya-app-mode .topbar [data-action="create"] {
+  display: grid;
+  place-items: center;
+  min-width: 43px;
+  min-height: 43px;
+  padding: 8px;
+  border: 1px solid rgba(143, 238, 213, .19);
+  border-radius: 15px;
+  background: rgba(16, 40, 48, .72);
+  color: #d9fff3;
+  box-shadow: inset 0 1px rgba(255,255,255,.08), 0 8px 20px rgba(0,0,0,.13);
+}
+html.nolvya-app-mode .topbar [data-action="search"]:active,
+html.nolvya-app-mode .topbar [data-action="create"]:active,
+html.nolvya-app-mode .app-menu-toggle:active {
+  transform: scale(.92);
+}
+html.nolvya-app-mode .app-menu-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 43px;
+  height: 43px;
+  padding: 0;
+  border: 1px solid rgba(143, 238, 213, .22);
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(23, 68, 66, .96), rgba(12, 32, 40, .9));
+  color: var(--app-green);
+  font-size: 22px;
+  box-shadow: inset 0 1px rgba(255,255,255,.12), 0 7px 22px rgba(0,0,0,.16);
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+html.nolvya-app-mode .app-menu-toggle:hover {
+  box-shadow: 0 0 0 4px rgba(98,246,193,.09), 0 9px 25px rgba(0,0,0,.24);
+}
+html.nolvya-app-mode .app-menu-toggle span {
+  display: block;
+  line-height: 1;
+}
+html.nolvya-app-mode main {
+  width: 100%;
+  min-width: 0;
+  min-height: calc(100dvh - 74px);
+  margin-left: 0 !important;
+  padding: 24px 16px calc(128px + env(safe-area-inset-bottom));
+  overflow-x: clip;
+}
+html.nolvya-app-mode #main {
+  animation: nolvya-app-page-in .42s cubic-bezier(.2,.8,.2,1) both;
+}
+html.nolvya-app-mode .page-head {
+  gap: 14px;
+  margin-bottom: 22px;
+}
+html.nolvya-app-mode .page-head h1 {
+  max-width: 100%;
+  color: #f3fffb;
+  font-size: clamp(29px, 8vw, 39px);
+  font-weight: 620;
+  letter-spacing: -.055em;
+  line-height: 1.05;
+}
+html.nolvya-app-mode .page-head p {
+  max-width: 36rem;
+  margin-top: 9px;
+  color: #a5c5c4;
+  font-size: 14px;
+}
+html.nolvya-app-mode .eyebrow {
+  color: #75e7c3;
+  font-size: 10px;
+  letter-spacing: .16em;
+}
+html.nolvya-app-mode .page-head > .row {
+  width: 100%;
+}
+html.nolvya-app-mode .page-head button,
+html.nolvya-app-mode .page-head a {
+  min-height: 44px;
+  border-radius: 14px;
+}
+html.nolvya-app-mode .sidebar {
+  display: flex !important;
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 110;
+  width: min(86vw, 318px);
+  height: 100dvh;
+  margin: 0;
+  padding: max(17px, env(safe-area-inset-top)) 14px max(20px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-right: 1px solid rgba(130, 241, 210, .20);
+  background:
+    radial-gradient(circle at 20% 0%, rgba(0,255,135,.12), transparent 19rem),
+    linear-gradient(180deg, rgba(10, 28, 35, .98), rgba(4, 12, 17, .99));
+  box-shadow: 22px 0 65px rgba(0,0,0,.42);
+  transform: translateX(-108%);
+  transition: transform .38s cubic-bezier(.22,.8,.24,1);
+}
+html.nolvya-app-mode body.app-menu-open .sidebar {
+  transform: translateX(0);
+}
+html.nolvya-app-mode .sidebar .brand {
+  min-height: 54px;
+  margin: 4px 5px 22px;
+  color: #effff8;
+  font-size: 15px;
+}
+html.nolvya-app-mode .sidebar .brand svg {
+  width: 35px;
+  height: 35px;
+  color: var(--app-green);
+  filter: drop-shadow(0 0 10px rgba(98,246,193,.32));
+}
+html.nolvya-app-mode .sidebar .nav {
+  display: grid;
+  gap: 5px;
+}
+html.nolvya-app-mode .sidebar .nav a,
+html.nolvya-app-mode .sidebar .nav > a,
+html.nolvya-app-mode .sidebar .user {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  color: #b1c7ca;
+  transition: color .18s ease, background .18s ease, transform .18s ease;
+}
+html.nolvya-app-mode .sidebar .nav a:hover,
+html.nolvya-app-mode .sidebar .nav a.active,
+html.nolvya-app-mode .sidebar .user:hover {
+  color: #eafff6;
+  background: rgba(95, 240, 194, .105);
+  border-color: rgba(95, 240, 194, .16);
+  transform: translateX(3px);
+}
+html.nolvya-app-mode .sidebar .nav hr {
+  width: 100%;
+  margin: 10px 0;
+  border: 0;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+html.nolvya-app-mode .sidebar .collapse {
+  display: none;
+}
+html.nolvya-app-mode .sidebar .user {
+  margin-top: auto;
+}
+html.nolvya-app-mode .app-drawer-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgba(1, 7, 11, .58);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .28s ease;
+}
+html.nolvya-app-mode body.app-menu-open .app-drawer-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+html.nolvya-app-mode .bottom-nav {
+  display: flex !important;
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 80;
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 7px max(10px, env(safe-area-inset-bottom));
+  gap: 4px;
+  align-items: stretch;
+  justify-content: space-around;
+  border-top: 1px solid rgba(134, 239, 211, .17);
+  background: rgba(5, 16, 22, .84);
+  box-shadow: 0 -18px 50px rgba(0,0,0,.34);
+  backdrop-filter: blur(25px) saturate(1.35);
+  -webkit-backdrop-filter: blur(25px) saturate(1.35);
+}
+html.nolvya-app-mode .bottom-nav a,
+html.nolvya-app-mode .bottom-nav button {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 56px;
+  padding: 7px 3px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  color: #8da8aa;
+  font-size: 10px;
+  line-height: 1.12;
+  text-align: center;
+  transition: color .22s ease, background .22s ease, transform .22s ease;
+}
+html.nolvya-app-mode .bottom-nav a:hover,
+html.nolvya-app-mode .bottom-nav a.active,
+html.nolvya-app-mode .bottom-nav [aria-current="page"],
+html.nolvya-app-mode .bottom-nav button:hover {
+  color: var(--app-green);
+  background: rgba(92, 240, 192, .10);
+  border-color: rgba(92, 240, 192, .16);
+}
+html.nolvya-app-mode .bottom-nav a:active,
+html.nolvya-app-mode .bottom-nav button:active {
+  transform: translateY(2px) scale(.95);
+}
+html.nolvya-app-mode .bottom-nav .icon {
+  width: 22px;
+  height: 22px;
+  color: currentColor;
+}
+html.nolvya-app-mode .bottom-nav a.active::after,
+html.nolvya-app-mode .bottom-nav [aria-current="page"]::after {
+  content: "";
+  position: absolute;
+  right: 22%;
+  bottom: 4px;
+  left: 22%;
+  height: 2px;
+  border-radius: 999px;
+  background: currentColor;
+  box-shadow: 0 0 12px currentColor;
+}
+html.nolvya-app-mode .intelligence {
+  right: 16px;
+  bottom: calc(94px + env(safe-area-inset-bottom));
+  z-index: 85;
+  width: 51px;
+  height: 51px;
+  border: 1px solid rgba(96, 247, 194, .50);
+  background: radial-gradient(circle at 35% 30%, #7dffd5, #079c76 48%, #052d2b 100%);
+  box-shadow: 0 0 0 6px rgba(34, 230, 161, .08), 0 10px 28px rgba(0,0,0,.38), 0 0 28px rgba(0,255,169,.24);
+  transition: transform .24s ease, box-shadow .24s ease;
+}
+html.nolvya-app-mode .intelligence:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow: 0 0 0 9px rgba(34, 230, 161, .10), 0 13px 32px rgba(0,0,0,.42), 0 0 38px rgba(0,255,169,.38);
+}
+html.nolvya-app-mode .intelligence-glyph {
+  color: #022d23;
+  text-shadow: 0 0 10px rgba(255,255,255,.55);
+}
+html.nolvya-app-mode .graph-shell {
+  position: relative;
+  border: 1px solid rgba(113, 213, 226, .18);
+  border-radius: 27px;
+  background: linear-gradient(145deg, rgba(11, 26, 37, .92), rgba(6, 16, 25, .74));
+  box-shadow: 0 18px 50px rgba(0,0,0,.26), inset 0 1px rgba(255,255,255,.07);
+  isolation: isolate;
+}
+html.nolvya-app-mode .graph-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 55%, rgba(78, 202, 227, .08), transparent 64%);
+  pointer-events: none;
+}
+html.nolvya-app-mode .graph-tools {
+  gap: 7px;
+}
+html.nolvya-app-mode .graph-tools button {
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 14px;
+  border-color: rgba(140, 232, 213, .22);
+  background: rgba(7, 20, 29, .78);
+}
+html.nolvya-app-mode .graph-note {
+  color: rgba(191, 232, 228, .63);
+  font-size: 9px;
+  letter-spacing: .1em;
+}
+html.nolvya-app-mode :is(.panel,.const-card,.bill-card,.bill-summary-card,.today-panel,.task-row,.file-card,.flow-node,.note-editor,.identity-card,.column) {
+  border-color: rgba(137, 229, 211, .14);
+  border-radius: 21px;
+  background: linear-gradient(145deg, rgba(15, 31, 37, .86), rgba(8, 17, 24, .89));
+  box-shadow: 0 14px 35px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.045);
+}
+html.nolvya-app-mode :is(.panel,.const-card,.bill-card,.bill-summary-card,.today-panel,.task-row,.file-card,.flow-node,.note-editor,.identity-card,.column):hover {
+  border-color: rgba(137, 239, 214, .28);
+}
+html.nolvya-app-mode .tabs {
+  gap: 7px;
+  padding-bottom: 8px;
+}
+html.nolvya-app-mode .tabs button {
+  min-height: 43px;
+  border-radius: 15px;
+  background: rgba(11, 28, 34, .76);
+}
+html.nolvya-app-mode .tabs button.active,
+html.nolvya-app-mode .tabs button[aria-selected="true"] {
+  color: #eafff6;
+  border-color: rgba(100, 246, 193, .42);
+  background: linear-gradient(145deg, rgba(28, 82, 67, .86), rgba(15, 46, 50, .86));
+  box-shadow: 0 0 20px rgba(65, 238, 181, .10);
+}
+html.nolvya-app-mode .toast-area {
+  bottom: calc(116px + env(safe-area-inset-bottom));
+}
+html.nolvya-app-mode .toast {
+  border-color: rgba(112, 244, 201, .24);
+  border-radius: 17px;
+  background: rgba(10, 27, 31, .94);
+  box-shadow: 0 18px 45px rgba(0,0,0,.36);
+}
+html.nolvya-app-mode .overlay {
+  z-index: 120;
+  padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  align-items: flex-end;
+}
+html.nolvya-app-mode .modal {
+  width: 100%;
+  max-width: 100%;
+  max-height: 90dvh;
+  border-radius: 25px 25px 15px 15px;
+  background: linear-gradient(145deg, #11242a, #09121b 78%);
+  animation: nolvya-app-sheet-in .34s cubic-bezier(.2,.8,.2,1) both;
+}
+html.nolvya-app-mode .modal-foot {
+  position: sticky;
+  bottom: 0;
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  background: rgba(9, 19, 27, .94);
+}
+html.nolvya-app-mode .search-results {
+  top: 82px;
+  left: 10px;
+  right: 10px;
+  width: auto;
+  max-width: none;
+  border-radius: 19px;
+}
+@keyframes nolvya-app-page-in {
+  from { opacity: 0; transform: translateY(10px) scale(.992); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes nolvya-app-sheet-in {
+  from { opacity: 0; transform: translateY(26px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (max-width: 380px) {
+  html.nolvya-app-mode main { padding-inline: 12px; }
+  html.nolvya-app-mode .topbar { padding-inline: 10px; }
+  html.nolvya-app-mode .bottom-nav { padding-inline: 3px; }
+  html.nolvya-app-mode .bottom-nav a,
+  html.nolvya-app-mode .bottom-nav button { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.nolvya-app-mode *,
+  html.nolvya-app-mode *::before,
+  html.nolvya-app-mode *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .001ms !important;
+  }
+}
