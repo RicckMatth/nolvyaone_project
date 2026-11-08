@@ -600,3 +600,32 @@ html.nolvya-app-mode .intelligence {
     font-size: 11px;
   }
 }
+
+
+html.nolvya-app-mode .sidebar form[data-app-logout] {
+  display: block;
+  margin: 16px 4px 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+html.nolvya-app-mode .sidebar form[data-app-logout] .sidebar-logout {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 14px;
+  align-items: center;
+  justify-content: flex-start;
+  border: 1px solid rgba(255, 129, 129, .18);
+  border-radius: 16px;
+  background: rgba(120, 32, 42, .16);
+  color: #ffc3c3;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: left;
+}
+html.nolvya-app-mode .sidebar form[data-app-logout] .sidebar-logout:hover,
+html.nolvya-app-mode .sidebar form[data-app-logout] .sidebar-logout:focus-visible {
+  border-color: rgba(255, 129, 129, .42);
+  background: rgba(145, 35, 48, .28);
+  color: #fff0f0;
+}
