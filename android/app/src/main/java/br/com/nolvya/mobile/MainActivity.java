@@ -6,7 +6,6 @@ import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -110,7 +109,7 @@ public class MainActivity extends Activity {
                     + "m.content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';"
                     + "var s=document.getElementById('nolvya-android-touch-fix');"
                     + "if(!s){s=document.createElement('style');s.id='nolvya-android-touch-fix';"
-                    + "s.textContent='html,body{min-height:100%;height:auto!important;overflow-y:auto!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom;}';document.head.appendChild(s);}"
+                    + "s.textContent='html,body{min-height:100%;height:auto!important;overflow-y:auto!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;}';document.head.appendChild(s);}"
                     + "})();";
                 view.evaluateJavascript(fix, null);
             }
@@ -146,13 +145,8 @@ public class MainActivity extends Activity {
         item.addView(glyph);
         item.addView(caption);
         item.setOnClickListener(action);
-        footerWeight(item);
+        item.setLayoutParams(new LinearLayout.LayoutParams(0, -1, 1));
         return item;
-    }
-
-    private void footerWeight(View view) {
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1);
-        view.setLayoutParams(p);
     }
 
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
