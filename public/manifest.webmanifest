@@ -17,6 +17,12 @@
   "prefer_related_applications": false,
   "icons": [
     {
+      "src": "/assets/one-app-icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
+    },
+    {
       "src": "/assets/one-icon-192.png",
       "type": "image/png",
       "sizes": "192x192",
@@ -27,12 +33,6 @@
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/assets/one-app-icon.svg",
-      "type": "image/svg+xml",
-      "sizes": "any",
-      "purpose": "any"
     }
   ],
   "shortcuts": [
