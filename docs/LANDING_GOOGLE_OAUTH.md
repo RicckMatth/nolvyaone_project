@@ -6,6 +6,7 @@
 - **/login.php**: login exclusivamente com e-mail e senha; o acesso Google permanece desativado na interface.
 - **/logout.php**: ao encerrar sessao, retorna para a pagina publica.
 - A pagina publica oferece apenas o acesso tradicional por e-mail e senha.
+- O botao, o aviso e qualquer chamada visual de login Google foram removidos da interface publica; a integracao permanece desativada por `GOOGLE_OAUTH_ENABLED=false`.
 
 ## Google OAuth — implementacao segura, opt-in
 Backend disponivel em `/auth/google.php` e `/auth/google-callback.php`. Usa OpenID Connect authorization code com PKCE S256, state de uso unico, nonce de uso unico, timeout de 5 min, token exchange HTTPS, validacao local de assinatura JWT RSA SHA-256 contra chaves publicas JWKS Google e checagem estrita de `iss`, `aud`, `azp`, `exp`, `iat`, `nonce` e `email_verified`.
