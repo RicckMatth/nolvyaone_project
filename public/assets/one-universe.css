@@ -232,3 +232,5 @@ html.nolvya-handset .one-mobile-entry{display:inline-flex;align-items:center;jus
   .intelligence .intelligence-glyph,
   .intelligence::before { animation: none !important; transition: none !important; }
 }
+
+/* Release sync: intelligence orb visual refinement */
