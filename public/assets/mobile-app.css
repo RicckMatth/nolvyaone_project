@@ -450,3 +450,153 @@ html.nolvya-app-mode .search-results {
     transition-duration: .001ms !important;
   }
 }
+
+/* One Mobile scale pass: optimized for real phone touch targets. */
+html.nolvya-app-mode body {
+  font-size: 17px;
+}
+html.nolvya-app-mode .topbar {
+  height: 82px;
+  padding-inline: 16px;
+  gap: 12px;
+}
+html.nolvya-app-mode .topbar > .row {
+  gap: 10px;
+}
+html.nolvya-app-mode .topbar #breadcrumb {
+  font-size: 17px;
+}
+html.nolvya-app-mode .topbar #breadcrumb::before {
+  font-size: 11px;
+}
+html.nolvya-app-mode .topbar [data-action="search"],
+html.nolvya-app-mode .topbar [data-action="create"],
+html.nolvya-app-mode .app-menu-toggle {
+  min-width: 50px;
+  width: 50px;
+  min-height: 50px;
+  height: 50px;
+  border-radius: 17px;
+}
+html.nolvya-app-mode .app-menu-toggle {
+  font-size: 25px;
+}
+html.nolvya-app-mode main {
+  min-height: calc(100dvh - 82px);
+  padding: 30px 18px calc(145px + env(safe-area-inset-bottom));
+}
+html.nolvya-app-mode .page-head {
+  gap: 17px;
+  margin-bottom: 28px;
+}
+html.nolvya-app-mode .page-head h1 {
+  font-size: clamp(34px, 9.6vw, 46px);
+  line-height: 1.02;
+}
+html.nolvya-app-mode .page-head p {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 1.48;
+}
+html.nolvya-app-mode .eyebrow {
+  font-size: 11px;
+}
+html.nolvya-app-mode main button,
+html.nolvya-app-mode main [role="button"],
+html.nolvya-app-mode main .button,
+html.nolvya-app-mode main .btn {
+  min-height: 48px;
+  font-size: 15px;
+}
+html.nolvya-app-mode .tabs {
+  gap: 9px;
+  margin-bottom: 10px;
+  overflow-x: auto;
+}
+html.nolvya-app-mode .tabs button {
+  min-height: 48px;
+  padding-inline: 16px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+html.nolvya-app-mode .graph-shell {
+  min-height: 535px;
+  border-radius: 30px;
+}
+html.nolvya-app-mode .graph-tools {
+  gap: 9px;
+}
+html.nolvya-app-mode .graph-tools button {
+  min-width: 48px;
+  min-height: 48px;
+  font-size: 16px;
+}
+html.nolvya-app-mode .graph-note {
+  font-size: 11px;
+}
+html.nolvya-app-mode :is(.panel,.const-card,.bill-card,.bill-summary-card,.today-panel,.task-row,.file-card,.flow-node,.note-editor,.identity-card,.column) {
+  border-radius: 24px;
+  padding: 20px !important;
+}
+html.nolvya-app-mode :is(.home-signals,.home-signal,.today-panel,.task-row) {
+  font-size: 16px;
+}
+html.nolvya-app-mode :is(.home-signals,.today-panel) h2,
+html.nolvya-app-mode :is(.home-signals,.today-panel) h3 {
+  font-size: 20px;
+}
+html.nolvya-app-mode :is(.home-signals,.today-panel) p,
+html.nolvya-app-mode :is(.home-signals,.today-panel) small,
+html.nolvya-app-mode :is(.home-signals,.today-panel) .muted {
+  font-size: 14px;
+}
+html.nolvya-app-mode .bottom-nav {
+  min-height: 88px;
+  padding: 9px 8px max(12px, env(safe-area-inset-bottom));
+  gap: 6px;
+}
+html.nolvya-app-mode .bottom-nav a,
+html.nolvya-app-mode .bottom-nav button {
+  min-height: 68px;
+  padding: 8px 4px;
+  gap: 6px;
+  border-radius: 18px;
+  font-size: 12px;
+}
+html.nolvya-app-mode .bottom-nav .icon {
+  width: 26px;
+  height: 26px;
+}
+html.nolvya-app-mode .bottom-nav a.active::after,
+html.nolvya-app-mode .bottom-nav [aria-current="page"]::after {
+  bottom: 5px;
+}
+html.nolvya-app-mode .intelligence {
+  right: 18px;
+  bottom: calc(108px + env(safe-area-inset-bottom));
+  width: 60px;
+  height: 60px;
+}
+@media (max-width: 380px) {
+  html.nolvya-app-mode main {
+    padding-inline: 14px;
+  }
+  html.nolvya-app-mode .topbar {
+    padding-inline: 11px;
+  }
+  html.nolvya-app-mode .topbar [data-action="search"],
+  html.nolvya-app-mode .topbar [data-action="create"],
+  html.nolvya-app-mode .app-menu-toggle {
+    min-width: 46px;
+    width: 46px;
+    min-height: 46px;
+    height: 46px;
+  }
+  html.nolvya-app-mode .page-head h1 {
+    font-size: 33px;
+  }
+  html.nolvya-app-mode .bottom-nav a,
+  html.nolvya-app-mode .bottom-nav button {
+    font-size: 11px;
+  }
+}
