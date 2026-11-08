@@ -46,7 +46,6 @@ declare(strict_types=1);
         <div class="hero-actions" aria-label="Escolha como acessar o Nolvya One">
           <a class="btn btn-primary" href="/login.php">Entrar com e-mail <span aria-hidden="true">↗</span></a>
           </div>
-        </div>
         <?php if ($allowRegistration): ?>
           <p class="register-line">Primeira vez por aqui? <a href="/register.php">Crie sua conta gratuitamente <span aria-hidden="true">→</span></a></p>
         <?php else: ?>
