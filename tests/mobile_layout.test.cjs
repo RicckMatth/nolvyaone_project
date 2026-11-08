@@ -80,6 +80,9 @@ assert(index.includes('mobile-app.css?v=20261108-one-mobile'));
 assert(index.includes('mobile-app.js?v=20261108-one-mobile'));
 assert(detector.includes('display-mode: standalone'));
 assert(detector.includes('nolvya-app-mode'));
+assert(app.includes('pathname === "/logout.php"'));
+assert(index.includes('serverLogoutCsrf'));
+assert(index.includes("$bootstrap['csrf']"));
 for (const source of [welcome,login,register]) {
   assert(source.includes('mobile-detect.js?v=20261022-b'));
   assert(source.includes('mobile-public.css?v=20261022-b'));
