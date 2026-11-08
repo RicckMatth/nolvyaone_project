@@ -18,7 +18,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 
 public class MainActivity extends Activity {
-    private static final String HOME = "https://nolvya.com.br/";
+    private static final String HOME = "https://nolvyaone.com.br/";
     private WebView web;
     private ProgressBar progress;
     private int ink = Color.rgb(235, 239, 255);
