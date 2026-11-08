@@ -46,20 +46,7 @@ declare(strict_types=1);
         <p class="hero-lead">Ideias, projetos, metas e tarefas não precisam viver em lugares diferentes. Descubra um espaço para transformar o que está na sua mente em algo que você pode acompanhar, conectar e construir.</p>
         <div class="hero-actions" aria-label="Escolha como acessar o Nolvya One">
           <a class="btn btn-primary" href="/login.php">Entrar com e-mail <span aria-hidden="true">↗</span></a>
-          <?php if ($googleAvailable): ?>
-            <a class="btn btn-google" href="/auth/google.php" aria-label="Continuar com a conta Google">
-              <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6C44.4 38.05 46.98 31.92 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.77-4.59l-7.98-6.2A23.97 23.97 0 0 0 0 24c0 3.87.93 7.5 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6C30.01 37.64 27.25 38.5 24 38.5c-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
-              Continuar com Google
-            </a>
-          <?php else: ?>
-            <span class="google-wrap">
-              <button class="btn btn-google" type="button" disabled aria-describedby="google-note">
-                <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5Z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6C44.4 38.05 46.98 31.92 46.98 24.55Z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.77-4.59l-7.98-6.2A23.97 23.97 0 0 0 0 24c0 3.87.93 7.5 2.56 10.78l7.97-6.19Z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.9-5.8l-7.73-6C30.01 37.64 27.25 38.5 24 38.5c-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48Z"/></svg>
-                Continuar com Google
-              </button>
-              <small id="google-note">Disponível após configurar o login Google.</small>
-            </span>
-          <?php endif; ?>
+          </div>
         </div>
         <?php if ($allowRegistration): ?>
           <p class="register-line">Primeira vez por aqui? <a href="/register.php">Crie sua conta gratuitamente <span aria-hidden="true">→</span></a></p>
