@@ -3,9 +3,9 @@
 ## Comportamento
 - **GET /** sem sessao autenticada: pagina publica de apresentacao em `resources/welcome.php`, estilizada por `public/assets/welcome.css`, exibindo beneficios e previa ilustrativa.
 - **GET /** com sessao valida: workspace normal, preservando rotas existentes e hash navigation.
-- **/login.php**: login com e-mail/senha inalterado e link de volta a apresentacao; opcao Google aparece somente quando configurada.
+- **/login.php**: login exclusivamente com e-mail e senha; o acesso Google permanece desativado na interface.
 - **/logout.php**: ao encerrar sessao, retorna para a pagina publica.
-- A pagina publica tem dois controles de acesso. Sem configuracao OAuth, o controle Google fica visivel **desabilitado com aviso**, sem fingir que o login funciona.
+- A pagina publica oferece apenas o acesso tradicional por e-mail e senha.
 
 ## Google OAuth — implementacao segura, opt-in
 Backend disponivel em `/auth/google.php` e `/auth/google-callback.php`. Usa OpenID Connect authorization code com PKCE S256, state de uso unico, nonce de uso unico, timeout de 5 min, token exchange HTTPS, validacao local de assinatura JWT RSA SHA-256 contra chaves publicas JWKS Google e checagem estrita de `iss`, `aud`, `azp`, `exp`, `iat`, `nonce` e `email_verified`.
@@ -25,7 +25,7 @@ Backend disponivel em `/auth/google.php` e `/auth/google-callback.php`. Usa Open
 5. Teste login existente, Google com Gmail correspondente, cancelamento, conta Gmail inexistente, CSRF state invalido, retorno com codigo falso e logout. Nao habilite sem teste fim a fim com cliente real.
 6. Credenciais expostas anteriormente devem ser revogadas/rotacionadas. Use novos segredos.
 
-Para desabilitar imediatamente: `GOOGLE_OAUTH_ENABLED=false`. O botao permanece visivel mas inativo, e o login tradicional continua funcionando.
+Para desabilitar o OAuth completamente, mantenha `GOOGLE_OAUTH_ENABLED=false` no `.env` privado. O login tradicional continua funcionando.
 
 ## Testes adicionados
 - PHP offline: RSA/JWKS sintentico, JWT autentico vs forjado, assinatura invalida, emissor/audiencia/nonce, expiracao, e-mail nao verificado e dominio nao Gmail.
