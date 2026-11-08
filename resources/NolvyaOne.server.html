@@ -4146,8 +4146,7 @@ document.addEventListener("submit", e => {
   const form = e.target;
   if (form && form.action && new URL(form.action, window.location.href).pathname === "/logout.php") return;
   e.preventDefault();
-  const form = e.target,
-    d = new FormData(form),
+  const d = new FormData(form),
     val = Object.fromEntries(d);
   try {
     switch (form.id) {
