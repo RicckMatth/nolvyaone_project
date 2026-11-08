@@ -5065,7 +5065,15 @@ function initGraphV2(id, options = {}) {
       el.setAttribute("role", "button");
       el.setAttribute("aria-label", entityName(e) + ", " + e.type);
       const ambient = e.type === "project" ? `${progressOf(s, e.id)}% · ${taskSet(s, e.id).filter(t => t.status === "Blocked").length} blockers` : e.type === "goal" ? `${e.progress}% progressing` : e.type === "constellation" ? `${e.entities.length} entities` : heat ? `${heat} recent changes` : "";
-      el.innerHTML = `<title>${esc(entityName(e))}</title><circle r="${r + 9 + Math.min(heat, 6)}" fill="none" stroke="${color}" stroke-width="${Math.min(heat, 3) + 1}" opacity="${heat ? ".11" : ".035"}"/><circle class="node-ring" r="${r}" fill="#0b1312" stroke="${color}" stroke-opacity=".65"/><svg x="-9" y="-9" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.5"><path d="${paths[e.type] || paths[e.type === "constellation" ? "constellations" : "projects"]}"/></svg><text x="0" y="${r + 24}" text-anchor="middle" font-family="system-ui" font-size="${mobile ? 15 : e.type === "project" || e.type === "constellation" ? 14 : 12}" fill="#e0e9e5">${esc(entityName(e).slice(0, mobile ? 20 : 32))}</text>${ambient ? `<text x="0" y="${r + 42}" text-anchor="middle" fill="#7a9589" font-family="monospace" font-size="${mobile ? 12 : 10}">${esc(ambient)}</text>` : ""}`;
+      const nodeLabel = entityName(e).slice(0, mobile ? 20 : 32);
+      const labelSize = mobile ? 15 : e.type === "project" || e.type === "constellation" ? 14 : 12;
+      const labelWidth = Math.min(mobile ? 250 : 280, Math.max(112, nodeLabel.length * (mobile ? 8.3 : 7.2) + 30));
+      const ambientWidth = ambient ? Math.min(mobile ? 220 : 240, Math.max(108, ambient.length * (mobile ? 6.5 : 5.9) + 24)) : 0;
+      const captionWidth = Math.max(labelWidth, ambientWidth);
+      const captionY = r + 13;
+      const iconRadius = e.type === "project" || e.type === "constellation" ? 17 : 13;
+      el.dataset.type = e.type;
+      el.innerHTML = `<title>${esc(entityName(e))}</title><circle class="node-activity" r="${r + 9 + Math.min(heat, 6)}" fill="none" stroke="${color}" stroke-width="${Math.min(heat, 3) + 1}" opacity="${heat ? ".11" : ".035"}"/><circle class="node-ring" r="${r}" fill="#0b1312" stroke="${color}" stroke-opacity=".65"/><circle class="node-core" r="${Math.max(8, r - 8)}"/><circle class="node-icon-shell" r="${iconRadius}" fill="${color}" fill-opacity=".12" stroke="${color}" stroke-opacity=".72"/><svg class="node-glyph" x="-9" y="-9" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.7"><path d="${paths[e.type] || paths[e.type === "constellation" ? "constellations" : "projects"]}"/></svg><g class="node-caption"><rect class="node-label-bg" x="${-captionWidth / 2}" y="${captionY}" width="${captionWidth}" height="${ambient ? 40 : 29}" rx="10"/><text class="node-title" x="0" y="${captionY + 19}" text-anchor="middle" font-family="system-ui" font-size="${labelSize}">${esc(nodeLabel)}</text>${ambient ? `<text class="node-meta" x="0" y="${captionY + 34}" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, monospace" font-size="${mobile ? 10 : 9}">${esc(ambient)}</text>` : ""}</g>`;
       group.append(el);
       nodeEls.set(e.id, el);
       pos.set(e.id, old.get(e.id) || {
