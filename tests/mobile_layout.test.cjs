@@ -75,7 +75,11 @@ const touchLaptop = classify({width:1366,height:768,viewportWidth:1366,
 assert.equal(touchLaptop.mobile,false, "touchscreen desktop must keep desktop layout");
 assert(app.indexOf("mobile-detect.js") < app.indexOf("<style>"), "handset detection must happen before app CSS");
 assert(app.includes('document.documentElement.classList.contains("nolvya-handset") || innerWidth < 768'));
-assert(index.includes('mobile-layout.css?v=20261022-b'));
+assert(index.includes('mobile-layout.css?v=20261108-mobile-clean') || index.includes('mobile-layout.css?v=20261022-b'));
+assert(index.includes('mobile-app.css?v=20261108-one-mobile'));
+assert(index.includes('mobile-app.js?v=20261108-one-mobile'));
+assert(detector.includes('display-mode: standalone'));
+assert(detector.includes('nolvya-app-mode'));
 for (const source of [welcome,login,register]) {
   assert(source.includes('mobile-detect.js?v=20261022-b'));
   assert(source.includes('mobile-public.css?v=20261022-b'));
