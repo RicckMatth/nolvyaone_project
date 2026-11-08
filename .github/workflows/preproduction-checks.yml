@@ -127,15 +127,17 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          grep -q "GoogleOAuth::configured" public/index.php
           grep -q "resources/welcome.php" public/index.php
           grep -q 'href="/login.php"' resources/welcome.php
-          grep -q 'href="/auth/google.php"' resources/welcome.php
+          ! grep -q 'Continuar com Google' resources/welcome.php
+          ! grep -q 'href="/auth/google.php"' resources/welcome.php
+          ! grep -q 'googleAvailable' resources/welcome.php
+          ! grep -q 'Google' public/login.php
           test -s public/assets/welcome.css
           test -s public/auth/google.php
           test -s public/auth/google-callback.php
           grep -q 'GoogleOAuth::complete' public/auth/google-callback.php
-          echo "Tela de apresentacao e fluxos OAuth presentes."
+          echo "Tela pública validada: acesso somente por e-mail e senha; backend OAuth preservado e desativável."
 
       - name: Testar linha do tempo com workspace grande
         shell: bash
