@@ -65,7 +65,7 @@ try {
     $assets = '<link rel="stylesheet" href="/assets/spreadsheets.css">'
         . '<script src="/assets/spreadsheet-formulas.js"></script>'
         . '<script src="/assets/spreadsheets.js"></script>'
-        . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261108-mobile-clean"><link rel="stylesheet" href="/assets/mobile-app.css?v=20261108-one-mobile"><script defer src="/assets/mobile-app.js?v=20261108-one-mobile"></script>'
+        . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261108-mobile-clean"><link rel="stylesheet" href="/assets/mobile-app.css?v=20261108-one-mobile-scale2"><script defer src="/assets/mobile-app.js?v=20261108-one-mobile"></script>'
         . '<link rel="stylesheet" href="/assets/one-universe.css?v=20261108-intelligence-orb">'
         . '<link rel="stylesheet" href="/assets/idle-screensaver.css?v=20261108-a">'
         . '<script defer src="/assets/one-crypto.js?v=20261027"></script>'
