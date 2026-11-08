@@ -136,3 +136,99 @@ html.nolvya-handset .one-mobile-entry{display:inline-flex;align-items:center;jus
   .graph-shell.one-universe-v2 .universe-node,
   .graph-shell.one-universe-v2 .universe-node * { transition: none !important; }
 }
+
+
+/* Nolvya Intelligence — floating orb button */
+.intelligence {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  overflow: visible;
+  border: 1px solid #37e8a58f;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #1d604d 0%, #10372d 38%, #071a15 100%);
+  color: #72ffd0;
+  box-shadow:
+    0 0 0 1px #00ff8718,
+    0 0 18px #00ff8740,
+    0 12px 34px #000b;
+  font-size: 0;
+  transition: transform .24s cubic-bezier(.22,1,.36,1), border-color .24s ease, box-shadow .24s ease, background .24s ease;
+}
+.intelligence::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border: 1px solid #54e8b044;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: intelligence-orbit 4.8s ease-in-out infinite;
+}
+.intelligence::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border: 1px solid #a5ffe033;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.intelligence .intelligence-glyph {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #8dffda61;
+  border-radius: 50%;
+  color: #8affd3;
+  font-size: 25px;
+  line-height: 1;
+  text-shadow: 0 0 8px #00ff87, 0 0 18px #00ff8780;
+  transition: transform .24s cubic-bezier(.22,1,.36,1), color .24s ease, text-shadow .24s ease;
+}
+.intelligence:hover {
+  transform: translateY(-3px) scale(1.07);
+  border-color: #8affd3;
+  background: radial-gradient(circle at 35% 28%, #2a8766 0%, #124538 42%, #092019 100%);
+  box-shadow:
+    0 0 0 2px #00ff8720,
+    0 0 28px #00ff8766,
+    0 16px 42px #000c;
+}
+.intelligence:hover .intelligence-glyph {
+  color: #d4ffef;
+  transform: rotate(12deg) scale(1.08);
+  text-shadow: 0 0 10px #00ff87, 0 0 24px #00ff87b8;
+}
+.intelligence:focus-visible {
+  outline: 2px solid #c2ffe8;
+  outline-offset: 5px;
+}
+.intelligence:active {
+  transform: translateY(-1px) scale(.98);
+}
+@keyframes intelligence-orbit {
+  0%, 100% { opacity: .42; transform: scale(.98); }
+  50% { opacity: .9; transform: scale(1.05); }
+}
+@media (max-width: 640px) {
+  .intelligence {
+    width: 52px;
+    height: 52px;
+    bottom: 82px !important;
+    right: 14px !important;
+  }
+  .intelligence .intelligence-glyph {
+    width: 31px;
+    height: 31px;
+    font-size: 22px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intelligence,
+  .intelligence .intelligence-glyph,
+  .intelligence::before { animation: none !important; transition: none !important; }
+}
