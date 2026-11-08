@@ -59,3 +59,80 @@ html.nolvya-handset .one-mobile-entry{display:inline-flex;align-items:center;jus
 .graph-shell.one-immersive .one-orbit-toolbar{top:19px;right:19px}
 @media(max-width:650px){.one-orbit-toolbar{top:9px;right:9px;padding:3px;gap:3px}.one-orbit-toolbar button{height:38px;width:38px;min-width:38px}.one-universe-help{max-width:58%;font-size:11px;bottom:10px;right:10px}.graph-shell.one-universe-v2.one-immersive{inset:4px;width:calc(100vw - 8px)!important;height:calc(100dvh - 8px)!important;border-radius:13px}}
 @media(prefers-reduced-motion:reduce){.graph-shell.one-universe-v2 *{scroll-behavior:auto!important}}
+
+
+/* Nolvya One — project nodes: polished glass badges over the existing galaxy */
+.graph-shell.one-universe-v2 .universe-node {
+  transition: opacity .24s ease, filter .24s ease;
+}
+.graph-shell.one-universe-v2 .universe-node .node-activity {
+  filter: drop-shadow(0 0 9px currentColor);
+  opacity: .16;
+}
+.graph-shell.one-universe-v2 .universe-node .node-ring {
+  fill: #07131be8;
+  stroke-width: 1.35;
+  filter: drop-shadow(0 8px 18px #000b);
+  transition: fill .22s ease, stroke .22s ease, stroke-width .22s ease, filter .22s ease;
+}
+.graph-shell.one-universe-v2 .universe-node .node-core {
+  fill: #0c2024;
+  opacity: .92;
+}
+.graph-shell.one-universe-v2 .universe-node .node-icon-shell {
+  transition: fill .22s ease, stroke .22s ease, transform .22s ease;
+}
+.graph-shell.one-universe-v2 .universe-node .node-glyph {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.graph-shell.one-universe-v2 .universe-node .node-caption {
+  pointer-events: none;
+}
+.graph-shell.one-universe-v2 .universe-node .node-label-bg {
+  fill: #061018e8;
+  stroke: #b9ffe324;
+  stroke-width: 1;
+  filter: drop-shadow(0 6px 14px #000a);
+}
+.graph-shell.one-universe-v2 .universe-node .node-title {
+  fill: #f4fbf8;
+  font-weight: 650;
+  letter-spacing: .01em;
+  paint-order: stroke fill;
+  stroke: #061018;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.graph-shell.one-universe-v2 .universe-node .node-meta {
+  fill: #9abdb3;
+  font-weight: 500;
+  letter-spacing: .02em;
+  paint-order: stroke fill;
+  stroke: #061018;
+  stroke-width: 2px;
+  stroke-linejoin: round;
+}
+.graph-shell.one-universe-v2 .universe-node:hover .node-ring,
+.graph-shell.one-universe-v2 .universe-node:focus .node-ring {
+  fill: #12302f;
+  stroke: #f4fffb;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 14px currentColor) drop-shadow(0 10px 20px #000c);
+}
+.graph-shell.one-universe-v2 .universe-node:hover .node-icon-shell,
+.graph-shell.one-universe-v2 .universe-node:focus .node-icon-shell {
+  fill: #ffffff24;
+}
+.graph-shell.one-universe-v2 .universe-node:hover .node-label-bg,
+.graph-shell.one-universe-v2 .universe-node:focus .node-label-bg {
+  fill: #0b2024f2;
+  stroke: #e5fff766;
+}
+@media (max-width: 767px) {
+  .graph-shell.one-universe-v2 .universe-node .node-title { font-size: 14px; }
+  .graph-shell.one-universe-v2 .universe-node .node-meta { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .graph-shell.one-universe-v2 .universe-node,
+  .graph-shell.one-universe-v2 .universe-node * { transition: none !important; }
+}
