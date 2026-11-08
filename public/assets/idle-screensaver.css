@@ -1,0 +1,116 @@
+/* Nolvya One — ambient idle screensaver */
+body.one-idle-active {
+  overflow: hidden !important;
+}
+
+.one-idle-screen[hidden] {
+  display: none !important;
+}
+
+.one-idle-screen.one-galaxy-stage {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  min-height: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #02030b !important;
+  box-shadow: none !important;
+  cursor: default;
+  isolation: isolate;
+}
+
+.one-idle-screen.one-galaxy-stage > .one-galaxy-live {
+  z-index: 0;
+}
+
+.one-idle-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, #01020a2e 100%);
+}
+
+.one-idle-screen-copy {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: clamp(28px, 6vw, 72px) clamp(24px, 6vw, 82px) clamp(24px, 5vw, 58px);
+  pointer-events: none;
+  color: #edf0ff;
+  text-shadow: 0 2px 24px #000;
+}
+
+.one-idle-screen-kicker {
+  color: #b7b1ef;
+  font: 10px/1.4 ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: .34em;
+  text-transform: uppercase;
+}
+
+.one-idle-screen-copy h1 {
+  max-width: 520px;
+  margin: 14px 0 0;
+  color: #f5f3ff;
+  font-size: clamp(28px, 4vw, 56px);
+  font-weight: 300;
+  letter-spacing: .12em;
+  line-height: 1.08;
+}
+
+.one-idle-screen-copy p {
+  max-width: 380px;
+  margin: 14px 0 0;
+  color: #b9b8d7;
+  font-size: clamp(12px, 1.3vw, 15px);
+  line-height: 1.7;
+}
+
+.one-idle-screen-hint {
+  align-self: center;
+  padding: 10px 16px;
+  border: 1px solid #d8d6ff3c;
+  border-radius: 999px;
+  background: #0507138c;
+  color: #e3e1ff;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, monospace;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  backdrop-filter: blur(12px);
+}
+
+@media (max-width: 650px) {
+  .one-idle-screen-copy {
+    padding: 28px 22px 24px;
+  }
+
+  .one-idle-screen-copy h1 {
+    max-width: 290px;
+    font-size: 28px;
+    letter-spacing: .08em;
+  }
+
+  .one-idle-screen-copy p {
+    max-width: 270px;
+  }
+
+  .one-idle-screen-hint {
+    font-size: 9px;
+    letter-spacing: .08em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .one-idle-screen-copy {
+    transition: none !important;
+  }
+}
