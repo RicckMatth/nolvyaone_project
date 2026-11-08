@@ -67,6 +67,7 @@ try {
         . '<script src="/assets/spreadsheets.js"></script>'
         . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261022-b">'
         . '<link rel="stylesheet" href="/assets/one-universe.css?v=20261108-project-nodes">'
+        . '<link rel="stylesheet" href="/assets/idle-screensaver.css?v=20261108-a">'
         . '<script defer src="/assets/one-crypto.js?v=20261027"></script>'
         . '<script defer src="/assets/one-universe.js?v=20261106-galaxies"></script>'
         . '<script defer src="/assets/one-universe-v2.js?v=20261027-b"></script>'
@@ -75,7 +76,8 @@ try {
         . '<link rel="stylesheet" href="/assets/automations.css?v=20261106-b">'
         . '<script defer src="/assets/automations.js?v=20261106-galaxies"></script>'
         . '<link rel="stylesheet" href="/assets/galaxias-vivas.css?v=20261106-a">'
-        . '<script defer src="/assets/galaxias-vivas.js?v=20261106-a"></script>';
+        . '<script defer src="/assets/galaxias-vivas.js?v=20261106-a"></script>'
+        . '<script defer src="/assets/idle-screensaver.js?v=20261108-a"></script>';
     $template = str_replace('</head>', $bootstrapScript . '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10372e"><link rel="icon" type="image/png" href="/assets/one-icon-192.png">' . $assets . '</head>', $template);
 
     echo $template;
