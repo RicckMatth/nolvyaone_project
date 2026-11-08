@@ -78,6 +78,7 @@ try {
         . '<link rel="stylesheet" href="/assets/galaxias-vivas.css?v=20261106-a">'
         . '<script defer src="/assets/galaxias-vivas.js?v=20261106-a"></script>'
         . '<script defer src="/assets/idle-screensaver.js?v=20261108-a"></script>';
+    $template = str_replace('value="" id="serverLogoutCsrf"', 'value="' . htmlspecialchars($bootstrap['csrf'], ENT_QUOTES) . '" id="serverLogoutCsrf"', $template);
     $template = str_replace('</head>', $bootstrapScript . '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10372e"><link rel="icon" type="image/png" href="/assets/one-app-icon.svg">' . $assets . '</head>', $template);
 
     echo $template;
