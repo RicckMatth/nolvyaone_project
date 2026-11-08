@@ -2810,13 +2810,17 @@ const NolvyaServer = (() => {
     // Do not silently overwrite server data: the server may have advanced in another tab.
     const warning = document.createElement("div");
     warning.setAttribute("role", "alert");
-    warning.style.cssText = "position:fixed;bottom:16px;left:16px;right:16px;z-index:999999;background:#261c14;color:#fff;border:1px solid #f6c453;border-radius:12px;padding:14px;font:14px system-ui";
+    warning.setAttribute("aria-live", "assertive");
+    warning.style.cssText = "position:fixed;bottom:16px;left:16px;right:16px;z-index:999999;background:#261c14;color:#fff;border:1px solid #f6c453;border-radius:12px;padding:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font:14px system-ui;box-shadow:0 12px 36px #0008";
     const message = document.createElement("span");
+    message.style.cssText = "flex:1;min-width:220px;line-height:1.45";
     message.textContent = "Há alterações não confirmadas pelo servidor neste navegador. Baixe o rascunho para recuperá-las antes de editar ou recarregar.";
+    const actions = document.createElement("div");
+    actions.style.cssText = "display:flex;align-items:center;gap:8px;margin-left:auto";
     const exportButton = document.createElement("button");
     exportButton.type = "button";
     exportButton.textContent = "Baixar rascunho JSON";
-    exportButton.style.cssText = "margin-left:12px;padding:8px;border-radius:6px;cursor:pointer";
+    exportButton.style.cssText = "padding:8px 10px;border-radius:6px;cursor:pointer;background:#f6c453;color:#261c14;border:1px solid #ffdf7d;font-weight:650";
     exportButton.addEventListener("click", () => {
       const blob = new Blob([JSON.stringify(draft.state, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -2826,7 +2830,15 @@ const NolvyaServer = (() => {
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     });
-    warning.append(message, exportButton);
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.textContent = "×";
+    closeButton.setAttribute("aria-label", "Fechar aviso de recuperação");
+    closeButton.title = "Fechar aviso";
+    closeButton.style.cssText = "width:34px;height:34px;padding:0;border:1px solid #ffffff55;border-radius:50%;background:transparent;color:#fff;font-size:22px;line-height:1;cursor:pointer";
+    closeButton.addEventListener("click", () => warning.remove());
+    actions.append(exportButton, closeButton);
+    warning.append(message, actions);
     (document.body || document.documentElement).appendChild(warning);
   }
   addEventListener("online", () => {
