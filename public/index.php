@@ -6,7 +6,6 @@ try {
     if ($user === null) {
         $nonce = Security::nonce();
         Security::sendHeaders($nonce);
-        $googleAvailable = GoogleOAuth::configured();
         $allowRegistration = Env::bool('ALLOW_REGISTRATION', false);
         require dirname(__DIR__) . '/resources/welcome.php';
         exit;
