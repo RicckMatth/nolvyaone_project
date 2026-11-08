@@ -44,6 +44,21 @@
     sidebar.addEventListener("click", function (event) {
       if (event.target.closest("a")) closeMenu();
     });
+
+    // The app shell hides the compact topbar form; keep logout visible in the drawer.
+    var topbarLogout = topbar.querySelector('form[action="/logout.php"]');
+    if (topbarLogout && !sidebar.querySelector("[data-app-logout]")) {
+      var drawerLogout = topbarLogout.cloneNode(true);
+      drawerLogout.setAttribute("data-app-logout", "true");
+      var drawerButton = drawerLogout.querySelector("button");
+      if (drawerButton) {
+        drawerButton.className = "sidebar-logout";
+        drawerButton.textContent = "Sair da conta";
+        drawerButton.title = "Encerrar sessão";
+        drawerButton.setAttribute("aria-label", "Sair da conta");
+      }
+      sidebar.appendChild(drawerLogout);
+    }
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape") closeMenu();
     });
