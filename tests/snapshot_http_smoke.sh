@@ -31,7 +31,7 @@ start_server false 1
 expect_status 200 http://127.0.0.1:18087/
 grep -q 'Tudo que importa' /tmp/nolvya-http-response.json
 grep -q 'href="/login.php"' /tmp/nolvya-http-response.json
-grep -q 'Continuar com Google' /tmp/nolvya-http-response.json
+! grep -q 'Continuar com Google' /tmp/nolvya-http-response.json
 expect_status 302 -D /tmp/nolvya-http-headers.txt http://127.0.0.1:18087/auth/google.php
 grep -qi 'Location: /login.php?google=unavailable' /tmp/nolvya-http-headers.txt
 expect_status 200 http://127.0.0.1:18087/login.php
@@ -56,5 +56,5 @@ expect_status 403 'http://127.0.0.1:18087/api/membership.php?action=report'
 expect_status 403 'http://127.0.0.1:18087/api/membership.php?action=export&level=3'
 expect_status 403 'http://127.0.0.1:18087/api/membership.php?action=backup'
 expect_status 405 -X POST http://127.0.0.1:18087/api/membership.php
-echo "PASS: public landing, normal login, Google disabled safely, authenticated app, HTTP 401/403/419/405"
+echo "PASS: public landing, normal login, Google UI removed and OAuth disabled safely, authenticated app, HTTP 401/403/419/405"
 
