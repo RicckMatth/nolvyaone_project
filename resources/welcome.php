@@ -1,7 +1,6 @@
 <?php
 declare(strict_types=1);
 /** @var string $nonce */
-/** @var bool $googleAvailable */
 /** @var bool $allowRegistration */
 ?>
 <!doctype html>
