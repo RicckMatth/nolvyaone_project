@@ -65,7 +65,7 @@ try {
     $assets = '<link rel="stylesheet" href="/assets/spreadsheets.css">'
         . '<script src="/assets/spreadsheet-formulas.js"></script>'
         . '<script src="/assets/spreadsheets.js"></script>'
-        . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261022-b">'
+        . '<link rel="stylesheet" href="/assets/mobile-layout.css?v=20261108-mobile-clean">'
         . '<link rel="stylesheet" href="/assets/one-universe.css?v=20261108-intelligence-orb">'
         . '<link rel="stylesheet" href="/assets/idle-screensaver.css?v=20261108-a">'
         . '<script defer src="/assets/one-crypto.js?v=20261027"></script>'
@@ -78,7 +78,7 @@ try {
         . '<link rel="stylesheet" href="/assets/galaxias-vivas.css?v=20261106-a">'
         . '<script defer src="/assets/galaxias-vivas.js?v=20261106-a"></script>'
         . '<script defer src="/assets/idle-screensaver.js?v=20261108-a"></script>';
-    $template = str_replace('</head>', $bootstrapScript . '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10372e"><link rel="icon" type="image/png" href="/assets/one-icon-192.png">' . $assets . '</head>', $template);
+    $template = str_replace('</head>', $bootstrapScript . '<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10372e"><link rel="icon" type="image/png" href="/assets/one-app-icon.svg">' . $assets . '</head>', $template);
 
     echo $template;
 } catch (Throwable $e) {
