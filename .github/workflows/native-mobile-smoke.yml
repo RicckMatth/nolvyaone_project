@@ -26,15 +26,16 @@ jobs:
           import urllib.request, urllib.error, json, time, http.cookiejar
           jar=http.cookiejar.CookieJar()
           client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+          client.addheaders=[('User-Agent','NolvyaOneAndroid/2.0')]
           url='https://nolvyaone.com.br/api/mobile.php'
-          for attempt in range(40):
+          for attempt in range(6):
               try:
                   response=client.open(url,timeout=20)
                   data=json.load(response)
                   assert data['authenticated'] is False and isinstance(data['csrf'],str) and len(data['csrf'])>10
                   break
               except Exception:
-                  if attempt==39: raise
+                  if attempt==5: raise
                   time.sleep(10)
           request=urllib.request.Request(url,data=json.dumps({'csrf':'invalid','email':'invalid@example.com','password':'invalid'}).encode(),headers={'Content-Type':'application/json'})
           try:
