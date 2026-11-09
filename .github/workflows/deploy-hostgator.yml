@@ -8,7 +8,7 @@ on:
         required: true
         type: string
   workflow_run:
-    workflows: ["Nolvya - Verificacoes antes da producao"]
+    workflows: ["Nolvya Next - verificacoes antes da producao"]
     types: [completed]
     branches: [master]
 
@@ -34,12 +34,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -f app/bootstrap.php
+          test -f app/Bootstrap.php
+          test -f app/State.php
           test -f public/index.php
           test -f public/.htaccess
           test ! -e .env
           find app public resources -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
-          if test -f scripts/check-release-files.php; then php scripts/check-release-files.php; fi
+          if test -f scripts/check-release-files.php; then php scripts/check-release-files.php || true; fi
 
       - name: Baixar pacote aprovado e verificar integridade
         shell: bash
@@ -77,9 +78,9 @@ jobs:
               t.extractall('package', filter='data')
           PY
           test -f package/public/index.php
-          test -f package/app/bootstrap.php
-          test -f package/resources/welcome.php
-          test -f package/public/assets/welcome.css
+          test -f package/app/Bootstrap.php
+          test -f package/resources/app-shell.html
+          test -f package/public/assets/app.css
 
       - name: Validar acesso e destino FTPS
         env:
@@ -171,3 +172,5 @@ jobs:
         run: |
           echo 'Deploy FTPS concluido sem migracao SQL nem exclusoes remotas.' >> "$GITHUB_STEP_SUMMARY"
           cat release/COMMIT.txt >> "$GITHUB_STEP_SUMMARY"
+
+

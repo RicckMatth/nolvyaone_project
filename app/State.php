@@ -1,0 +1,113 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/Bootstrap.php';
+
+function initialState(): array {
+    $id = bin2hex(random_bytes(16));
+    return ['schema' => 1, 'workspaces' => [['id' => $id, 'name' => 'Espaço pessoal', 'type' => 'personal']], 'activeWorkspaceId' => $id, 'projects' => [], 'pages' => [], 'recents' => [], 'lastPageId' => null];
+}
+
+// Só tags de texto sem atributos; dados enviados à API não são confiáveis.
+function safeInlineHtml(string $html): string {
+    if (strlen($html) > 60000) throw new InvalidArgumentException('Bloco muito grande.');
+    $parts = preg_split('/(<[^>]*>)/su', $html, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [];
+    $out = '';
+    foreach ($parts as $part) {
+        if (preg_match('/^<\s*(\/?)\s*(b|strong|i|em|u|s|code|br)\s*>$/iD', $part, $m)) {
+            $tag = strtolower($m[2]);
+            if ($tag !== 'br' || $m[1] === '') $out .= '<' . $m[1] . $tag . '>';
+        } else {
+            // Conteúdo textual é sempre escapado, inclusive tags com eventos e URLs.
+            $out .= htmlspecialchars(html_entity_decode($part, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        }
+    }
+    return $out;
+}
+
+function checkedText(mixed $value, int $limit = 200): string {
+    if (!is_string($value) || (function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : strlen($value)) > $limit) throw new InvalidArgumentException('Texto inválido ou longo demais.');
+    return $value;
+}
+
+function validId(mixed $value): string {
+    if (!is_string($value) || !preg_match('/^[a-zA-Z0-9_-]{4,90}$/', $value)) throw new InvalidArgumentException('Identificador inválido.');
+    return $value;
+}
+
+function validateState(mixed $data): array {
+    if (!is_array($data) || ($data['schema'] ?? null) !== 1) throw new InvalidArgumentException('Versão de workspace incompatível.');
+    foreach (['workspaces', 'projects', 'pages', 'recents'] as $k) {
+        if (!isset($data[$k]) || !is_array($data[$k]) || !array_is_list($data[$k])) throw new InvalidArgumentException('Estrutura do workspace inválida: ' . $k);
+    }
+    if (count($data['workspaces']) < 1 || count($data['workspaces']) > 40 || count($data['projects']) > 350 || count($data['pages']) > 2500 || count($data['recents']) > 35) {
+        throw new InvalidArgumentException('Limite de dados excedido.');
+    }
+    $wids = []; $pids = []; $pageIds = [];
+    foreach ($data['workspaces'] as &$w) {
+        if (!is_array($w)) throw new InvalidArgumentException('Espaço inválido.');
+        $id = validId($w['id'] ?? null);
+        if (isset($wids[$id])) throw new InvalidArgumentException('Espaço duplicado.');
+        $wids[$id] = true;
+        $w = ['id' => $id, 'name' => checkedText($w['name'] ?? null, 100), 'type' => in_array($w['type'] ?? null, ['personal', 'team'], true) ? $w['type'] : 'personal'];
+    } unset($w);
+    if (!isset($wids[$data['activeWorkspaceId'] ?? ''])) throw new InvalidArgumentException('Espaço atual inválido.');
+    foreach ($data['projects'] as &$p) {
+        if (!is_array($p)) throw new InvalidArgumentException('Projeto inválido.');
+        $id = validId($p['id'] ?? null); $workspaceId = validId($p['workspaceId'] ?? null);
+        if (isset($pids[$id]) || !isset($wids[$workspaceId])) throw new InvalidArgumentException('Referência de projeto inválida.');
+        $pids[$id] = true;
+        $color = $p['color'] ?? '#9c8bff';
+        if (!is_string($color) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $color)) $color = '#9c8bff';
+        $p = ['id' => $id, 'workspaceId' => $workspaceId, 'name' => checkedText($p['name'] ?? null, 120), 'description' => checkedText($p['description'] ?? '', 500), 'color' => $color, 'createdAt' => (int) ($p['createdAt'] ?? time()*1000)];
+    } unset($p);
+    foreach ($data['pages'] as &$pg) {
+        if (!is_array($pg)) throw new InvalidArgumentException('Página inválida.');
+        $id = validId($pg['id'] ?? null); $projectId = validId($pg['projectId'] ?? null);
+        if (isset($pageIds[$id]) || !isset($pids[$projectId])) throw new InvalidArgumentException('Projeto da página inválido.');
+        $pageIds[$id] = true;
+        $parentId = $pg['parentId'] ?? null;
+        if ($parentId !== null) validId($parentId);
+        if (!is_array($pg['blocks'] ?? null) || count($pg['blocks']) > 500) throw new InvalidArgumentException('Blocos inválidos.');
+        $blocks = []; $blockIds=[];
+        foreach ($pg['blocks'] as $block) {
+            if (!is_array($block)) throw new InvalidArgumentException('Bloco inválido.');
+            $blockId = validId($block['id'] ?? null);
+            if (isset($blockIds[$blockId])) throw new InvalidArgumentException('Bloco duplicado.');
+            $blockIds[$blockId] = true;
+            $type = $block['type'] ?? 'p';
+            if (!in_array($type, ['p','h1','h2','h3','bullet','number','quote','code','callout','check','table','reference','divider'], true)) throw new InvalidArgumentException('Tipo de bloco inválido.');
+            $next = ['id' => $blockId, 'type' => $type];
+            if ($type === 'reference') $next['targetId'] = validId($block['targetId'] ?? null);
+            elseif ($type === 'table') {
+                $rows = $block['rows'] ?? null;
+                if (!is_array($rows) || count($rows) > 100) throw new InvalidArgumentException('Tabela excede o limite.');
+                $next['rows'] = [];
+                foreach ($rows as $row) {
+                    if (!is_array($row) || count($row) > 30) throw new InvalidArgumentException('Linha de tabela inválida.');
+                    $next['rows'][] = array_map(fn($v) => checkedText($v, 10000), array_values($row));
+                }
+            } else $next['html'] = safeInlineHtml(checkedText($block['html'] ?? '', 20000));
+            if ($type === 'check') $next['checked'] = ($block['checked'] ?? false) === true;
+            $blocks[] = $next;
+        }
+        $pg = ['id' => $id, 'projectId' => $projectId, 'parentId' => $parentId, 'title' => checkedText($pg['title'] ?? null, 160), 'favorite' => ($pg['favorite'] ?? false) === true, 'createdAt' => (int)($pg['createdAt'] ?? time()*1000), 'updatedAt' => (int)($pg['updatedAt'] ?? time()*1000), 'blocks' => $blocks];
+    } unset($pg);
+    foreach ($data['pages'] as $pg) {
+        if ($pg['parentId'] !== null && (!isset($pageIds[$pg['parentId']]) || $pg['parentId'] === $pg['id'])) throw new InvalidArgumentException('Subpágina inválida.');
+        foreach ($pg['blocks'] as $b) if ($b['type'] === 'reference' && !isset($pageIds[$b['targetId']])) throw new InvalidArgumentException('Referência aponta para página ausente.');
+    }
+    $data['recents'] = array_values(array_filter(array_unique(array_map(fn($id) => validId($id), $data['recents'])), fn($id)=>isset($pageIds[$id])));
+    $data['lastPageId'] = isset($pageIds[$data['lastPageId'] ?? '']) ? $data['lastPageId'] : null;
+    return array_intersect_key($data, array_flip(['schema', 'workspaces', 'activeWorkspaceId', 'projects','pages','recents','lastPageId']));
+}
+
+function getStoredState(int $userId): array {
+    $stmt = db()->prepare('SELECT version,payload FROM user_states WHERE user_id=?');
+    $stmt->execute([$userId]);
+    $row = $stmt->fetch();
+    if (!$row) throw new RuntimeException('Estado do usuário não encontrado.');
+    $state = json_decode($row['payload'], true, 512, JSON_THROW_ON_ERROR);
+    return ['version' => (int)$row['version'], 'state' => $state];
+}
+
+

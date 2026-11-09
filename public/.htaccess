@@ -2,21 +2,15 @@ Options -Indexes
 DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteCond %{HTTPS} !=on
-    RewriteCond %{HTTP:X-Forwarded-Proto} !https
-    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:[0-9]+)?$ [NC]
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 </IfModule>
 
-# Deny sensitive dotfiles (except ACME challenge directory), credentials,
-# database dumps, backups, logs, and project manifests if copied into public/.
-<FilesMatch "(?i)(^\.(?!well-known$)|(^|\.)env($|\.)|^composer\.(json|lock)$|^package(-lock)?\.json$|\.(sql|sqlite|db|log|bak|backup|old|orig|swp|swo|pem|key|p12|pfx)(\.|$)|~$)">
-    Require all denied
-</FilesMatch>
-
-# Installable PWA assets (public, no authenticated data caching).
-<IfModule mod_mime.c>
-    AddType application/manifest+json .webmanifest
-    AddType image/png .png
-    AddType image/svg+xml .svg
+<IfModule mod_headers.c>
+Header always set X-Content-Type-Options nosniff
+Header always set Referrer-Policy strict-origin-when-cross-origin
 </IfModule>
+
+

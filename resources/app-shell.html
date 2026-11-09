@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="description" content="Nolvya One Next — protótipo local de conhecimento conectado.">
+<title>Nolvya One Next — Conhecimento em movimento</title>
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-8h6v8"/></symbol>
+<symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M14 3v6h5M8 13h8M8 17h6"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.3 6.7L21 12l-6.7 2.3L12 21l-2.3-6.7L3 12l6.7-2.3Z"/></symbol>
+<symbol id="i-galaxy" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-30 12 12)"/><ellipse cx="12" cy="12" rx="5" ry="10" transform="rotate(-30 12 12)"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="M5 5 19 19M19 5 5 19"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.9 6.1 6.7.9-4.8 4.8 1.2 6.7-6-3.2-6 3.2 1.2-6.7L2.4 10l6.7-.9Z"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M10.5 13.5a5 5 0 0 0 7 .2l2-2a5 5 0 0 0-7-7l-1.1 1.1"/><path d="M13.5 10.5a5 5 0 0 0-7-.2l-2 2a5 5 0 0 0 7 7l1.1-1.1"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="m13 5-7 7 7 7M6 12h14"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+<symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+<symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12m-5-7 5-5 5 5M4 14v6h16v-6"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></symbol>
+<symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v12h14V8M10 13h4"/></symbol>
+<symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="16" cy="17" r="2" fill="currentColor"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></symbol>
+<symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/></symbol>
+<symbol id="i-heading" viewBox="0 0 24 24"><path d="M5 4v16M16 4v16M5 12h11M20 10v10"/></symbol>
+<symbol id="i-quote" viewBox="0 0 24 24"><path d="M10 11H4V6h7v7l-5 5M21 11h-6V6h7v7l-5 5"/></symbol>
+<symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5m-3-12-2 14"/></symbol>
+<symbol id="i-bullets" viewBox="0 0 24 24"><path d="M9 7h12M9 12h12M9 17h12M4 7h.01M4 12h.01M4 17h.01"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 1c5-4 9 4 14 0v10c-5 4-9-4-14 0"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+<symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"/><path d="M8 11h6m-3-3v6m5 2 5 5"/></symbol>
+<symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.5"/><path d="M8 11h6m2 5 5 5"/></symbol>
+<symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 7M3 4v7h7"/></symbol>
+</svg>
+<div class="app" id="app">
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+<aside class="sidebar" id="sidebar" aria-label="Navegação principal">
+ <div class="brand"><div class="logo-mark" aria-hidden="true"></div><div><div class="brand-title">NOLVYA <span style="font-weight:450;color:#c9baff">ONE</span></div><div class="brand-sub">Next · Workspace</div></div><button class="small-icon-btn only-mobile" data-action="toggleSidebar" aria-label="Fechar menu" style="margin-left:auto"><svg class="icon"><use href="#i-close"/></svg></button></div>
+ <button class="workspace-button" data-action="workspaces" id="workspaceButton"><div class="workspace-avatar" id="workspaceAvatar">P</div><div class="workspace-info"><div class="workspace-name" id="workspaceName">Espaço pessoal</div><div class="workspace-caption">Alterar espaço de trabalho</div></div><svg class="icon sm" style="color:#9ba9c0"><use href="#i-down"/></svg></button>
+ <button class="sidebar-search" data-action="search"><svg class="icon sm"><use href="#i-search"/></svg><span>Buscar conteúdo...</span><span class="kbd">⌘ K</span></button>
+ <nav class="side-nav"><button class="nav-button" data-view="home"><svg class="icon"><use href="#i-home"/></svg>Início</button><button class="nav-button" data-view="galaxy"><svg class="icon"><use href="#i-galaxy"/></svg>Galáxia de ideias</button><button class="nav-button" data-view="favorites"><svg class="icon"><use href="#i-star"/></svg>Favoritos</button></nav>
+ <div class="sidebar-sep"></div>
+ <div class="section-title"><span>Seus projetos</span><span class="section-actions"><button class="small-icon-btn" title="Criar projeto" aria-label="Criar projeto" data-action="newProject"><svg class="icon sm"><use href="#i-plus"/></svg></button></span></div>
+ <div class="tree-scroll" id="treeScroll"><div class="tree-empty">Carregando projetos...</div></div>
+ <div class="sidebar-footer"><button class="nav-button" data-action="settings"><svg class="icon"><use href="#i-settings"/></svg>Dados e configurações</button><div class="sidebar-sep" style="margin:10px 4px"></div><div class="profile-line"><div class="profile-avatar">NX</div><div class="profile-name"><b>__USER_DISPLAY__</b><small>Salvo com sua conta na nuvem</small></div><svg class="icon sm" style="color:var(--aqua)"><use href="#i-check"/></svg></div><form class="logout-form" method="post" action="/logout.php"><input type="hidden" name="csrf" value="__CSRF_INPUT__"><button class="logout-button" type="submit">Sair da conta</button></form></div>
+</aside>
+<main class="main">
+ <header class="topbar"><button class="top-icon-btn mobile-menu" data-action="toggleSidebar" aria-label="Abrir menu"><svg class="icon"><use href="#i-menu"/></svg></button><div id="breadcrumb" class="breadcrumb">Espaço pessoal <span class="crumb-sep">/</span> <strong>Início</strong></div><div class="topbar-actions"><div id="savePill" class="save-pill" title="Aguardando sincronização do servidor"><span class="save-dot"></span><span id="saveText">Sincronizado com a nuvem</span></div><button class="top-icon-btn" data-action="search" aria-label="Buscar (Ctrl+K)" title="Buscar"><svg class="icon"><use href="#i-search"/></svg></button><button class="top-icon-btn desktop-only" data-action="export" aria-label="Exportar dados" title="Exportar dados"><svg class="icon"><use href="#i-export"/></svg></button><button class="primary-btn" data-action="newPage"><svg class="icon sm"><use href="#i-plus"/></svg><span class="desktop-only">Nova página</span><span class="only-mobile">Nova</span></button></div></header>
+ <section class="view" id="view" aria-live="polite"></section>
+ <nav class="mobile-nav" aria-label="Navegação para celular"><button data-view="home" id="mobileHome"><svg class="icon"><use href="#i-home"/></svg>Início</button><button data-action="toggleSidebar"><svg class="icon"><use href="#i-folder"/></svg>Projetos</button><button data-view="galaxy" id="mobileGalaxy"><svg class="icon"><use href="#i-galaxy"/></svg>Galáxia</button></nav>
+</main>
+</div>
+<div id="floatingRoot"></div>
+<script src="/assets/home-galaxy.js" defer></script>
+<script src="/assets/app.js" defer></script>
+</body>
+</html>
+
+
