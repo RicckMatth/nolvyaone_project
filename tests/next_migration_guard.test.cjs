@@ -8,32 +8,37 @@ const test = require('node:test');
 const root = path.resolve(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
-test('migration guard preserves production landing, galaxy and workspace contracts', () => {
+test('migration guard covers the Next application and login-preserving reset', () => {
   for (const file of [
-    'resources/welcome.php',
-    'resources/NolvyaOne.server.html',
+    'app/Bootstrap.php',
+    'app/State.php',
+    'app/Auth.php',
     'public/index.php',
-    'app/bootstrap.php',
-    'app/WorkspaceRepository.php',
+    'public/api/state.php',
+    'resources/app-shell.html',
+    'resources/auth-layout.php',
+    'public/assets/app.js',
+    'public/assets/home-galaxy.js',
     'database/schema.sql',
-    'public/assets/galaxias-vivas.js',
-    'public/assets/one-universe.js',
+    'database/migration_reset_to_next_preserve_logins.sql',
   ]) {
     assert.ok(fs.existsSync(path.join(root, file)), file);
   }
 
   const index = read('public/index.php');
-  assert.match(index, /app\/bootstrap\.php/);
-  assert.match(index, /resources\/NolvyaOne\.server\.html/);
+  assert.match(index, /app\/Bootstrap\.php/);
+  assert.match(index, /resources\/app-shell\.html/);
 
-  const bootstrap = read('app/bootstrap.php');
-  assert.match(bootstrap, /WorkspaceRepository\.php/);
-  assert.match(bootstrap, /Auth\.php/);
+  const auth = read('app/Auth.php');
+  assert.match(auth, /password_hash/);
+  assert.match(auth, /password_verify/);
 
   const schema = read('database/schema.sql');
-  assert.match(schema, /workspace_states/);
-  assert.doesNotMatch(schema, /CREATE TABLE IF NOT EXISTS user_states/);
+  assert.match(schema, /display_name/);
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS user_states/);
 
-  const galaxy = read('public/assets/galaxias-vivas.js');
-  assert.match(galaxy, /Galáxias Vivas/);
+  const migration = read('database/migration_reset_to_next_preserve_logins.sql');
+  assert.match(migration, /nolvya_login_backup/);
+  assert.match(migration, /password_hash/);
+  assert.match(migration, /FOREIGN_KEY_CHECKS/);
 });
