@@ -160,9 +160,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --retry 2 --max-time 45 https://nolvyaone.com.br/ -o "$RUNNER_TEMP/home.html"
+          curl --fail --silent --show-error --location --retry 2 --max-time 45 -A 'Mozilla/5.0 (Nolvya deploy check)' https://nolvyaone.com.br/ -o "$RUNNER_TEMP/home.html"
           grep -qi 'Nolvya' "$RUNNER_TEMP/home.html"
-          curl --fail --silent --show-error --retry 2 --max-time 45 https://nolvyaone.com.br/login.php -o "$RUNNER_TEMP/login.html"
+          curl --fail --silent --show-error --location --retry 2 --max-time 45 -A 'Mozilla/5.0 (Nolvya deploy check)' https://nolvyaone.com.br/login.php -o "$RUNNER_TEMP/login.html"
           grep -qi '<form' "$RUNNER_TEMP/login.html"
           echo 'Homepage e login responderam.'
 
