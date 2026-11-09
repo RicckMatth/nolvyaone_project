@@ -11,8 +11,9 @@ function safeEmail(string $email): string {
 function checkAuthThrottle(string $email): void {
     $emailDigest = hash('sha256', $email);
     $ipDigest = hash('sha256', (string)($_SERVER['REMOTE_ADDR'] ?? ''));
-    $st = db()->prepare('SELECT COUNT(*) FROM auth_attempts WHERE attempted_at >= DATE_SUB(NOW(),INTERVAL 15 MINUTE) AND (identity_digest=? OR ip_digest=?)');
-    $st->execute([$emailDigest,$ipDigest]);
+    $cutoff = date('Y-m-d H:i:s', time() - 15 * 60);
+    $st = db()->prepare('SELECT COUNT(*) FROM auth_attempts WHERE attempted_at >= ? AND (identity_digest=? OR ip_digest=?)');
+    $st->execute([$cutoff, $emailDigest, $ipDigest]);
     if ((int)$st->fetchColumn() >= 12) throw new DomainException('Muitas tentativas. Aguarde 15 minutos e tente novamente.');
 }
 function markAuthFailure(string $email): void {
