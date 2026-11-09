@@ -1,0 +1,27 @@
+name: Native API probe
+on:
+  push:
+    branches: [feature/one-mobile-apk]
+    paths: ['.github/workflows/native-api-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect HTTPS JSON endpoints
+        run: |
+          for path in /api/mobile.php /public/api/mobile.php; do
+            code=$(curl -sS --max-time 20 -A 'NolvyaOneAndroid/2.0' -o /tmp/response.json -w '%{http_code}' "https://nolvyaone.com.br$path")
+            echo "$path HTTP $code"
+            python3 - <<'PY'
+          import json
+          try:
+              d=json.load(open('/tmp/response.json'))
+              print('JSON fields:',list(d.keys()))
+              print('authenticated:',d.get('authenticated'),'error:',d.get('error'))
+          except Exception:
+              print('Non-JSON response')
+          PY
+          done
