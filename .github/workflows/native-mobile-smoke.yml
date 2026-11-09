@@ -1,0 +1,71 @@
+name: Native mobile smoke
+on:
+  push:
+    branches: [feature/one-mobile-apk]
+    paths: ['.github/workflows/native-mobile-smoke.yml']
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build native client
+        run: gradle -p android :app:assembleDebug
+      - name: Verify deployed API and CSRF
+        shell: python
+        run: |
+          import urllib.request, urllib.error, json, time, http.cookiejar
+          jar=http.cookiejar.CookieJar()
+          client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+          url='https://nolvyaone.com.br/api/mobile.php'
+          for attempt in range(40):
+              try:
+                  response=client.open(url,timeout=20)
+                  data=json.load(response)
+                  assert data['authenticated'] is False and isinstance(data['csrf'],str) and len(data['csrf'])>10
+                  break
+              except Exception:
+                  if attempt==39: raise
+                  time.sleep(10)
+          request=urllib.request.Request(url,data=json.dumps({'csrf':'invalid','email':'invalid@example.com','password':'invalid'}).encode(),headers={'Content-Type':'application/json'})
+          try:
+              client.open(request,timeout=20)
+              raise AssertionError('Invalid CSRF accepted')
+          except urllib.error.HTTPError as error:
+              assert error.code in (403,419), error.code
+          print('Unauthenticated JSON contract and CSRF rejection verified.')
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -n br.com.nolvya.mobile/.MainActivity
+            sleep 25
+            adb shell uiautomator dump /sdcard/window.xml
+            adb pull /sdcard/window.xml native-window.xml
+            adb exec-out screencap -p > native-login.png
+            python3 -c "import xml.etree.ElementTree as E; r=E.parse('native-window.xml'); nodes=list(r.iter('node')); assert not any('WebView' in n.get('class','') for n in nodes); assert any('Entrar no meu espaço' in n.get('text','') for n in nodes), 'Native login did not load'"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-ui-check
+          path: |
+            native-login.png
+            native-window.xml
