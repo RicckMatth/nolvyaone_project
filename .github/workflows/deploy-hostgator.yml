@@ -115,7 +115,7 @@ jobs:
           from pathlib import Path
           root = Path('release/package')
           files = sorted(p for folder in ('app','public','resources','scripts') for p in (root/folder).rglob('*') if p.is_file())
-          assert files and (root/'public/index.php').is_file() and (root/'resources/welcome.php').is_file(), 'Pacote incompleto'
+          assert files and (root/'public/index.php').is_file() and (root/'resources/app-shell.html').is_file(), 'Pacote incompleto'
           remote = os.environ['FTP_REMOTE_ROOT']
           assert remote.startswith('/') and '..' not in remote.split('/'), 'Destino invalido'
           ftp = ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=90)
