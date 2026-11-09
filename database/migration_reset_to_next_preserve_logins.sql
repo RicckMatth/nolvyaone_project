@@ -55,9 +55,11 @@ INSERT INTO users (id, email, display_name, password_hash, created_at, updated_a
 SELECT id, email, display_name, password_hash, created_at, updated_at
 FROM nolvya_login_backup;
 
-ALTER TABLE users AUTO_INCREMENT = (
-  SELECT COALESCE(MAX(id), 0) + 1 FROM nolvya_login_backup
-);
+SELECT COALESCE(MAX(id), 0) + 1 INTO @next_id FROM nolvya_login_backup;
+SET @alter_sql = CONCAT('ALTER TABLE users AUTO_INCREMENT = ', @next_id);
+PREPARE alter_stmt FROM @alter_sql;
+EXECUTE alter_stmt;
+DEALLOCATE PREPARE alter_stmt;
 
 CREATE TABLE user_states (
   user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
