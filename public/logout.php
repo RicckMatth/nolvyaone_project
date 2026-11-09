@@ -1,27 +1,13 @@
 <?php
 declare(strict_types=1);
-require_once dirname(__DIR__) . '/app/bootstrap.php';
-try {
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        http_response_code(405);
-        header('Allow: POST');
-        header('Cache-Control: no-store, private, max-age=0');
-        header('Pragma: no-cache');
-        header('Expires: 0');
-        header('X-Content-Type-Options: nosniff');
-        header('X-Request-ID: ' . Security::requestId());
-        exit('Método não permitido.');
-    }
-    Csrf::requireValid($_POST['csrf'] ?? null);
-    Auth::logout();
-    Response::redirect('/');
-} catch (Throwable $e) {
-    $requestId = Security::logException('logout', $e);
-    http_response_code(500);
-    header('Cache-Control: no-store, private, max-age=0');
-    header('Pragma: no-cache');
-    header('Expires: 0');
-    header('X-Content-Type-Options: nosniff');
-    header('X-Request-ID: ' . $requestId);
-    exit('Erro interno ao encerrar sessão. Código: ' . $requestId);
-}
+require_once dirname(__DIR__).'/app/Bootstrap.php';
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {header('Location: /',true,303);exit;}
+try {assertCsrf($_POST['csrf'] ?? null);} catch (Throwable $e) {http_response_code(403);exit('Sessão inválida.');}
+$_SESSION = [];
+$params = session_get_cookie_params();
+setcookie(session_name(),'',time()-3600,$params['path'],'',$params['secure'],$params['httponly']);
+session_destroy();
+header('Location: /login.php',true,303);
+exit;
+
+
