@@ -67,7 +67,7 @@ function convertNextState(input, options = {}) {
   const documentIds = new Set();
   for (const page of input.pages) {
     const id = requireText(page.id, 'pages[].id');
-    if (documentIds.has(id)) throw new Error(`Next state inválido: página duplicada ${id}.`);
+    if (documentIds.has(id) || projectIds.has(id)) throw new Error(`Next state inválido: entidade duplicada ${id}.`);
     documentIds.add(id);
     const createdAt = isoFromMillis(page.createdAt, now);
     const updatedAt = isoFromMillis(page.updatedAt, Number(new Date(createdAt)));
