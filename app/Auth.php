@@ -33,7 +33,7 @@ function registerUser(string $name, string $email, string $password): void {
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        $stmt = $pdo->prepare('INSERT INTO users(email,display_name,password_hash) VALUES (?,?,?)');
+        $stmt = $pdo->prepare('INSERT INTO users(email,display_name,password_hash,created_at,updated_at) VALUES (?,?,?,NOW(),NOW())');
         $stmt->execute([$email,$name,password_hash($password,PASSWORD_DEFAULT)]);
         $id = (int)$pdo->lastInsertId();
         $stmt = $pdo->prepare('INSERT INTO user_states(user_id,version,payload) VALUES (?,1,?)');
