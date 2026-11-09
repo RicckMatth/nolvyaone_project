@@ -27,7 +27,7 @@ ON DUPLICATE KEY UPDATE
 
 SET @db = DATABASE();
 SELECT GROUP_CONCAT(
-  CONCAT('DROP TABLE IF EXISTS `', table_name, '`')
+  CONCAT('DROP TABLE IF EXISTS \`', table_name, '\`')
   SEPARATOR ';'
 ) INTO @drop_sql
 FROM information_schema.tables
@@ -70,11 +70,10 @@ CREATE TABLE user_states (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE auth_attempts (
-  id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   identity_digest CHAR(64) NOT NULL,
   ip_digest CHAR(64) NOT NULL,
   attempted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (id),
   INDEX idx_auth_identity_time (identity_digest, attempted_at),
   INDEX idx_auth_ip_time (ip_digest, attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
