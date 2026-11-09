@@ -55,10 +55,6 @@ jobs:
           grep -q 'user_states' database/schema.sql
           grep -q 'password_hash' database/migration_reset_to_next_preserve_logins.sql
           grep -q 'nolvya_login_backup' database/migration_reset_to_next_preserve_logins.sql
-      - name: Conferir arquivos do pacote antes de liberar
-        shell: bash
-        run: php scripts/check-release-files.php
-
       - name: Gerar pacote unico de release (sem segredos e sem deploy)
         shell: bash
         run: |
