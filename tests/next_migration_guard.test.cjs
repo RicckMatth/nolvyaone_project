@@ -26,7 +26,7 @@ test('migration guard covers the Next application and login-preserving reset', (
   }
 
   const index = read('public/index.php');
-  assert.match(index, /app\/Bootstrap\.php/);
+  assert.match(index, /app\/Auth\.php/);
   assert.match(index, /resources\/app-shell\.html/);
 
   const auth = read('app/Auth.php');
