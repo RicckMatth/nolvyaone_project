@@ -10,6 +10,12 @@ function teamEmail(PDO $pdo, int $uid): string {
     return strtolower($email);
 }
 
+function teamOwnerName(PDO $pdo, int $uid): string {
+    $q = $pdo->prepare('SELECT display_name FROM users WHERE id=?');
+    $q->execute([$uid]);
+    return (string)($q->fetchColumn() ?: 'Proprietário');
+}
+
 function teamAccount(PDO $pdo, int $uid, bool $lock = false): array {
     $q = $pdo->prepare('SELECT version,payload FROM user_states WHERE user_id=?' . ($lock ? ' FOR UPDATE' : ''));
     $q->execute([$uid]);
@@ -90,12 +96,18 @@ function getVisibleState(int $uid): array {
         $own = teamAccount($pdo, $uid);
         teamRegisterOwned($pdo, $uid, $own['state']);
         $visible = $own['state'];
+        foreach ($visible['workspaces'] as &$w) if ($w['type'] === 'team') {
+            $w['accessRole'] = 'owner';
+            $w['ownerName'] = teamOwnerName($pdo, $uid);
+        }
+        unset($w);
         $versions = [];
         foreach (teamForeign($pdo, $uid) as $wid => $membership) {
             $owner = teamAccount($pdo, $membership['owner']);
             $slice = teamSlice($owner['state'], $wid);
             if (!$slice['workspace'] || $slice['workspace']['type'] !== 'team') continue;
             $slice['workspace']['accessRole'] = $membership['role'];
+            $slice['workspace']['ownerName'] = teamOwnerName($pdo, $membership['owner']);
             $visible = teamReplaceSlice($visible, $wid, $slice);
             $versions[$wid] = $owner['version'];
         }
@@ -136,6 +148,11 @@ function saveVisibleState(int $uid, array $incoming, int $version, array $shareV
             $contentChanged = json_encode([$original['projects'],$original['pages']]) !== json_encode([$changed['projects'],$changed['pages']]);
             if ($contentChanged) {
                 if ($membership['role'] !== 'manager') throw new DomainException('Usuários têm acesso somente de leitura.');
+                $sharedPageIds = array_fill_keys(array_column($changed['pages'], 'id'), true);
+                foreach ($changed['pages'] as $page) {
+                    if ($page['parentId'] !== null && !isset($sharedPageIds[$page['parentId']])) throw new DomainException('Subpágina fora do espaço.');
+                    foreach ($page['blocks'] as $block) if ($block['type'] === 'reference' && !isset($sharedPageIds[$block['targetId']])) throw new DomainException('Referência fora do espaço.');
+                }
                 $candidate = teamReplaceSlice($current['state'], $wid, $changed);
                 $candidate = validateState($candidate);
                 $q = $pdo->prepare('UPDATE user_states SET payload=?,version=version+1 WHERE user_id=?');
