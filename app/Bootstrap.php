@@ -26,11 +26,11 @@ function db(): PDO {
     static $db = null;
     if ($db instanceof PDO) return $db;
     $host = config('DB_HOST', 'localhost');
-    $name = config('DB_NAME');
-    $user = config('DB_USER');
+    $name = config('DB_NAME', config('DB_DATABASE'));
+    $user = config('DB_USER', config('DB_USERNAME'));
     if ($name === '' || $user === '') throw new RuntimeException('Banco ainda não configurado.');
     $dsn = 'mysql:host=' . $host . ';port=' . (int) config('DB_PORT', '3306') . ';dbname=' . $name . ';charset=utf8mb4';
-    $db = new PDO($dsn, $user, config('DB_PASS'), [
+    $db = new PDO($dsn, $user, config('DB_PASS', config('DB_PASSWORD')), [
         PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_EMULATE_PREPARES => false,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
