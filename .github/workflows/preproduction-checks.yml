@@ -33,7 +33,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, pdo_mysql
+          extensions: mbstring, pdo_mysql, fileinfo
           coverage: none
       - name: Validar arquivos Next
         shell: bash
@@ -59,6 +59,10 @@ jobs:
           node --check public/assets/enterprise.js
           node --test tests/enterprise_phase1.test.cjs
           php tests/enterprise_phase1_test.php
+          node --check public/assets/helpdesk.js
+          node --check public/assets/code-highlight.js
+          node --test tests/code_highlight.test.cjs
+          php tests/helpdesk_test.php
           node --test tests/cover_customization_contract.test.cjs
           node --check public/assets/auth-cosmos.js
           node --test tests/auth_visual_contract.test.cjs
@@ -73,7 +77,10 @@ jobs:
           DB_DATABASE: nolvya_test
           DB_USERNAME: root
           DB_PASSWORD: testpass
-        run: php tests/enterprise_mysql_test.php
+        run: |
+          set -euo pipefail
+          php tests/enterprise_mysql_test.php
+          bash tests/enterprise_http_smoke.sh
       - name: Contrato do banco e login
         shell: bash
         run: |

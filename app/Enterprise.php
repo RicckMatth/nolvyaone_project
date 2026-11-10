@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/Team.php';
+require_once __DIR__ . '/Helpdesk.php';
 
 function enterpriseEmpty(): array {
-    return ['schema'=>1, 'modules'=>[], 'roles'=>[], 'notifications'=>[], 'receipts'=>[], 'audit'=>[]];
+    return ['schema'=>1, 'modules'=>[], 'roles'=>[], 'notifications'=>[], 'receipts'=>[], 'audit'=>[], 'tickets'=>[], 'snippets'=>[]];
 }
 
 // Resolve ownership and membership from trusted persisted data on every request.
@@ -57,7 +58,7 @@ function enterpriseLoad(PDO $pdo, array $context, bool $lock = false): array {
     }
     if (!$row) return ['version'=>0,'state'=>enterpriseEmpty()];
     if ((int)$row['owner_user_id'] !== $context['owner']) throw new DomainException('Proprietário do espaço incompatível.');
-    return ['version'=>(int)$row['version'], 'state'=>json_decode($row['payload'], true, 64, JSON_THROW_ON_ERROR)];
+    return ['version'=>(int)$row['version'], 'state'=>array_replace(enterpriseEmpty(),json_decode($row['payload'], true, 64, JSON_THROW_ON_ERROR))];
 }
 
 function enterpriseView(array $context, array $saved): array {
@@ -72,6 +73,7 @@ function enterpriseView(array $context, array $saved): array {
     $notifications = [];
     foreach (array_reverse($state['notifications']) as $n) {
         if (!in_array($n['moduleId'], $visibleIds, true)) continue;
+        if (!helpdeskNotificationAllowed($n,$context,$state,$role)) continue;
         $n['readAt'] = $receipts[$n['id']] ?? null;
         $notifications[] = $n;
     }
@@ -83,7 +85,7 @@ function enterpriseView(array $context, array $saved): array {
         'actor'=>['email'=>$context['email'],'role'=>$role], 'modules'=>$modules,
         'notifications'=>$notifications, 'members'=>$members,
         'audit'=>$role==='manager'?array_slice(array_reverse($state['audit']),0,50):[],
-        'pollSeconds'=>10];
+        'pollSeconds'=>10] + helpdeskView($context,$state,$modules,$role);
 }
 
 function enterpriseModule(array $raw, array $context, ?array $existing, int $now): array {
@@ -93,19 +95,26 @@ function enterpriseModule(array $raw, array $context, ?array $existing, int $now
     if ($projectId !== null && !in_array($projectId, array_column($context['projects'], 'id'), true)) throw new InvalidArgumentException('Projeto fora do espaço.');
     $status = $raw['status'] ?? 'draft';
     if (!in_array($status, ['draft','published','hidden'], true)) throw new InvalidArgumentException('Status inválido.');
-    if (($raw['template'] ?? 'custom') !== 'custom') throw new InvalidArgumentException('Este template pertence a uma próxima fase. Use Aba customizada.');
+    $template=$raw['template']??'custom';
+    if (!in_array($template,['custom','helpdesk','codekb'],true)) throw new InvalidArgumentException('Este template pertence a uma próxima fase.');
+    if ($existing && $existing['template']!==$template) throw new InvalidArgumentException('Crie outra aba para trocar o template e preservar seus dados.');
+    $sla=$raw['slaHours']??$existing['slaHours']??['low'=>48,'normal'=>24,'high'=>8,'critical'=>2];
+    if(!is_array($sla))throw new InvalidArgumentException('SLA inválido.');
+    foreach(['low','normal','high','critical'] as $key)if(!is_int($sla[$key]??null)||$sla[$key]<1||$sla[$key]>720)throw new InvalidArgumentException('SLA deve estar entre 1 e 720 horas.');
+    $sla=array_intersect_key($sla,array_flip(['low','normal','high','critical']));
     $color = $raw['color'] ?? '#9c8bff';
     if (!is_string($color) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $color)) throw new InvalidArgumentException('Cor inválida.');
     $permissions = [];
     foreach (['view','edit'] as $key) {
         $list = $raw['permissions'][$key] ?? [];
-        if (!is_array($list) || !array_is_list($list) || count($list)>3 || array_diff($list,['user','it','manager'])) throw new InvalidArgumentException('Permissões inválidas.');
+        if (!is_array($list) || !array_is_list($list) || count($list)>3) throw new InvalidArgumentException('Permissões inválidas.');
+        foreach($list as $profile)if(!in_array($profile,['user','it','manager'],true))throw new InvalidArgumentException('Perfil inválido.');
         $permissions[$key] = array_values(array_unique([...$list,'manager']));
     }
     if (in_array('user', $permissions['edit'], true)) throw new InvalidArgumentException('Usuários não podem editar a estrutura ou conteúdo das abas.');
     if (array_diff($permissions['edit'], $permissions['view'])) throw new InvalidArgumentException('Quem edita também precisa poder visualizar.');
     return ['id'=>$existing['id'] ?? bin2hex(random_bytes(16)), 'workspaceId'=>$context['workspaceId'],
-        'projectId'=>$projectId, 'template'=>'custom', 'name'=>$name,
+        'projectId'=>$projectId, 'template'=>$template, 'slaHours'=>$sla, 'name'=>$name,
         'icon'=>checkedText($raw['icon'] ?? '🧩', 12), 'color'=>$color,
         'description'=>checkedText($raw['description'] ?? '', 500), 'status'=>$status,
         'permissions'=>$permissions, 'notifyOnUpdate'=>($raw['notifyOnUpdate'] ?? false)===true,
@@ -117,6 +126,7 @@ function enterpriseTransition(array $state, array $context, array $input, ?int $
     $now ??= (int)(microtime(true)*1000);
     $role = enterpriseRole($context, $state);
     $action = $input['action'] ?? '';
+    if(in_array($action,['createTicket','updateTicket','commentTicket','saveSnippet','archiveSnippet'],true))return helpdeskTransition($state,$context,$input,$now);
     $index = null;
     foreach ($state['modules'] as $i=>$m) if ($m['id'] === ($input['moduleId'] ?? null)) $index = $i;
     $module = $index !== null ? $state['modules'][$index] : null;
@@ -124,7 +134,9 @@ function enterpriseTransition(array $state, array $context, array $input, ?int $
     if ($action === 'saveModule') {
         if (isset($input['moduleId']) && (!$module || $module['status']==='archived')) throw new InvalidArgumentException('Aba indisponível.');
         if (!$module && count($state['modules']) >= 150) throw new InvalidArgumentException('Limite de 150 abas por espaço.');
-        $next = enterpriseModule($input['module'] ?? [], $context, $module, $now);
+        if(!is_array($input['module']??null))throw new InvalidArgumentException('Configuração da aba inválida.');
+        $next = enterpriseModule($input['module'], $context, $module, $now);
+        if($module && $module['template']==='helpdesk' && $module['projectId']!==$next['projectId'] && in_array($module['id'],array_column($state['tickets']??[],'moduleId'),true))throw new InvalidArgumentException('O escopo não pode mudar depois que a central recebe chamados.');
         if ($index === null) $state['modules'][] = $next; else $state['modules'][$index] = $next;
         $module = $next;
     } elseif ($action === 'archiveModule') {
@@ -132,7 +144,7 @@ function enterpriseTransition(array $state, array $context, array $input, ?int $
         $state['modules'][$index]['status'] = 'archived';
         $state['modules'][$index]['updatedAt'] = $now;
     } elseif ($action === 'saveContent') {
-        if (!$module || $module['status']==='archived' || !enterpriseAllowed($module,$role,'edit')) throw new DomainException('Você não pode editar esta aba.');
+        if (!$module || $module['status']==='archived' || $module['template']!=='custom' || !enterpriseAllowed($module,$role,'edit')) throw new DomainException('Você não pode editar esta aba.');
         if ($module['projectId'] !== null && !in_array($module['projectId'],array_column($context['projects'],'id'),true)) throw new DomainException('Projeto indisponível.');
         $state['modules'][$index]['content'] = checkedText($input['content'] ?? null, 30000);
         $state['modules'][$index]['updatedAt'] = $now;
@@ -194,7 +206,7 @@ function enterpriseSave(PDO $pdo, int $uid, string $wid, array $input): array {
         if ($saved['version'] !== $input['version']) throw new DomainException('VERSION_CONFLICT');
         $next = enterpriseTransition($saved['state'],$context,$input);
         $json = json_encode($next,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
-        if (strlen($json)>2500000) throw new InvalidArgumentException('Limite do espaço de ferramentas excedido.');
+        if (strlen($json)>8000000) throw new InvalidArgumentException('Limite do espaço de ferramentas excedido.');
         $q=$pdo->prepare('UPDATE enterprise_workspaces SET payload=?,version=version+1 WHERE workspace_id=? AND version=?');
         $q->execute([$json,$wid,$saved['version']]);
         if ($q->rowCount()!==1) throw new DomainException('VERSION_CONFLICT');
