@@ -238,8 +238,8 @@
     if (surface) {
       surface.resizeObserver?.disconnect();
       surface.intersectionObserver?.disconnect();
-      surface.root.removeEventListener('pointermove', surface.trackPointer);
-      surface.root.removeEventListener('pointerleave', surface.leavePointer);
+      
+      
     }
     surface = null;
   }
@@ -265,8 +265,6 @@
       s.pointer = {x: event.clientX - box.left, y: event.clientY - box.top, active: true};
     };
     s.leavePointer = () => {s.pointer.active = false;};
-    root.addEventListener('pointermove', s.trackPointer, {passive: true});
-    root.addEventListener('pointerleave', s.leavePointer, {passive: true});
     surface = s;
     if ('ResizeObserver' in window) {
       s.resizeObserver = new ResizeObserver(() => {resize(s); wake();});
