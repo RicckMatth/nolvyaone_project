@@ -48,7 +48,24 @@ function validateState(mixed $data): array {
         $id = validId($w['id'] ?? null);
         if (isset($wids[$id])) throw new InvalidArgumentException('Espaço duplicado.');
         $wids[$id] = true;
-        $w = ['id' => $id, 'name' => checkedText($w['name'] ?? null, 100), 'type' => in_array($w['type'] ?? null, ['personal', 'team'], true) ? $w['type'] : 'personal'];
+        $icon = checkedText($w['icon'] ?? '', 12);
+        $members = [];
+        $rawMembers = $w['members'] ?? [];
+        if (!is_array($rawMembers) || count($rawMembers) > 500) throw new InvalidArgumentException('Lista de membros inválida.');
+        foreach ($rawMembers as $member) {
+            if (!is_array($member)) throw new InvalidArgumentException('Membro inválido.');
+            $email = strtolower(trim(checkedText($member['email'] ?? null, 190)));
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('E-mail de membro inválido.');
+            $members[$email] = ['email' => $email, 'role' => ($member['role'] ?? '') === 'manager' ? 'manager' : 'reader'];
+        }
+        $legacyEmails = $w['allowedEmails'] ?? [];
+        if (!is_array($legacyEmails) || count($legacyEmails) > 500) throw new InvalidArgumentException('Lista de e-mails inválida.');
+        foreach ($legacyEmails as $value) {
+            $email = strtolower(trim(checkedText($value, 190)));
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('E-mail de membro inválido.');
+            if (!isset($members[$email])) $members[$email] = ['email' => $email, 'role' => 'reader'];
+        }
+        $w = ['id' => $id, 'name' => checkedText($w['name'] ?? null, 100), 'type' => in_array($w['type'] ?? null, ['personal', 'team'], true) ? $w['type'] : 'personal', 'icon' => $icon, 'members' => array_values($members), 'allowedEmails' => array_keys($members)];
     } unset($w);
     if (!isset($wids[$data['activeWorkspaceId'] ?? ''])) throw new InvalidArgumentException('Espaço atual inválido.');
     foreach ($data['projects'] as &$p) {
@@ -58,7 +75,7 @@ function validateState(mixed $data): array {
         $pids[$id] = true;
         $color = $p['color'] ?? '#9c8bff';
         if (!is_string($color) || !preg_match('/^#[0-9a-fA-F]{6}$/D', $color)) $color = '#9c8bff';
-        $p = ['id' => $id, 'workspaceId' => $workspaceId, 'name' => checkedText($p['name'] ?? null, 120), 'description' => checkedText($p['description'] ?? '', 500), 'color' => $color, 'createdAt' => (int) ($p['createdAt'] ?? time()*1000)];
+        $p = ['id' => $id, 'workspaceId' => $workspaceId, 'name' => checkedText($p['name'] ?? null, 120), 'description' => checkedText($p['description'] ?? '', 500), 'color' => $color, 'icon' => checkedText($p['icon'] ?? '📁', 12), 'createdAt' => (int) ($p['createdAt'] ?? time()*1000)];
     } unset($p);
     foreach ($data['pages'] as &$pg) {
         if (!is_array($pg)) throw new InvalidArgumentException('Página inválida.');
@@ -75,7 +92,7 @@ function validateState(mixed $data): array {
             if (isset($blockIds[$blockId])) throw new InvalidArgumentException('Bloco duplicado.');
             $blockIds[$blockId] = true;
             $type = $block['type'] ?? 'p';
-            if (!in_array($type, ['p','h1','h2','h3','bullet','number','quote','code','callout','check','table','reference','divider'], true)) throw new InvalidArgumentException('Tipo de bloco inválido.');
+            if (!in_array($type, ['p','h1','h2','h3','bullet','number','quote','code','callout','check','table','reference','divider','tabs','kanban','toggle'], true)) throw new InvalidArgumentException('Tipo de bloco inválido.');
             $next = ['id' => $blockId, 'type' => $type];
             if ($type === 'reference') $next['targetId'] = validId($block['targetId'] ?? null);
             elseif ($type === 'table') {
@@ -86,11 +103,39 @@ function validateState(mixed $data): array {
                     if (!is_array($row) || count($row) > 30) throw new InvalidArgumentException('Linha de tabela inválida.');
                     $next['rows'][] = array_map(fn($v) => checkedText($v, 10000), array_values($row));
                 }
-            } else $next['html'] = safeInlineHtml(checkedText($block['html'] ?? '', 20000));
+            } elseif ($type === 'tabs') {
+                $tabs = $block['tabs'] ?? [];
+                if (!is_array($tabs) || count($tabs) > 30) throw new InvalidArgumentException('Abas inválidas.');
+                $next['tabs'] = [];
+                foreach ($tabs as $tab) {
+                    if (!is_array($tab)) throw new InvalidArgumentException('Aba inválida.');
+                    $next['tabs'][] = ['title' => checkedText($tab['title'] ?? '', 80), 'content' => checkedText($tab['content'] ?? '', 20000)];
+                }
+                $next['activeTab'] = max(0, min(count($next['tabs']) - 1, (int)($block['activeTab'] ?? 0)));
+            } elseif ($type === 'kanban') {
+                $columns = $block['columns'] ?? [];
+                if (!is_array($columns) || count($columns) > 20) throw new InvalidArgumentException('Colunas inválidas.');
+                $next['columns'] = [];
+                foreach ($columns as $column) {
+                    if (!is_array($column) || !is_array($column['cards'] ?? null) || count($column['cards']) > 200) throw new InvalidArgumentException('Cartões inválidos.');
+                    $next['columns'][] = ['title' => checkedText($column['title'] ?? '', 80), 'cards' => array_map(fn($card) => checkedText($card, 2000), array_values($column['cards']))];
+                }
+            } else $next['html'] = $type === 'code'
+                ? checkedText($block['html'] ?? '', 100000)
+                : safeInlineHtml(checkedText($block['html'] ?? '', 20000));
+            if ($type === 'callout') {
+                $next['title'] = safeInlineHtml(checkedText($block['title'] ?? '', 160));
+                $next['variant'] = in_array($block['variant'] ?? '', ['info','success','warning'], true) ? $block['variant'] : 'info';
+            }
+            if ($type === 'toggle') {
+                $next['title'] = safeInlineHtml(checkedText($block['title'] ?? '', 160));
+                $next['open'] = ($block['open'] ?? true) !== false;
+            }
             if ($type === 'check') $next['checked'] = ($block['checked'] ?? false) === true;
             $blocks[] = $next;
         }
-        $pg = ['id' => $id, 'projectId' => $projectId, 'parentId' => $parentId, 'title' => checkedText($pg['title'] ?? null, 160), 'favorite' => ($pg['favorite'] ?? false) === true, 'createdAt' => (int)($pg['createdAt'] ?? time()*1000), 'updatedAt' => (int)($pg['updatedAt'] ?? time()*1000), 'blocks' => $blocks];
+        $pg = ['id' => $id, 'projectId' => $projectId, 'parentId' => $parentId, 'title' => checkedText($pg['title'] ?? null, 160), 'subtitle' => checkedText($pg['subtitle'] ?? '', 500), 'icon' => checkedText($pg['icon'] ?? '📘', 12), 'coverTheme' => max(0, min(5, (int)($pg['coverTheme'] ?? 0))), 'coverImage' => checkedText($pg['coverImage'] ?? '', 2048), 'status' => in_array($pg['status'] ?? '', ['draft','review','published'], true) ? $pg['status'] : 'draft', 'favorite' => ($pg['favorite'] ?? false) === true, 'createdAt' => (int)($pg['createdAt'] ?? time()*1000), 'updatedAt' => (int)($pg['updatedAt'] ?? time()*1000), 'blocks' => $blocks];
+        if ($pg['coverImage'] !== '' && !preg_match('~^https?://~i', $pg['coverImage'])) throw new InvalidArgumentException('URL da capa inválida.');
     } unset($pg);
     foreach ($data['pages'] as $pg) {
         if ($pg['parentId'] !== null && (!isset($pageIds[$pg['parentId']]) || $pg['parentId'] === $pg['id'])) throw new InvalidArgumentException('Subpágina inválida.');
