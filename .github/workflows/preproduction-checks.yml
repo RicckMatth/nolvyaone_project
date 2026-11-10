@@ -56,6 +56,8 @@ jobs:
         run: |
           set -euo pipefail
           node --check public/assets/app.js
+          node --check public/assets/auth-cosmos.js
+          node --test tests/auth_visual_contract.test.cjs
           node --check public/assets/home-galaxy.js
           node --test tests/home_galaxy.test.cjs
           node --test tests/next_state_converter.test.cjs
