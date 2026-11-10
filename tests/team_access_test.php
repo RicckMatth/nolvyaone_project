@@ -56,8 +56,9 @@ checkTeam(teamWorkspace($ownerView['state'], 'ws-team')['accessRole'] === 'owner
 $manager = getVisibleState($ids[1]);
 checkTeam(teamWorkspace($manager['state'], 'ws-team')['accessRole'] === 'manager', 'Gestor sem acesso.');
 checkTeam(teamWorkspace($manager['state'], 'ws-owner') === null, 'Espaço pessoal do proprietário exposto.');
+$pdo->exec("UPDATE team_members SET role='manager' WHERE workspace_id='ws-team' AND member_email='reader@example.test'");
 $reader = getVisibleState($ids[2]);
-checkTeam(teamWorkspace($reader['state'], 'ws-team')['accessRole'] === 'reader', 'Leitor sem acesso.');
+checkTeam(teamWorkspace($reader['state'], 'ws-team')['accessRole'] === 'reader', 'Papel auxiliar desatualizado concedeu edição ao leitor.');
 $outside = getVisibleState($ids[3]);
 checkTeam(teamWorkspace($outside['state'], 'ws-team') === null, 'Convidado não autorizado recebeu acesso.');
 
@@ -101,6 +102,7 @@ $readerSaved = saveVisibleState($ids[2], $edit, $reader['version'], $reader['sha
 checkTeam($readerSaved['ok'] === true, 'Leitor não conseguiu editar seu espaço pessoal.');
 $reader = getVisibleState($ids[2]);
 checkTeam(teamWorkspace($reader['state'], 'ws-reader')['name'] === 'Meu espaço atualizado', 'Alteração pessoal não persistiu.');
+$pdo->exec("UPDATE team_members SET role='reader' WHERE workspace_id='ws-team' AND member_email='reader@example.test'");
 
 $edit = $manager['state'];
 foreach ($edit['pages'] as &$page) if ($page['id'] === 'page-team') $page['title'] = 'Alterado pelo gestor';
