@@ -22,6 +22,7 @@ $broadcast=['action'=>'sendBroadcast','moduleId'=>$mid,'title'=>'Aviso','body'=>
 $state=enterpriseTransition($state,$context,$broadcast,300);
 $message=$state['operationMessages'][1];
 epCheck(count($message['recipients'])===2,'Broadcast recipient snapshot wrong.');
+epCheck(count(array_filter($state['notifications'],fn($n)=>isset($n['recipients'])))===1,'Broadcast should use one targeted notification.');
 epDenied(fn()=>enterpriseTransition($state,$context,['action'=>'acknowledgeBroadcast','moduleId'=>$mid,'messageId'=>$message['id']],400));
 $state=enterpriseTransition($state,$user,['action'=>'acknowledgeBroadcast','moduleId'=>$mid,'messageId'=>$message['id']],400);
 epCheck($state['operationMessages'][1]['receipts'][$user['email']]===400,'Broadcast receipt missing.');
@@ -39,5 +40,13 @@ epDenied(fn()=>enterpriseTransition($state,$user,['action'=>'archiveStation','mo
 $state=enterpriseTransition($state,$context,['action'=>'archiveStation','moduleId'=>$mid,'stationId'=>$sid],700);
 epCheck(enterpriseView($user,['version'=>1,'state'=>$state])['stations']===[],'Archived station exposed.');
 epDenied(fn()=>enterpriseTransition($state,$context,['action'=>'archiveStation','moduleId'=>$mid,'stationId'=>$sid],800));
+$scoped=$operations;$scoped['projectId']='project-test';
+$state=enterpriseTransition($state,$context,['action'=>'saveModule','module'=>$scoped],900);
+$scopedId=end($state['modules'])['id'];
+$state=enterpriseTransition($state,$context,$noProjects,910);
+epDenied(fn()=>enterpriseTransition($state,$context,['action'=>'sendDirectMessage','moduleId'=>$scopedId,'recipient'=>$user['email'],'title'=>'Restrito','body'=>'Teste'],920));
+$state=enterpriseTransition($state,$context,['action'=>'sendBroadcast','moduleId'=>$scopedId,'title'=>'Projeto','body'=>'Somente equipe'],930);
+$last=end($state['operationMessages']);
+epCheck($last['recipients']===[$it['email']],'Project broadcast reached wrong members.');
 echo "Operations access, messaging, broadcast receipts and station map passed.\n";
 

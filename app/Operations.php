@@ -3,6 +3,15 @@ declare(strict_types=1);
 
 const OPERATIONS_ACTIONS=['setMemberAccess','sendDirectMessage','sendBroadcast','acknowledgeBroadcast','saveStation','archiveStation'];
 
+function operationsRecipientAllowed(array $state,array $context,array $module,string $email): bool {
+    if(!isset($context['members'][$email])||$email===$context['email'])return false;
+    $access=$state['memberAccess'][$email]??[];
+    if(($access['blocked']??false)===true)return false;
+    if($module['projectId']!==null&&isset($access['projects'])&&!in_array($module['projectId'],$access['projects'],true))return false;
+    $role=$context['members'][$email]==='manager'?'manager':(($state['roles'][$email]??'user')==='it'?'it':'user');
+    return enterpriseAllowed($module,$role,'view');
+}
+
 function operationsContext(array $context,array $state): array {
     if($context['baseRole']==='manager')return $context;
     $access=$state['memberAccess'][$context['email']]??null;
@@ -22,7 +31,7 @@ function operationsView(array $context,array $state,array $modules,string $role)
         if(!$module||$module['template']!=='operations'||$module['status']==='archived')continue;
         if($role==='manager'||($module['status']==='published'&&in_array($context['email'],$message['recipients'],true))) {
             $copy=$message;
-            if($role!=='manager')$copy['recipients']=[$context['email']];
+            if($role!=='manager'){$copy['recipients']=[$context['email']];$copy['receipts']=array_intersect_key($copy['receipts'],[$context['email']=>true]);}
             $copy['acknowledgedAt']=$message['receipts'][$context['email']]??null;
             $messages[]=$copy;
         }
@@ -73,22 +82,26 @@ function operationsTransition(array $state,array $context,array $input,int $now)
         if($title===''||$body==='')throw new InvalidArgumentException('Informe título e mensagem.');
         if($action==='sendDirectMessage'){
             $to=$input['recipient']??null;
-            if(!is_string($to)||!isset($context['members'][$to])||$to===$context['email'])throw new InvalidArgumentException('Destinatário inválido.');
+            if(!is_string($to)||!operationsRecipientAllowed($state,$context,$module,$to))throw new InvalidArgumentException('Destinatário sem acesso a este painel.');
             $recipients=[$to];$kind='direct';
         }else{
             $requested=$input['recipients']??[];
             if(!is_array($requested)||!array_is_list($requested)||count($requested)>500)throw new InvalidArgumentException('Destinatários inválidos.');
-            $recipients=$requested?:array_values(array_filter(array_keys($context['members']),fn($email)=>$email!==$context['email']));
-            foreach($recipients as $email)if(!is_string($email)||!isset($context['members'][$email])||$email===$context['email'])throw new InvalidArgumentException('Destinatário fora do espaço.');
+            $recipients=$requested?:array_values(array_filter(array_keys($context['members']),fn($email)=>operationsRecipientAllowed($state,$context,$module,$email)));
+            foreach($recipients as $email)if(!is_string($email)||!operationsRecipientAllowed($state,$context,$module,$email))throw new InvalidArgumentException('Destinatário sem acesso a este painel.');
             $recipients=array_values(array_unique($recipients));$kind='broadcast';
         }
         if(!$recipients)throw new InvalidArgumentException('Nenhum destinatário disponível.');
         $id=bin2hex(random_bytes(16));
         $state['operationMessages'][]=['id'=>$id,'moduleId'=>$module['id'],'kind'=>$kind,'title'=>$title,'body'=>$body,
             'sender'=>$context['email'],'recipients'=>$recipients,'receipts'=>[],'createdAt'=>$now];
-        foreach($recipients as $email){
-            helpdeskNotice($state,$module,$kind==='broadcast'?'Comunicado oficial':'Mensagem direta',$title,$now,null,$email);
-        }
+        if($kind==='broadcast'){
+            $state['notifications'][]=['id'=>bin2hex(random_bytes(16)),'moduleId'=>$module['id'],
+                'title'=>'Comunicado oficial','message'=>$title,'recipients'=>$recipients,'createdAt'=>$now];
+            $state['notifications']=array_slice($state['notifications'],-200);
+            $ids=array_flip(array_column($state['notifications'],'id'));
+            foreach($state['receipts'] as &$reads)$reads=array_intersect_key($reads,$ids);unset($reads);
+        }else helpdeskNotice($state,$module,'Mensagem direta',$title,$now,null,$recipients[0]);
     }elseif($action==='saveStation'){
         $id=$input['stationId']??null;$index=null;
         foreach($state['stations'] as $i=>$row)if($row['id']===$id&&$row['moduleId']===$module['id']){$index=$i;break;}

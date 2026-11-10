@@ -27,6 +27,7 @@ function helpdeskView(array $context, array $state, array $modules, string $role
 }
 
 function helpdeskNotificationAllowed(array $n,array $context,array $state,string $role): bool {
+    if(isset($n['recipients'])&&!in_array($context['email'],$n['recipients'],true))return false;
     if(isset($n['recipient']) && $n['recipient']!==$context['email'] && $n['recipient']!=='staff')return false;
     if(($n['recipient']??'')==='staff') {
         $m=helpdeskModule($state,$n['moduleId']);
@@ -129,3 +130,4 @@ function helpdeskTransition(array $state,array $context,array $input,int $now): 
     $state['audit']=array_slice($state['audit'],-500);
     return $state;
 }
+
