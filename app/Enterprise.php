@@ -4,9 +4,10 @@ require_once __DIR__ . '/Team.php';
 require_once __DIR__ . '/Helpdesk.php';
 require_once __DIR__ . '/Schedule.php';
 require_once __DIR__ . '/Quality.php';
+require_once __DIR__ . '/Operations.php';
 
 function enterpriseEmpty(): array {
-    return ['schema'=>1, 'modules'=>[], 'roles'=>[], 'notifications'=>[], 'receipts'=>[], 'audit'=>[], 'tickets'=>[], 'snippets'=>[], 'shifts'=>[], 'qualityReviews'=>[]];
+    return ['schema'=>1, 'modules'=>[], 'roles'=>[], 'notifications'=>[], 'receipts'=>[], 'audit'=>[], 'tickets'=>[], 'snippets'=>[], 'shifts'=>[], 'qualityReviews'=>[], 'memberAccess'=>[], 'operationMessages'=>[], 'stations'=>[]];
 }
 
 // Resolve ownership and membership from trusted persisted data on every request.
@@ -65,6 +66,7 @@ function enterpriseLoad(PDO $pdo, array $context, bool $lock = false): array {
 
 function enterpriseView(array $context, array $saved): array {
     $state = $saved['state'];
+    $context = operationsContext($context,$state);
     $role = enterpriseRole($context, $state);
     $projectIds = array_column($context['projects'], 'id');
     $modules = array_values(array_filter($state['modules'], fn($m)=>
@@ -87,7 +89,7 @@ function enterpriseView(array $context, array $saved): array {
         'actor'=>['email'=>$context['email'],'role'=>$role], 'modules'=>$modules,
         'notifications'=>$notifications, 'members'=>$members,
         'audit'=>$role==='manager'?array_slice(array_reverse($state['audit']),0,50):[],
-        'pollSeconds'=>10] + helpdeskView($context,$state,$modules,$role) + scheduleView($state,$modules,$context,$role) + qualityView($state,$modules,$context,$role);
+        'pollSeconds'=>10] + helpdeskView($context,$state,$modules,$role) + scheduleView($state,$modules,$context,$role) + qualityView($state,$modules,$context,$role) + operationsView($context,$state,$modules,$role);
 }
 
 function enterpriseModule(array $raw, array $context, ?array $existing, int $now): array {
@@ -98,7 +100,7 @@ function enterpriseModule(array $raw, array $context, ?array $existing, int $now
     $status = $raw['status'] ?? 'draft';
     if (!in_array($status, ['draft','published','hidden'], true)) throw new InvalidArgumentException('Status inválido.');
     $template=$raw['template']??'custom';
-    if (!in_array($template,['custom','helpdesk','codekb','schedules','quality'],true)) throw new InvalidArgumentException('Este template pertence a uma próxima fase.');
+    if (!in_array($template,['custom','helpdesk','codekb','schedules','quality','operations'],true)) throw new InvalidArgumentException('Template inválido.');
     if ($existing && $existing['template']!==$template) throw new InvalidArgumentException('Crie outra aba para trocar o template e preservar seus dados.');
     $sla=$raw['slaHours']??$existing['slaHours']??['low'=>48,'normal'=>24,'high'=>8,'critical'=>2];
     if(!is_array($sla))throw new InvalidArgumentException('SLA inválido.');
@@ -114,6 +116,7 @@ function enterpriseModule(array $raw, array $context, ?array $existing, int $now
         $permissions[$key] = array_values(array_unique([...$list,'manager']));
     }
     if (in_array('user', $permissions['edit'], true)) throw new InvalidArgumentException('Usuários não podem editar a estrutura ou conteúdo das abas.');
+    if (in_array($template,['quality','operations'],true) && in_array('it',$permissions['edit'],true)) throw new InvalidArgumentException('Apenas Gestores administram este módulo.');
     if (array_diff($permissions['edit'], $permissions['view'])) throw new InvalidArgumentException('Quem edita também precisa poder visualizar.');
     return ['id'=>$existing['id'] ?? bin2hex(random_bytes(16)), 'workspaceId'=>$context['workspaceId'],
         'projectId'=>$projectId, 'template'=>$template, 'slaHours'=>$sla, 'name'=>$name,
@@ -126,10 +129,12 @@ function enterpriseModule(array $raw, array $context, ?array $existing, int $now
 // Pure transition function used by both endpoint and tests. Identity is never taken from input.
 function enterpriseTransition(array $state, array $context, array $input, ?int $now = null): array {
     $now ??= (int)(microtime(true)*1000);
+    $context = operationsContext($context,$state);
     $role = enterpriseRole($context, $state);
     $action = $input['action'] ?? '';
     if (in_array($action,SCHEDULE_ACTIONS,true)) return scheduleTransition($state,$context,$input,$now);
     if (in_array($action,QUALITY_ACTIONS,true)) return qualityTransition($state,$context,$input,$now);
+    if (in_array($action,OPERATIONS_ACTIONS,true)) return operationsTransition($state,$context,$input,$now);
     if(in_array($action,['createTicket','updateTicket','commentTicket','saveSnippet','archiveSnippet'],true))return helpdeskTransition($state,$context,$input,$now);
     $index = null;
     foreach ($state['modules'] as $i=>$m) if ($m['id'] === ($input['moduleId'] ?? null)) $index = $i;
@@ -140,7 +145,7 @@ function enterpriseTransition(array $state, array $context, array $input, ?int $
         if (!$module && count($state['modules']) >= 150) throw new InvalidArgumentException('Limite de 150 abas por espaço.');
         if(!is_array($input['module']??null))throw new InvalidArgumentException('Configuração da aba inválida.');
         $next = enterpriseModule($input['module'], $context, $module, $now);
-        if($module && $module['projectId']!==$next['projectId'] && (($module['template']==='helpdesk' && in_array($module['id'],array_column($state['tickets']??[],'moduleId'),true)) || ($module['template']==='quality' && in_array($module['id'],array_column($state['qualityReviews']??[],'moduleId'),true))))throw new InvalidArgumentException('O escopo não pode mudar depois que o módulo recebe registros.');
+        if($module && $module['projectId']!==$next['projectId'] && (($module['template']==='helpdesk' && in_array($module['id'],array_column($state['tickets']??[],'moduleId'),true)) || ($module['template']==='quality' && in_array($module['id'],array_column($state['qualityReviews']??[],'moduleId'),true)) || ($module['template']==='operations' && (in_array($module['id'],array_column($state['operationMessages']??[],'moduleId'),true)||in_array($module['id'],array_column($state['stations']??[],'moduleId'),true)))))throw new InvalidArgumentException('O escopo não pode mudar depois que o módulo recebe registros.');
         if ($index === null) $state['modules'][] = $next; else $state['modules'][$index] = $next;
         $module = $next;
     } elseif ($action === 'archiveModule') {

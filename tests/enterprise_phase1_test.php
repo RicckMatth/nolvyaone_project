@@ -36,7 +36,7 @@ epCheck(enterpriseView($user,['version'=>1,'state'=>$state])['notifications']===
 epDenied(fn()=>enterpriseTransition($state,$user,['action'=>'markRead','ids'=>[$state['notifications'][0]['id']]]));
 $invalid=$module;$invalid['permissions']['edit'][]='user';epDenied(fn()=>enterpriseTransition($state,$context,['action'=>'saveModule','module'=>$invalid]));
 $invalid=$module;$invalid['projectId']='outside-project';epDenied(fn()=>enterpriseTransition($state,$context,['action'=>'saveModule','module'=>$invalid]));
-$invalid=$module;$invalid['template']='operations';epDenied(fn()=>enterpriseTransition($state,$context,['action'=>'saveModule','module'=>$invalid]));
+$invalid=$module;$invalid['template']='future';epDenied(fn()=>enterpriseTransition($state,$context,['action'=>'saveModule','module'=>$invalid]));
 $state=enterpriseTransition($state,$context,['action'=>'archiveModule','moduleId'=>$mid]);
 epCheck($state['modules'][0]['status']==='archived'&&$state['modules'][0]['content']!=='','Archive lost content.');
 echo "Enterprise phase 1 authorization and transitions passed.\n";

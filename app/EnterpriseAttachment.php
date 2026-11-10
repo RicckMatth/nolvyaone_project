@@ -11,6 +11,7 @@ function enterpriseImage(string $bytes): array {
 }
 
 function enterpriseAttachmentTicket(array $saved,array $context,string $ticketId): array {
+    $context=operationsContext($context,$saved['state']);
     $role=enterpriseRole($context,$saved['state']);
     foreach($saved['state']['tickets']??[] as $ticket)if($ticket['id']===$ticketId){
         $module=helpdeskModule($saved['state'],$ticket['moduleId']);
@@ -50,3 +51,4 @@ function enterpriseAttach(PDO $pdo,int $uid,string $wid,array $input,string $byt
         $pdo->commit();return enterpriseView($context,['version'=>$saved['version']+1,'state'=>$next]);
     }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
 }
+
