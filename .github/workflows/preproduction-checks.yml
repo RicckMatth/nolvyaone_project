@@ -33,7 +33,7 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: mbstring, pdo_mysql
+          extensions: mbstring, pdo_mysql, fileinfo
           coverage: none
       - name: Validar arquivos Next
         shell: bash
@@ -56,6 +56,19 @@ jobs:
         run: |
           set -euo pipefail
           node --check public/assets/app.js
+          node --check public/assets/enterprise.js
+          node --test tests/enterprise_phase1.test.cjs
+          php tests/enterprise_phase1_test.php
+          node --check public/assets/helpdesk.js
+          node --check public/assets/code-highlight.js
+          node --test tests/code_highlight.test.cjs
+          php tests/helpdesk_test.php
+          node --check public/assets/schedules.js
+          php tests/schedule_test.php
+          node --check public/assets/quality.js
+          php tests/quality_test.php
+          node --check public/assets/operations.js
+          php tests/operations_test.php
           node --test tests/cover_customization_contract.test.cjs
           node --check public/assets/auth-cosmos.js
           node --test tests/auth_visual_contract.test.cjs
@@ -70,7 +83,10 @@ jobs:
           DB_DATABASE: nolvya_test
           DB_USERNAME: root
           DB_PASSWORD: testpass
-        run: php tests/team_access_test.php
+        run: |
+          set -euo pipefail
+          php tests/enterprise_mysql_test.php
+          bash tests/enterprise_http_smoke.sh
       - name: Contrato do banco e login
         shell: bash
         run: |
@@ -102,3 +118,5 @@ jobs:
           path: ${{ runner.temp }}/nolvya-release/
           retention-days: 7
           if-no-files-found: error
+
+
