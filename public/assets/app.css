@@ -284,3 +284,6 @@
 .cover-theme[aria-pressed="true"]{border-color:#d7c6ff;outline:2px solid rgba(161,127,255,.6);outline-offset:1px;box-shadow:0 0 17px rgba(132,83,234,.3)}
 .cover-theme:focus-visible{outline:2px solid #b0e6ff;outline-offset:2px}
 @media(max-width:600px){.doc-cover-control{right:12px;bottom:12px;min-height:42px;padding:9px 12px;font-size:12px}.cover-modal-preview{height:90px}}
+
+/* Keep image framing after the legacy background shorthand rules. */
+.doc-cover{background-size:cover;background-position:center;background-repeat:no-repeat}
