@@ -261,3 +261,6 @@
 
 .members-list [hidden]{display:none!important}
 .members-list .member-role-select:disabled{opacity:.75;cursor:default}
+
+.member-owner-role{font-size:11px;color:#b9adff;white-space:nowrap}
+.reader-mode [data-action="newPage"],.reader-mode [data-action="newProject"],.reader-mode [data-action="addToProject"],.reader-mode [data-action="deleteProject"],.reader-mode [data-action="insertBlock"],.reader-mode .docs-editor-toolbar,.reader-mode .block-controls{display:none!important}
