@@ -258,3 +258,6 @@
 .members-preview small{color:#99a9c2;font-size:11px;white-space:nowrap}
 .members-empty{padding:28px 16px;border:1px dashed #40506a;border-radius:11px;text-align:center;color:#91a3bf;font-size:12px}
 @media(max-width:600px){.members-list .member-row{flex-wrap:wrap}.members-list .member-email{flex-basis:calc(100% - 50px)}.member-role-select{margin-left:40px}}
+
+.members-list [hidden]{display:none!important}
+.members-list .member-role-select:disabled{opacity:.75;cursor:default}
