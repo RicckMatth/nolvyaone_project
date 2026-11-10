@@ -56,6 +56,9 @@ jobs:
         run: |
           set -euo pipefail
           node --check public/assets/app.js
+          node --check public/assets/enterprise.js
+          node --test tests/enterprise_phase1.test.cjs
+          php tests/enterprise_phase1_test.php
           node --test tests/cover_customization_contract.test.cjs
           node --check public/assets/auth-cosmos.js
           node --test tests/auth_visual_contract.test.cjs
@@ -70,7 +73,7 @@ jobs:
           DB_DATABASE: nolvya_test
           DB_USERNAME: root
           DB_PASSWORD: testpass
-        run: php tests/team_access_test.php
+        run: php tests/enterprise_mysql_test.php
       - name: Contrato do banco e login
         shell: bash
         run: |
@@ -102,3 +105,4 @@ jobs:
           path: ${{ runner.temp }}/nolvya-release/
           retention-days: 7
           if-no-files-found: error
+

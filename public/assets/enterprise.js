@@ -1,0 +1,140 @@
+/* Nolvya Enterprise Phase 1. Server identity and permissions remain authoritative. */
+(()=>{'use strict';
+const bridge=window.NolvyaBridge;if(!bridge)return;
+const roles={user:'Usuário',it:'TI',manager:'Gestor'};
+const templates=[['custom','Aba customizada','Conteúdo e procedimentos do seu espaço.',1],['helpdesk','Central de Chamados','Fila de atendimento e base técnica.',2],['schedules','Escalas e Pausas','Turnos, folgas e janelas de descanso.',3],['quality','Qualidade e Feedback','Monitoria e ciência do colaborador.',4],['operations','Gestão da Operação','Acessos, comunicados e mapa de PAs.',5]];
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let data=null,workspaceId=null,loading=null,busy=false,simulation=null,screen=null,moduleId=null,error='',dirty=false,pending=null;
+const now=()=>Date.now(),id=()=>crypto.randomUUID(),date=t=>new Date(t).toLocaleString('pt-BR');
+const role=()=>simulation||data?.actor.role||'user';
+const manager=()=>data?.actor.role==='manager'&&role()==='manager';
+const can=(m,cap='view')=>data&&m&&m.status!=='archived'&&(role()==='manager'||(m.status==='published'&&m.permissions.view.includes(role())&&(cap==='view'||m.permissions.edit.includes(role()))));
+const modules=()=>data?.modules.filter(m=>can(m))||[];
+const notifications=()=>data?.notifications.filter(n=>modules().some(m=>m.id===n.moduleId&&m.status==='published'))||[];
+const context=()=>bridge.context();
+const empty=wid=>({ok:true,schema:1,version:0,workspaceId:wid,actor:{email:'demonstracao@local.test',role:'manager'},modules:[],notifications:[],members:[],audit:[],pollSeconds:10});
+window.NoviaState=Object.freeze({get snapshot(){return structuredClone({schema:1,workspaceId,actor:data?.actor||null,simulation,modules:modules(),notifications:notifications(),version:data?.version||0});}});
+
+async function load(force=false){
+ const ctx=context(),wid=ctx.workspace.id;
+ if(wid!==workspaceId){workspaceId=wid;data=null;simulation=null;window.NolvyaEnterpriseSimulation=false;screen=null;moduleId=null;error='';dirty=false;pending=null;loading=null;}
+ if(loading&&!force)return loading;
+ if(!force&&data)return data;
+ const requested=wid;
+ loading=(async()=>{try{
+  let next;
+  if(ctx.isServer){const response=await fetch('/api/enterprise.php?workspaceId='+encodeURIComponent(wid),{credentials:'same-origin',cache:'no-store'});next=await response.json();if(!response.ok)throw Error(next.message||'Não foi possível carregar as ferramentas.');}
+  else{try{next=JSON.parse(localStorage.getItem('nolvya-enterprise-v1:'+wid)||'null');}catch(_){next=null;}next=next?.schema===1?next:empty(wid);}
+  if(requested!==workspaceId)return null;
+  if(!next.actor||!Array.isArray(next.modules)||!Array.isArray(next.notifications))throw Error('Resposta de ferramentas inválida.');
+  if(data&&next.version<data.version)return data;
+  if(dirty&&data&&data.version!==next.version){pending=next;error='Há uma atualização em outra sessão. Copie seu texto e recarregue antes de salvar.';}
+  else{const changed=!data||data.version!==next.version||data.actor.role!==next.actor.role;data=next;if(data.actor.role!=='manager')simulation=null;error='';chrome();if(changed&&screen&&!dirty)draw();}
+  return next;
+ }catch(e){if(requested===workspaceId){error=e.message;chrome();if(screen&&!dirty)draw();}return null;}finally{if(requested===workspaceId)loading=null;}})();return loading;
+}
+
+function offline(input){
+ const next=structuredClone(data),t=now();let m=next.modules.find(x=>x.id===input.moduleId);
+ if(['saveModule','archiveModule','assignRole'].includes(input.action)&&!manager())throw Error('Acesso restrito ao Gestor.');
+ if(input.action==='saveModule'){
+  const value=input.module;if(!value.name.trim())throw Error('Informe o nome da aba.');
+  if(value.permissions.edit.includes('user'))throw Error('Usuários possuem acesso somente de leitura.');
+  const item={...value,id:m?.id||id(),workspaceId,template:'custom',content:m?.content||'',createdAt:m?.createdAt||t,updatedAt:t};
+  if(m)Object.assign(m,item);else{m=item;next.modules.push(m);}
+ }else if(input.action==='archiveModule'){if(!m)throw Error('Aba indisponível.');m.status='archived';}
+ else if(input.action==='saveContent'){if(!can(m,'edit'))throw Error('Sem permissão de edição.');m.content=input.content;m.updatedAt=t;}
+ else if(input.action==='markRead'){for(const n of next.notifications)if(input.ids.includes(n.id))n.readAt=t;}
+ else if(input.action==='assignRole'){const member=next.members.find(x=>x.email===input.email);if(!member||member.role==='manager')throw Error('Membro indisponível.');member.role=input.role;}
+ else throw Error('Ação desconhecida.');
+ if(['saveModule','saveContent'].includes(input.action)&&m.status==='published'&&m.notifyOnUpdate){next.notifications.unshift({id:id(),moduleId:m.id,title:input.action==='saveContent'?'Conteúdo atualizado':'Aba publicada ou atualizada',message:m.name,createdAt:t,readAt:null});next.notifications=next.notifications.slice(0,200);}
+ next.modules=next.modules.filter(x=>x.status!=='archived');next.version++;localStorage.setItem('nolvya-enterprise-v1:'+workspaceId,JSON.stringify(next));return next;
+}
+
+async function mutate(input,success){
+ if(busy)return false;if(pending){bridge.notify('Atualize as ferramentas antes de salvar novamente. Seu rascunho continua nesta tela.');return false;}
+ busy=true;document.querySelectorAll('[data-enterprise-submit]').forEach(el=>el.disabled=true);
+ const wid=workspaceId;
+ try{
+  let next;
+  if(context().isServer){const response=await fetch('/api/enterprise.php?workspaceId='+encodeURIComponent(wid),{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json','X-CSRF-Token':context().csrf},body:JSON.stringify({...input,version:data.version})});next=await response.json();if(!response.ok)throw Error(next.message||'Falha ao salvar.');}
+  else next=offline(input);
+  if(wid!==workspaceId)return false;
+  data=next;dirty=false;error='';chrome();if(success)bridge.notify(success);return true;
+ }catch(e){bridge.notify(e.message);const status=$('#enterpriseFormError');if(status)status.textContent=e.message;return false;}
+ finally{busy=false;document.querySelectorAll('[data-enterprise-submit]').forEach(el=>el.disabled=false);}
+}
+
+function chrome(){
+ let top=$('#enterpriseTop');if(!top){top=document.createElement('div');top.id='enterpriseTop';top.className='enterprise-top';$('.topbar-actions')?.prepend(top);}
+ const unread=notifications().filter(n=>!n.readAt).length;
+ top.innerHTML=`${data?.actor.role==='manager'?`<label class="enterprise-profile"><span class="sr-only">Simular perfil</span><select id="enterpriseRole" aria-label="Simular perfil"><option value="actual" ${!simulation?'selected':''}>Gestor · real</option><option value="it" ${simulation==='it'?'selected':''}>Simular TI</option><option value="user" ${simulation==='user'?'selected':''}>Simular Usuário</option></select></label>`:`<span class="enterprise-role">${esc(roles[role()])}</span>`}<button class="top-icon-btn enterprise-bell" data-enterprise="notifications" aria-label="Notificações${unread?', '+unread+' não lidas':''}" title="Notificações"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${unread?`<span>${unread}</span>`:''}</button>`;
+ $('#enterpriseNav')?.remove();const nav=document.createElement('div');nav.id='enterpriseNav';nav.className='enterprise-nav';
+ const visible=modules().filter(m=>m.status==='published');
+ nav.innerHTML=`${visible.length?'<div class="docs-nav-label">FERRAMENTAS DO ESPAÇO</div>':''}${visible.map(m=>`<button class="nav-button ${screen==='module'&&moduleId===m.id?'active':''}" data-enterprise="open" data-id="${esc(m.id)}" style="--module-accent:${esc(m.color)}"><span class="enterprise-module-icon">${esc(m.icon)}</span><span>${esc(m.name)}</span>${m.projectId?'<small>Projeto</small>':''}</button>`).join('')}`;
+ $('#treeScroll')?.append(nav);
+ document.body.classList.toggle('enterprise-simulated',!!simulation);
+ window.NolvyaEnterpriseSimulation=!!simulation;
+ document.body.classList.toggle('reader-mode',context().isReader||!!simulation);
+}
+
+function settings(){if(!data)return;const modal=$('#floatingRoot .modal');if(!modal)return;$('#enterpriseSettings')?.remove();const section=document.createElement('section');section.id='enterpriseSettings';section.className='enterprise-settings';section.innerHTML=`<div class="eyebrow">PLATAFORMA CORPORATIVA</div><h3>Seu perfil: ${esc(roles[role()])}</h3><p>Ferramentas e avisos vinculados ao espaço ${esc(context().workspace.name)}.</p>${manager()?'<button class="primary-btn" data-enterprise="builder">🧩 Ferramentas · Construtor de módulos</button>':''}<button class="ghost-btn" data-enterprise="notifications">Notificações internas</button>${simulation?'<p class="info-note">Simulação visual ativa. A identidade real continua validada no servidor.</p>':''}`;modal.append(section);}
+async function open(next,idValue){
+ if(dirty&&!confirm('Descartar o rascunho não salvo desta ferramenta?'))return;
+ dirty=false;screen=next;moduleId=idValue||null;bridge.open();await load();draw();
+}
+function layout(title,subtitle,body,actions=''){
+ $('#view').innerHTML=`<div class="enterprise-page"><header class="enterprise-page-head"><div><div class="eyebrow">NOLVYA ONE · ${esc(context().workspace.name)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div><div class="enterprise-actions">${actions}</div></header>${simulation?`<div class="enterprise-banner">Simulação de ${esc(roles[role()])}. A conta real continua sendo Gestor. <button data-enterprise="resetRole">Encerrar simulação</button></div>`:''}${error?`<div class="enterprise-error" role="alert">${esc(error)} <button data-enterprise="refresh">Atualizar ferramentas</button></div>`:''}${body}</div>`;
+ $('#breadcrumb').textContent=context().workspace.name+' / '+title;
+}
+function draw(){
+ if(!screen)return;if(!data){layout('Ferramentas','Estruture o trabalho do seu espaço.',`<div class="enterprise-empty">${error?'Tente atualizar as ferramentas.':'Carregando ferramentas…'}</div>`);return;}
+ if(screen==='builder'){if(!manager()){layout('Acesso restrito','O construtor está disponível para Gestores.','<div class="enterprise-empty">Seu perfil permite consultar as abas publicadas e suas notificações.</div>');return;}builder();}
+ else if(screen==='notifications')inbox();else if(screen==='module')moduleView();
+}
+function builder(){
+ const all=data.modules.filter(m=>m.status!=='archived'),published=all.filter(m=>m.status==='published').length;
+ layout('Construtor de Ferramentas & Módulos','Crie abas para organizar procedimentos e informações da sua operação.',`
+ <div class="enterprise-stats"><div><b>${all.length}</b><span>abas criadas</span></div><div><b>${published}</b><span>publicadas</span></div><div><b>${all.length-published}</b><span>rascunhos ou ocultas</span></div></div>
+ <section class="enterprise-section"><h2>Abas do espaço</h2><div class="enterprise-grid">${all.length?all.map(m=>`<article class="enterprise-card" style="--module-accent:${esc(m.color)}"><div class="enterprise-card-top"><span>${esc(m.icon)}</span><small class="enterprise-status ${m.status}">${{draft:'Rascunho',published:'Publicada',hidden:'Oculta'}[m.status]}</small></div><h3>${esc(m.name)}</h3><p>${esc(m.description||'Aba customizada')}</p><small>${esc(m.projectId?context().projects.find(p=>p.id===m.projectId)?.name||'Projeto indisponível':'Global · neste espaço')}</small><div class="enterprise-card-actions"><button class="ghost-btn" data-enterprise="open" data-id="${esc(m.id)}">Abrir</button><button class="ghost-btn" data-enterprise="configure" data-id="${esc(m.id)}">Configurar</button><button class="ghost-btn" data-enterprise="archive" data-id="${esc(m.id)}">Arquivar</button></div></article>`).join(''):'<div class="enterprise-empty">Crie sua primeira aba. Escolha quem pode acessar e publique quando estiver pronta.</div>'}</div></section>
+ <section class="enterprise-section"><h2>Biblioteca de templates</h2><div class="enterprise-template-grid">${templates.map(([key,title,description,phase])=>`<article class="enterprise-template"><span>${phase===1?'Disponível':'Fase '+phase}</span><h3>${title}</h3><p>${description}</p><button class="ghost-btn" ${phase===1?'data-enterprise="configure"':'disabled'}>${phase===1?'Criar aba':'Próxima etapa'}</button></article>`).join('')}</div></section>
+ <section class="enterprise-section"><h2>Perfis do espaço</h2><p class="info-note">Gestores são definidos pelo proprietário na gestão de membros. Aqui você classifica os demais membros como Usuário ou TI. TI edita apenas as abas que concedem essa permissão.</p>${data.members.length?data.members.map(m=>`<div class="enterprise-member"><span>${esc(m.email)}</span>${m.role==='manager'?'<strong>Gestor</strong>':`<select data-enterprise-member="${esc(m.email)}" aria-label="Perfil de ${esc(m.email)}"><option value="user" ${m.role==='user'?'selected':''}>Usuário</option><option value="it" ${m.role==='it'?'selected':''}>TI</option></select>`}</div>`).join(''):'<p class="info-note">Adicione membros ao espaço para atribuir perfis.</p>'}</section>
+ <details class="enterprise-section"><summary>Histórico de alterações</summary>${data.audit.slice(0,20).map(a=>`<p class="info-note">${esc(date(a.at))} · ${esc(a.actor)} · ${esc({saveModule:'Configuração de aba',saveContent:'Edição de conteúdo',archiveModule:'Arquivamento',assignRole:'Alteração de perfil'}[a.action]||a.action)}</p>`).join('')||'<p>Nenhuma alteração registrada.</p>'}</details>`, '<button class="primary-btn" data-enterprise="configure">+ Criar Nova Aba/Módulo</button>');
+}
+function configure(idValue){
+ if(!manager())return;const m=data.modules.find(x=>x.id===idValue)||{name:'',icon:'🧩',color:'#9c8bff',description:'',projectId:null,status:'draft',permissions:{view:['user','it','manager'],edit:['manager']},notifyOnUpdate:true};
+ bridge.modal(`<div class="eyebrow">CONFIGURAÇÕES / FERRAMENTAS</div><h2>${m.id?'Configurar aba':'Criar nova aba'}</h2><form id="enterpriseModuleForm" class="enterprise-form"><label>Nome da aba<input name="name" class="field" maxlength="100" value="${esc(m.name)}" required></label><div class="enterprise-form-row"><label>Ícone<input name="icon" class="field" maxlength="12" value="${esc(m.icon)}" required></label><label>Cor de destaque<input name="color" class="field" type="color" value="${esc(m.color)}"></label></div><label>Descrição<textarea name="description" class="field" maxlength="500" rows="2">${esc(m.description)}</textarea></label><label>Escopo<select name="projectId" class="field"><option value="">Global · neste espaço</option>${context().projects.map(p=>`<option value="${esc(p.id)}" ${p.id===m.projectId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><label>Publicação<select name="status" class="field"><option value="draft" ${m.status==='draft'?'selected':''}>Rascunho · somente Gestores</option><option value="published" ${m.status==='published'?'selected':''}>Publicada · conforme as permissões</option><option value="hidden" ${m.status==='hidden'?'selected':''}>Oculta · somente Gestores</option></select></label><fieldset><legend>Permissões da aba</legend><div class="enterprise-permission-head"><span>Perfil</span><span>Visualizar</span><span>Editar conteúdo</span></div>${Object.entries(roles).map(([key,name])=>`<div class="enterprise-permission-row"><span>${name}</span><input type="checkbox" name="view-${key}" aria-label="${name}: visualizar" ${m.permissions.view.includes(key)?'checked':''} ${key==='manager'?'disabled':''}><input type="checkbox" name="edit-${key}" aria-label="${name}: editar conteúdo" ${m.permissions.edit.includes(key)?'checked':''} ${key!=='it'?'disabled':''}></div>`).join('')}</fieldset><label class="enterprise-check"><input name="notify" type="checkbox" ${m.notifyOnUpdate?'checked':''}> Notificar automaticamente ao publicar ou atualizar</label><p class="info-note">Somente Gestores configuram, publicam e arquivam abas. Usuários possuem leitura.</p><p id="enterpriseFormError" class="enterprise-error-text" role="alert"></p><div class="modal-actions"><button type="button" class="ghost-btn" data-enterprise="cancelForm">Cancelar</button><button type="submit" class="primary-btn" data-enterprise-submit>Salvar aba</button></div></form>`,'enterprise-config-modal');
+ $('#enterpriseModuleForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form);const view=['manager',...['user','it'].filter(r=>fd.has('view-'+r))],edit=['manager',...(fd.has('edit-it')?['it']:[])];if(edit.some(r=>!view.includes(r))){$('#enterpriseFormError').textContent='Quem edita também precisa poder visualizar.';return;}const module={name:String(fd.get('name')).trim(),icon:fd.get('icon'),color:fd.get('color'),description:fd.get('description'),projectId:fd.get('projectId')||null,status:fd.get('status'),template:'custom',permissions:{view,edit},notifyOnUpdate:fd.has('notify')};if(await mutate({action:'saveModule',...(m.id?{moduleId:m.id}:{}),module},'Aba salva com sucesso.')){bridge.closeModal();screen='builder';draw();}});
+}
+function moduleView(){
+ const m=data.modules.find(x=>x.id===moduleId);if(!can(m)){layout('Aba indisponível','Esta aba não está disponível para seu perfil.','<div class="enterprise-empty">Ela pode ter sido ocultada ou ter suas permissões alteradas.</div>');return;}
+ layout(m.name,m.description||'Conteúdo compartilhado do espaço.',`<div class="enterprise-module-meta" style="--module-accent:${esc(m.color)}"><span>${esc(m.icon)}</span><b>${esc(m.projectId?context().projects.find(p=>p.id===m.projectId)?.name||'Projeto':'Global · neste espaço')}</b><small>${m.status==='published'?'Publicada':m.status==='draft'?'Rascunho':'Oculta'} · Atualizada ${esc(date(m.updatedAt))}</small></div>${can(m,'edit')?`<form id="enterpriseContentForm" class="enterprise-content-form"><label for="enterpriseContent">Conteúdo da aba</label><textarea id="enterpriseContent" class="field" maxlength="30000" rows="14" placeholder="Escreva procedimentos, orientações ou informações da equipe…">${esc(m.content)}</textarea><div class="enterprise-content-footer"><span id="enterpriseDraftStatus" role="status">Conteúdo salvo</span><button class="primary-btn" type="submit" data-enterprise-submit>Salvar conteúdo</button></div><p id="enterpriseFormError" class="enterprise-error-text" role="alert"></p></form>`:`<article class="enterprise-content">${m.content?esc(m.content):'<span class="info-note">Nenhum conteúdo publicado nesta aba ainda.</span>'}</article>`}`,manager()?`<button class="ghost-btn" data-enterprise="builder">Todas as ferramentas</button><button class="primary-btn" data-enterprise="configure" data-id="${esc(m.id)}">Configurar aba</button>`:'');
+ $('#enterpriseContent')?.addEventListener('input',()=>{dirty=true;$('#enterpriseDraftStatus').textContent='Rascunho não salvo';});
+ $('#enterpriseContentForm')?.addEventListener('submit',async e=>{e.preventDefault();const text=$('#enterpriseContent').value;if(await mutate({action:'saveContent',moduleId:m.id,content:text},'Conteúdo salvo.'))draw();});
+}
+function inbox(){
+ const list=notifications();layout('Notificações','Atualizações das ferramentas às quais seu perfil tem acesso.',`<div class="enterprise-inbox">${list.length?list.map(n=>`<article class="enterprise-notification ${n.readAt?'read':'unread'}"><div><small>${esc(date(n.createdAt))}</small><h3>${esc(n.title)}</h3><p>${esc(n.message)}</p><small>${n.readAt?'Lida em '+esc(date(n.readAt)):'Não lida'}</small></div><div class="enterprise-actions"><button class="ghost-btn" data-enterprise="open" data-id="${esc(n.moduleId)}">Abrir aba</button>${n.readAt?'':`<button class="primary-btn" data-enterprise="read" data-id="${esc(n.id)}">Marcar como lida</button>`}</div></article>`).join(''):'<div class="enterprise-empty">Tudo em dia. Atualizações das abas aparecerão aqui.</div>'}</div>`,list.some(n=>!n.readAt)?'<button class="ghost-btn" data-enterprise="readAll">Marcar todas como lidas</button>':'');
+}
+
+document.addEventListener('click',async e=>{
+ const button=e.target.closest('[data-enterprise]');if(!button)return;e.preventDefault();e.stopImmediatePropagation();const action=button.dataset.enterprise,idValue=button.dataset.id;
+ if(action==='builder')await open('builder');else if(action==='notifications')await open('notifications');else if(action==='open')await open('module',idValue);
+ else if(action==='configure'){await load();configure(idValue);}
+ else if(action==='cancelForm')bridge.closeModal();
+ else if(action==='resetRole'){simulation=null;chrome();draw();}
+ else if(action==='refresh'){if(dirty&&!confirm('Descartar o rascunho local e carregar a versão atual?'))return;dirty=false;pending=null;await load(true);draw();}
+ else if(action==='archive'){if(!manager())return;bridge.modal('<h2>Arquivar esta aba?</h2><p>A aba sairá da navegação. O conteúdo será preservado no histórico do servidor.</p><div class="modal-actions"><button class="ghost-btn" data-enterprise="cancelForm">Cancelar</button><button class="primary-btn" data-enterprise="confirmArchive" data-id="'+esc(idValue)+'" data-enterprise-submit>Arquivar aba</button></div>');}
+ else if(action==='confirmArchive'){if(await mutate({action:'archiveModule',moduleId:idValue},'Aba arquivada.')){bridge.closeModal();screen='builder';draw();}}
+ else if(action==='read'||action==='readAll'){const ids=action==='read'?[idValue]:notifications().filter(n=>!n.readAt).map(n=>n.id);if(await mutate({action:'markRead',ids}))draw();}
+},true);
+document.addEventListener('change',async e=>{
+ if(e.target.id==='enterpriseRole'){if(data?.actor.role!=='manager')return;if(dirty&&!confirm('Descartar o rascunho para simular outro perfil?')){chrome();return;}dirty=false;simulation=e.target.value==='actual'?null:e.target.value;bridge.closeModal();chrome();if(screen)draw();else bridge.refresh();}
+ if(e.target.matches('[data-enterprise-member]')){if(!manager())return;await mutate({action:'assignRole',email:e.target.dataset.enterpriseMember,role:e.target.value},'Perfil atualizado.');draw();}
+});
+window.addEventListener('nolvya:settings',()=>{load().then(settings);});
+window.addEventListener('nolvya:render',()=>{if(context().view!=='enterprise'){screen=null;dirty=false;}load().then(()=>{chrome();if(context().view==='enterprise')draw();});});
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)load(true);});
+setInterval(()=>{if(!document.hidden&&!busy)load(true);},10000);
+load();
+})();
