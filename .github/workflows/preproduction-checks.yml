@@ -63,6 +63,8 @@ jobs:
           node --check public/assets/code-highlight.js
           node --test tests/code_highlight.test.cjs
           php tests/helpdesk_test.php
+          node --check public/assets/schedules.js
+          php tests/schedule_test.php
           node --test tests/cover_customization_contract.test.cjs
           node --check public/assets/auth-cosmos.js
           node --test tests/auth_visual_contract.test.cjs

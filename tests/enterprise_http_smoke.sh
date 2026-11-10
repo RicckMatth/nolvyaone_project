@@ -28,3 +28,39 @@ test "$(curl -sS -o /dev/null -w '%{http_code}' "$download")" = 401
 curl -fsS -b "$tmp/cookies" "$download" -o "$tmp/download.png"
 cmp "$tmp/print.png" "$tmp/download.png"
 echo 'Login real, CSRF, anexo privado e download HTTP verificados.'
+post_schedule() {
+  curl -fsS -b "$tmp/cookies" -H "X-CSRF-Token: $csrf" -H 'Content-Type: application/json' --data-binary "@$1" "$api" -o "$2"
+}
+python3 - "$tmp/upload.json" > "$tmp/module.json" <<'PY'
+import json,sys
+state=json.load(open(sys.argv[1]))
+print(json.dumps({"action":"saveModule","version":state["version"],"module":{
+    "name":"Escalas de teste","icon":"E","status":"published","template":"schedules",
+    "permissions":{"view":["user","it","manager"],"edit":["manager"]},"notifyOnUpdate":False}}))
+PY
+post_schedule "$tmp/module.json" "$tmp/module-result.json"
+python3 - "$tmp/module-result.json" > "$tmp/draft.json" <<'PY'
+import json,sys
+state=json.load(open(sys.argv[1]))
+module=next(m for m in state["modules"] if m["template"]=="schedules")
+print(json.dumps({"action":"generateSchedule","version":state["version"],"moduleId":module["id"],
+    "employees":["owner@example.test"],"from":"2026-11-09","to":"2026-11-15","pattern":"12x36",
+    "start":"19:00","minutes":480,"breaks":[{"kind":"meal","offset":240}]}))
+PY
+post_schedule "$tmp/draft.json" "$tmp/draft-result.json"
+python3 - "$tmp/draft-result.json" > "$tmp/publish.json" <<'PY'
+import json,sys
+state=json.load(open(sys.argv[1]))
+assert len(state["shifts"])==7 and all(s["status"]=="draft" for s in state["shifts"])
+print(json.dumps({"action":"publishSchedule","version":state["version"],"moduleId":state["shifts"][0]["moduleId"]}))
+PY
+post_schedule "$tmp/publish.json" "$tmp/publish-result.json"
+python3 - "$tmp/publish-result.json" <<'PY'
+import json,sys
+state=json.load(open(sys.argv[1]))
+assert all(s["status"]=="published" for s in state["shifts"])
+assert sum(s["kind"]=="work" for s in state["shifts"])==4
+assert state["shifts"][0]["end"]-state["shifts"][0]["start"]==12*3600000
+assert any(n["title"]=="Sua escala foi atualizada" for n in state["notifications"])
+PY
+echo 'Geração e publicação de escala 12x36 com aviso verificadas via HTTP.'
