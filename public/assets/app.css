@@ -131,3 +131,16 @@
 .workspace-option > span.workspace-avatar{margin-top:0!important;display:flex!important;align-items:center!important;justify-content:center!important;line-height:36px!important;transform:none!important}
 
 #memberEmail.field{height:auto;min-height:120px;padding:12px 13px;resize:vertical;line-height:1.5;margin-bottom:0}.member-row small{flex:none;color:#8ea2bf;font-size:10px}
+
+/* Mantém os controles e o conteúdo dentro dos limites do editor. */
+.editor-layout,.editor-main,.block-list,.block-row,.block-inner,.editor-toolbar{min-width:0;max-width:100%;box-sizing:border-box}
+.editor-main{overflow-x:clip}
+.block-list{width:100%;overflow:visible}
+.block-row{width:100%;margin-left:0!important;padding:38px 0 1px!important;box-sizing:border-box}
+.block-actions{left:0!important;top:2px!important;max-width:calc(100% - 38px)!important;transform:none!important;box-sizing:border-box}
+.block-row:hover .block-actions,.block-row:focus-within .block-actions{transform:none!important}
+.block-inner{max-width:100%;overflow-wrap:anywhere}
+.block-remove{position:absolute;right:0;top:2px}
+.editor-toolbar{width:100%;overflow:visible;flex-wrap:wrap}
+.toolbar-group{max-width:100%;flex-wrap:wrap}
+@media(max-width:600px){.editor-main{padding-left:18px;padding-right:18px}.block-actions{max-width:calc(100% - 36px)!important}}
