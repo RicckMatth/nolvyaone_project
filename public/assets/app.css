@@ -144,3 +144,18 @@
 .editor-toolbar{width:100%;overflow:visible;flex-wrap:wrap}
 .toolbar-group{max-width:100%;flex-wrap:wrap}
 @media(max-width:600px){.editor-main{padding-left:18px;padding-right:18px}.block-actions{max-width:calc(100% - 36px)!important}}
+
+/* Cabeçalho de documentação inspirado na referência. */
+.editor-main{padding-top:0}.doc-cover{margin-left:calc(-1 * clamp(25px,5.2vw,83px));margin-right:calc(-1 * clamp(25px,5.2vw,83px));height:174px;border-radius:0;background:linear-gradient(110deg,#5035bb,#7633c5 48%,#aa1d78)}
+.doc-header{position:relative;max-width:900px;margin:0 auto 26px;padding-top:0;border-bottom:1px solid #24334e}
+.doc-header-top{display:flex;justify-content:space-between;align-items:flex-end;min-height:56px;margin-top:-43px;margin-bottom:22px;gap:16px}
+.doc-header .doc-icon{position:relative;z-index:2;width:76px;height:76px;border:5px solid #0b111d;border-radius:17px;background:#161b29;font-size:36px;line-height:1;display:flex;align-items:center;justify-content:center;flex:none}
+.doc-header-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-bottom:7px;margin-left:auto}
+.doc-status-pill{display:inline-flex;align-items:center;padding:5px 11px;border:1px solid #155b48;border-radius:999px;background:#092c25;color:#40dfaf;font-size:12px;font-weight:750;white-space:nowrap}
+.doc-header .doc-updated{font-size:12px;color:#8b9bb5;white-space:nowrap}
+.doc-header-actions{position:absolute;right:0;top:54px;display:flex;gap:4px}
+.doc-header .editor-page-title{font-size:clamp(30px,3vw,43px);line-height:1.1;letter-spacing:-.04em;margin:0 0 10px;padding-right:90px}
+.doc-header .editor-description{font-size:16px;line-height:1.55;color:#9cb8d8;margin:0 0 24px;max-width:760px;padding-right:90px}
+.doc-header + .editor-toolbar{max-width:900px;margin-left:auto;margin-right:auto}.doc-header ~ .block-list{max-width:900px;margin-left:auto;margin-right:auto}
+@media(max-width:850px){.doc-cover{margin-left:-25px;margin-right:-25px}.doc-header .editor-description{padding-right:0}.doc-header .editor-page-title{padding-right:0}.doc-header-actions{position:static;justify-content:flex-end;margin:-4px 0 8px}}
+@media(max-width:600px){.doc-cover{margin-left:-18px;margin-right:-18px;height:148px}.doc-header-top{align-items:flex-start;flex-direction:column;gap:8px;margin-top:-38px}.doc-header .doc-icon{width:68px;height:68px;font-size:32px}.doc-header-status{margin-left:0;padding-bottom:0}.doc-header .editor-page-title{font-size:30px}.doc-header .editor-description{font-size:14px}}
