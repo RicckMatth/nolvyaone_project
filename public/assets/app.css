@@ -90,3 +90,6 @@
 @media(max-width:600px){.icon-library{grid-template-columns:repeat(6,minmax(0,1fr))}.cover-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.doc-cover-control{opacity:1;transform:none;right:12px;bottom:10px}}
 
 .galaxy-node .node-glow{filter:blur(5px);transition:opacity .2s}.galaxy-node .node-halo{stroke-dasharray:4 5;transition:transform .35s,stroke-opacity .2s}.galaxy-node .node-core{filter:drop-shadow(0 0 9px currentColor);transition:transform .25s,stroke-width .2s}.galaxy-node:hover .node-halo,.galaxy-node:focus-visible .node-halo{stroke-opacity:.85;transform:rotate(24deg)}.galaxy-node:hover .node-core,.galaxy-node:focus-visible .node-core{transform:scale(1.08)}.galaxy-node.project .node-core{filter:drop-shadow(0 0 15px #9c8bff99)}.galaxy-node.page .node-core{filter:drop-shadow(0 0 10px #48cbd088)}
+
+.doc-heading + .editor-top{margin-top:-58px;margin-left:72px;margin-bottom:34px;min-height:40px;position:relative;z-index:3}.doc-heading + .editor-top .editor-tag{background:#0f1a2eeb;backdrop-filter:blur(10px)}
+@media(max-width:600px){.doc-heading + .editor-top{margin-top:-48px;margin-left:62px;margin-bottom:27px;min-height:34px}}
