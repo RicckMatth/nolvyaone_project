@@ -266,3 +266,21 @@
 .reader-mode [data-action="newPage"],.reader-mode [data-action="newProject"],.reader-mode [data-action="addToProject"],.reader-mode [data-action="deleteProject"],.reader-mode [data-action="deletePage"],.reader-mode .editor-main button[data-action],.reader-mode .editor-aside [data-action="newReference"],.reader-mode .block-controls{display:none!important}
 .reader-mode .editor-main [contenteditable],.reader-mode .editor-main input,.reader-mode .editor-main textarea{cursor:default}
 .reader-mode .editor-main [contenteditable]:focus,.reader-mode .editor-main input:focus,.reader-mode .editor-main textarea:focus{outline:none;box-shadow:none}
+
+
+/* Correção de personalização de capas — controle acessível e temas aplicados ao documento. */
+.doc-cover-control{opacity:1!important;transform:none!important;z-index:6!important;right:18px;bottom:16px;min-height:38px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 14px;color:#f4f5ff;background:rgba(10,16,36,.83);border:1px solid rgba(205,183,255,.67);box-shadow:0 6px 24px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:background .2s,border-color .2s,box-shadow .2s}
+.doc-cover-control:hover,.doc-cover-control:focus-visible{opacity:1!important;transform:none!important;background:rgba(51,35,108,.95);border-color:#d3bbff;box-shadow:0 0 0 3px rgba(155,112,255,.22),0 8px 28px rgba(0,0,0,.38)}
+.doc-cover-control:disabled{display:none!important}
+.doc-cover.theme-0,.cover-modal-preview.theme-0{background-image:radial-gradient(ellipse at 74% 20%,rgba(242,126,238,.42),transparent 35%),radial-gradient(ellipse at 24% 70%,rgba(67,111,246,.4),transparent 45%),linear-gradient(110deg,#241a66,#673bb0 52%,#8a286f)}
+.doc-cover.theme-1,.cover-modal-preview.theme-1{background-image:radial-gradient(ellipse at 62% 20%,rgba(120,251,208,.5),transparent 40%),linear-gradient(120deg,#102c68,#257f8d 48%,#8252a9)}
+.doc-cover.theme-2,.cover-modal-preview.theme-2{background-image:radial-gradient(ellipse at 78% 15%,rgba(92,210,255,.44),transparent 43%),linear-gradient(120deg,#0a2858,#126b98 52%,#10234e)}
+.doc-cover.theme-3,.cover-modal-preview.theme-3{background-image:radial-gradient(ellipse at 76% 22%,rgba(255,108,202,.37),transparent 43%),linear-gradient(120deg,#21133e,#663077 49%,#382652)}
+.doc-cover.theme-4,.cover-modal-preview.theme-4{background-image:radial-gradient(ellipse at 79% 17%,rgba(255,226,153,.5),transparent 39%),linear-gradient(120deg,#56304b,#b76a45 50%,#764664)}
+.doc-cover.theme-5,.cover-modal-preview.theme-5{background-image:radial-gradient(ellipse at 77% 22%,rgba(121,255,189,.36),transparent 43%),linear-gradient(120deg,#133f49,#176f66 52%,#20385e)}
+.cover-modal-preview{height:112px;border-radius:12px;border:1px solid rgba(188,174,253,.4);box-shadow:inset 0 0 25px rgba(0,0,0,.13);display:flex;align-items:end;padding:13px 15px;margin:0 0 15px;background-size:cover;background-position:center}
+.cover-modal-preview span{font-size:11px;color:#f9f9ff;font-weight:750;text-shadow:0 1px 7px rgba(0,0,0,.7);letter-spacing:.045em}
+.cover-modal-hint{font-size:11px;color:#9eafcd;line-height:1.5;margin:-10px 0 10px}
+.cover-theme[aria-pressed="true"]{border-color:#d7c6ff;outline:2px solid rgba(161,127,255,.6);outline-offset:1px;box-shadow:0 0 17px rgba(132,83,234,.3)}
+.cover-theme:focus-visible{outline:2px solid #b0e6ff;outline-offset:2px}
+@media(max-width:600px){.doc-cover-control{right:12px;bottom:12px;min-height:42px;padding:9px 12px;font-size:12px}.cover-modal-preview{height:90px}}
