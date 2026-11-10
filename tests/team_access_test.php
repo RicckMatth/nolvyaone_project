@@ -71,6 +71,37 @@ try {
     checkTeam(str_contains($e->getMessage(), 'somente de leitura'), 'Erro inesperado para leitor.');
 }
 
+$reader = getVisibleState($ids[2]);
+$edit = $reader['state'];
+foreach ($edit['pages'] as &$page) if ($page['id'] === 'page-team') $page['blocks'][0]['html'] = 'Alterado pelo leitor';
+unset($page);
+try {
+    saveVisibleState($ids[2], $edit, $reader['version'], $reader['shareVersions']);
+    throw new RuntimeException('Leitor conseguiu alterar um bloco.');
+} catch (DomainException $e) {
+    checkTeam(str_contains($e->getMessage(), 'somente de leitura'), 'Erro inesperado no bloco de leitor.');
+}
+
+$reader = getVisibleState($ids[2]);
+$edit = $reader['state'];
+foreach ($edit['projects'] as &$project) if ($project['id'] === 'project-team') $project['name'] = 'Projeto alterado pelo leitor';
+unset($project);
+try {
+    saveVisibleState($ids[2], $edit, $reader['version'], $reader['shareVersions']);
+    throw new RuntimeException('Leitor conseguiu alterar um projeto.');
+} catch (DomainException $e) {
+    checkTeam(str_contains($e->getMessage(), 'somente de leitura'), 'Erro inesperado no projeto de leitor.');
+}
+
+$reader = getVisibleState($ids[2]);
+$edit = $reader['state'];
+foreach ($edit['workspaces'] as &$w) if ($w['id'] === 'ws-reader') $w['name'] = 'Meu espaço atualizado';
+unset($w);
+$readerSaved = saveVisibleState($ids[2], $edit, $reader['version'], $reader['shareVersions']);
+checkTeam($readerSaved['ok'] === true, 'Leitor não conseguiu editar seu espaço pessoal.');
+$reader = getVisibleState($ids[2]);
+checkTeam(teamWorkspace($reader['state'], 'ws-reader')['name'] === 'Meu espaço atualizado', 'Alteração pessoal não persistiu.');
+
 $edit = $manager['state'];
 foreach ($edit['pages'] as &$page) if ($page['id'] === 'page-team') $page['title'] = 'Alterado pelo gestor';
 unset($page);
