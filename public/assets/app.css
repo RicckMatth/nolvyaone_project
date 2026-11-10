@@ -180,7 +180,7 @@
 .doc-header .doc-updated{color:#8393b2;font-size:12px;white-space:nowrap}
 .doc-heading-copy{max-width:100%;min-width:0}
 .doc-header .editor-page-title{width:100%;max-width:100%;font-size:clamp(30px,3.2vw,42px)!important;line-height:1.12;letter-spacing:-.035em;margin:0 0 9px!important;padding:0!important;box-sizing:border-box;overflow-wrap:anywhere}
-.doc-header .editor-description{display:block;width:100%;max-width:100%;min-height:48px;resize:vertical;border:0;background:transparent;color:#9ab8da;font:400 16px/1.45 inherit;outline:none;margin:0!important;padding:0!important;box-sizing:border-box}
+.doc-header .editor-description{display:block;width:100%;max-width:100%;min-height:48px;resize:vertical;border:0;background:transparent;color:#9ab8da;font-family:inherit;font-size:16px;font-weight:400;line-height:1.45;outline:none;margin:0!important;padding:0!important;box-sizing:border-box}
 .doc-header-actions{position:absolute!important;right:0;top:91px;display:flex;gap:4px;margin:0!important}
 .doc-header .editor-page-title,.doc-header .editor-description{padding-right:100px!important}
 .doc-paper>.editor-toolbar,.doc-paper>.block-list{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
@@ -210,3 +210,23 @@
 .docs-expand.open .icon{transform:rotate(90deg)}
 @media(max-width:850px){.doc-paper{width:min(100% - 36px,900px)}.doc-header .editor-page-title,.doc-header .editor-description{padding-right:0!important}.doc-header-actions{position:static!important;justify-content:flex-end;margin:4px 0 0!important}}
 @media(max-width:600px){.doc-cover{height:170px!important}.doc-paper{width:calc(100% - 32px)}.doc-header-top{align-items:flex-start!important;flex-direction:column;gap:7px;margin-top:-36px!important}.doc-header .doc-icon{width:72px!important;height:72px!important;flex-basis:72px;font-size:34px!important}.doc-header-status{justify-content:flex-start!important;margin:0!important}.doc-header .editor-page-title{font-size:30px!important}.doc-header .editor-description{font-size:14px}}
+
+.docs-tabs,.docs-kanban{border:1px solid #30415e;border-radius:12px;background:#0d1524;overflow:hidden}
+.docs-tabs-list{display:flex;align-items:center;gap:4px;padding:6px 8px 0;border-bottom:1px solid #2a3853;overflow-x:auto}
+.docs-tab,.docs-tab-add{flex:none;border:1px solid transparent;border-radius:8px 8px 0 0;background:transparent;color:#93a5c2;padding:9px 13px;font-size:12px;cursor:pointer}
+.docs-tab.active{color:#c6b8ff;background:#171f34;border-color:#425078;border-bottom-color:#171f34;font-weight:700}
+.docs-tab-add{margin-left:auto;color:#a999ff}
+.docs-tab-panel{padding:18px 20px 15px}
+.docs-tab-panel .field{margin-bottom:12px}
+.docs-tab-content{height:110px!important;min-height:100px;resize:vertical;padding:12px 13px!important;line-height:1.5}
+.docs-tab-remove{border:0;background:transparent;color:#9caac2;font-size:11px;cursor:pointer;padding:4px 0}
+.docs-kanban{padding:13px}
+.docs-kanban-board{display:flex;gap:12px;overflow-x:auto;padding-bottom:10px}
+.docs-kanban-col{flex:0 0 min(245px,80vw);min-width:0;background:#121d30;border:1px solid #2d3e5a;border-radius:10px;padding:10px}
+.docs-kanban-title{width:100%;border:0;background:transparent;outline:none;color:#d8e4f6;font-family:inherit;font-size:12px;font-weight:700;padding:4px 2px 10px}
+.docs-kanban-cards{display:grid;gap:7px}
+.docs-kanban-card{position:relative;border:1px solid #3a4964;border-radius:8px;background:#19263a}
+.docs-kanban-card textarea{display:block;width:100%;min-height:66px;resize:vertical;padding:10px 26px 10px 10px;box-sizing:border-box;border:0;background:transparent;outline:none;color:#cbd8ea;font-family:inherit;font-size:12px;line-height:1.5}
+.docs-kanban-card button{position:absolute;right:5px;top:5px;border:0;background:transparent;color:#91a2be;cursor:pointer}
+.docs-kanban-add,.docs-kanban-new-col{border:0;background:transparent;color:#afa0ff;cursor:pointer;font-size:12px;padding:10px 4px}
+@media(max-width:600px){.docs-tab-panel{padding:12px}.docs-kanban-col{flex-basis:220px}}
