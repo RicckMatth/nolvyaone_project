@@ -129,3 +129,5 @@
 
 /* O avatar é o primeiro span do botão: neutraliza a regra genérica de margem dos spans. */
 .workspace-option > span.workspace-avatar{margin-top:0!important;display:flex!important;align-items:center!important;justify-content:center!important;line-height:36px!important;transform:none!important}
+
+#memberEmail.field{height:auto;min-height:120px;padding:12px 13px;resize:vertical;line-height:1.5;margin-bottom:0}.member-row small{flex:none;color:#8ea2bf;font-size:10px}
