@@ -70,3 +70,21 @@
 .rich-code{margin:10px 0;padding:15px 17px;border:1px solid #324768;border-radius:12px;background:#090f1b;overflow:auto;color:#8ce3d5;font:12.5px/1.7 ui-monospace,Consolas,monospace;white-space:pre-wrap}
 .rich-toggle{margin:10px 0;border:1px solid #334764;border-radius:12px;background:#111d31;overflow:hidden}.toggle-title{width:100%;display:flex;align-items:center;gap:8px;border:0;background:transparent;color:#e5edff;padding:12px 14px;text-align:left;font-weight:700}.toggle-title:hover{background:#192943}.toggle-chevron{color:#a99cff;transition:transform var(--ease)}.rich-toggle:not(.collapsed) .toggle-chevron{transform:rotate(90deg)}.toggle-title [contenteditable]{flex:1;min-width:0;outline:none}.toggle-content{padding:0 14px 14px;color:#a9bad3}.rich-toggle.collapsed .toggle-content{display:none}
 @media(max-width:600px){.doc-cover{margin:-26px -22px 0;height:105px}.doc-heading{margin-top:18px}.block-actions{left:-4px;top:-29px}.block-remove{right:-27px}.doc-icon{width:49px;height:49px;font-size:24px}}
+
+
+/* Identidade e organização do workspace/documento */
+.doc-cover{background-size:cover;background-position:center}
+.doc-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0c1734b8,#0b142b44 55%,#0b142b10);pointer-events:none}
+.doc-cover-orbit,.doc-cover-star{z-index:1}
+.doc-cover-control{position:absolute;right:18px;bottom:14px;z-index:2;border:1px solid #c5caff55;background:#0b1529b8;color:#e7ebff;border-radius:9px;padding:8px 10px;display:flex;align-items:center;gap:7px;font-size:11px;opacity:0;transform:translateY(4px);transition:opacity var(--ease),transform var(--ease)}
+.doc-cover:hover .doc-cover-control,.doc-cover:focus-within .doc-cover-control{opacity:1;transform:none}
+.doc-heading{position:relative;z-index:2}
+.doc-icon{cursor:pointer;transition:transform var(--ease),border-color var(--ease),background var(--ease)}.doc-icon:hover{transform:translateY(-2px) scale(1.03);border-color:#a596ff;background:#202d4c}
+.icon-library{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;max-height:300px;overflow:auto;padding:3px}
+.icon-choice{height:45px;border:1px solid #304362;border-radius:10px;background:#101c30;font-size:23px;display:grid;place-items:center;transition:transform var(--ease),border-color var(--ease),background var(--ease)}
+.icon-choice:hover{transform:translateY(-2px);border-color:#a596ff;background:#273252}
+.cover-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 19px}
+.cover-theme{height:58px;border:1px solid #536384;border-radius:11px;color:#fff;font-size:11px;font-weight:750;text-shadow:0 1px 7px #000;cursor:pointer}.cover-theme.theme-0{background:linear-gradient(120deg,#192a49,#33225d,#0d3740)}.cover-theme.theme-1{background:linear-gradient(120deg,#164a57,#3459a0,#7a4f98)}.cover-theme.theme-2{background:linear-gradient(120deg,#0f4560,#146d78,#152b52)}.cover-theme.theme-3{background:linear-gradient(120deg,#24163f,#6c3c80,#1b294c)}.cover-theme.theme-4{background:linear-gradient(120deg,#6c4422,#a27336,#39202d)}.cover-theme.theme-5{background:linear-gradient(120deg,#174f45,#25836e,#173146)}.cover-theme:hover{border-color:#fff;transform:translateY(-1px)}
+.tree-actions.danger-action{color:#d8839a}.tree-button:hover .danger-action,.tree-button:focus-within .danger-action{opacity:1}.danger-action:hover{background:#51334b;color:#fff}
+.workspace-avatar{overflow:hidden;text-align:center;line-height:1;display:grid;place-items:center}
+@media(max-width:600px){.icon-library{grid-template-columns:repeat(6,minmax(0,1fr))}.cover-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.doc-cover-control{opacity:1;transform:none;right:12px;bottom:10px}}
