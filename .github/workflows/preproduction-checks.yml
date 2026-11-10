@@ -14,6 +14,19 @@ jobs:
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: testpass
+          MYSQL_DATABASE: nolvya_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptestpass"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - uses: actions/checkout@v4
       - name: Preparar PHP 8.3
@@ -47,6 +60,14 @@ jobs:
           node --test tests/home_galaxy.test.cjs
           node --test tests/next_state_converter.test.cjs
           node --test tests/next_migration_guard.test.cjs
+      - name: Permissões reais de equipe no MySQL
+        env:
+          DB_HOST: 127.0.0.1
+          DB_PORT: '3306'
+          DB_DATABASE: nolvya_test
+          DB_USERNAME: root
+          DB_PASSWORD: testpass
+        run: php tests/team_access_test.php
       - name: Contrato do banco e login
         shell: bash
         run: |
