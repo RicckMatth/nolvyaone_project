@@ -12,8 +12,9 @@ const snippets=()=>api.data().snippets?.filter(s=>s.moduleId===current.id&&!s.ar
 const projectName=id=>api.context().projects.find(p=>p.id===id)?.name||'Projeto indisponível';
 const attr=s=>esc(s);
 function sla(ticket){
- const elapsed=(ticket.resolvedAt||Date.now())-ticket.slaDueAt,late=elapsed>0,minutes=Math.floor(Math.abs(elapsed)/60000),h=Math.floor(minutes/60),m=minutes%60;
- return {text:(ticket.status==='resolved'?(late?'Concluído com atraso de ':'Concluído no prazo · '):(late?'SLA excedido há ':'SLA em '))+h+'h '+m+'min',late};
+ const elapsed=(ticket.resolvedAt||Date.now())-ticket.slaDueAt,late=elapsed>0,seconds=Math.floor(Math.abs(elapsed)/1000),h=Math.floor(seconds/3600),m=Math.floor(seconds/60)%60;
+ const duration=h+'h '+m+'min';
+ return {text:ticket.status==='resolved'?(late?'Concluído com atraso de '+duration:'Concluído no prazo · '+duration+' de margem'):(late?'SLA excedido há ':'SLA em ')+duration+' '+seconds%60+'s',late};
 }
 function slaHtml(t){const v=sla(t);return `<span class="ticket-sla ${v.late?'late':''}" data-ticket-sla="${attr(t.id)}">${esc(v.text)}</span>`;}
 function card(t){return `<button class="ticket-card" data-helpdesk="ticket" data-id="${attr(t.id)}"><div class="ticket-card-head"><small>#${t.number}</small><span class="ticket-urgency ${t.urgency}">${urgencyNames[t.urgency]}</span></div><h3>${esc(t.title)}</h3><p>${esc(t.station)} · ${categoryNames[t.category]}</p><small>${esc(projectName(t.projectId))}</small>${slaHtml(t)}<div class="ticket-card-foot"><span>${esc(t.assignee||'Sem técnico')}</span><span>${t.attachments.length?'📎 '+t.attachments.length:''}</span></div></button>`;}

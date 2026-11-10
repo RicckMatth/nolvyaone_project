@@ -10,10 +10,11 @@ const role=()=>simulation||data?.actor.role||'user';
 const manager=()=>data?.actor.role==='manager'&&role()==='manager';
 const can=(m,cap='view')=>data&&m&&m.status!=='archived'&&(role()==='manager'||(m.status==='published'&&m.permissions.view.includes(role())&&(cap==='view'||m.permissions.edit.includes(role()))));
 const modules=()=>data?.modules.filter(m=>can(m))||[];
-const notifications=()=>data?.notifications.filter(n=>modules().some(m=>m.id===n.moduleId&&m.status==='published'))||[];
+function visibleTickets(){const available=new Map(modules().map(m=>[m.id,m]));return data?.tickets?.filter(t=>{const m=available.get(t.moduleId);return m&&(t.requester===data.actor.email||can(m,'edit'));})||[];}
+function notifications(){const published=new Map(modules().filter(m=>m.status==='published').map(m=>[m.id,m])),ticketIds=new Set(visibleTickets().map(t=>t.id));return data?.notifications.filter(n=>{const m=published.get(n.moduleId);return m&&(n.recipient!=='staff'||can(m,'edit'))&&(!n.ticketId||ticketIds.has(n.ticketId));})||[];}
 const context=()=>bridge.context();
 const empty=wid=>({ok:true,schema:1,version:0,workspaceId:wid,actor:{email:'demonstracao@local.test',role:'manager'},modules:[],tickets:[],snippets:[],technicians:['demonstracao@local.test'],notifications:[],members:[],audit:[],pollSeconds:10});
-window.NoviaState=Object.freeze({get snapshot(){return structuredClone({schema:1,workspaceId,actor:data?.actor||null,simulation,modules:modules(),notifications:notifications(),version:data?.version||0});}});
+window.NoviaState=Object.freeze({get snapshot(){return structuredClone({schema:1,workspaceId,actor:data?.actor||null,simulation,modules:modules(),tickets:visibleTickets(),snippets:data?.snippets?.filter(s=>modules().some(m=>m.id===s.moduleId)&&!s.archived)||[],notifications:notifications(),version:data?.version||0});}});
 
 async function load(force=false){
  const ctx=context(),wid=ctx.workspace.id;

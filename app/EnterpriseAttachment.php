@@ -6,7 +6,7 @@ function enterpriseImage(string $bytes): array {
     if(strlen($bytes)===0||strlen($bytes)>1048576)throw new InvalidArgumentException('O print deve ter até 1 MB.');
     $info=@getimagesizefromstring($bytes);
     $type=(new finfo(FILEINFO_MIME_TYPE))->buffer($bytes);
-    if(!$info||!in_array($type,['image/png','image/jpeg','image/webp'],true)||($info['mime']??'')!==$type||$info[0]>6000||$info[1]>6000||$info[0]*$info[1]>16000000)throw new InvalidArgumentException('Envie uma imagem PNG, JPEG ou WebP válida, com até 16 megapixels.');
+    if(!$info||!in_array($type,['image/png','image/jpeg','image/webp'],true)||($info['mime']??'')!==$type||$info[0]<1||$info[1]<1||$info[0]>6000||$info[1]>6000||$info[0]*$info[1]>16000000)throw new InvalidArgumentException('Envie uma imagem PNG, JPEG ou WebP válida, com até 16 megapixels.');
     return ['mime'=>$type,'extension'=>['image/png'=>'png','image/jpeg'=>'jpg','image/webp'=>'webp'][$type]];
 }
 
