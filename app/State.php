@@ -48,7 +48,24 @@ function validateState(mixed $data): array {
         $id = validId($w['id'] ?? null);
         if (isset($wids[$id])) throw new InvalidArgumentException('Espaço duplicado.');
         $wids[$id] = true;
-        $w = ['id' => $id, 'name' => checkedText($w['name'] ?? null, 100), 'type' => in_array($w['type'] ?? null, ['personal', 'team'], true) ? $w['type'] : 'personal'];
+        $icon = checkedText($w['icon'] ?? '', 12);
+        $members = [];
+        $rawMembers = $w['members'] ?? [];
+        if (!is_array($rawMembers) || count($rawMembers) > 500) throw new InvalidArgumentException('Lista de membros inválida.');
+        foreach ($rawMembers as $member) {
+            if (!is_array($member)) throw new InvalidArgumentException('Membro inválido.');
+            $email = strtolower(trim(checkedText($member['email'] ?? null, 190)));
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('E-mail de membro inválido.');
+            $members[$email] = ['email' => $email, 'role' => ($member['role'] ?? '') === 'manager' ? 'manager' : 'reader'];
+        }
+        $legacyEmails = $w['allowedEmails'] ?? [];
+        if (!is_array($legacyEmails) || count($legacyEmails) > 500) throw new InvalidArgumentException('Lista de e-mails inválida.');
+        foreach ($legacyEmails as $value) {
+            $email = strtolower(trim(checkedText($value, 190)));
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) throw new InvalidArgumentException('E-mail de membro inválido.');
+            if (!isset($members[$email])) $members[$email] = ['email' => $email, 'role' => 'reader'];
+        }
+        $w = ['id' => $id, 'name' => checkedText($w['name'] ?? null, 100), 'type' => in_array($w['type'] ?? null, ['personal', 'team'], true) ? $w['type'] : 'personal', 'icon' => $icon, 'members' => array_values($members), 'allowedEmails' => array_keys($members)];
     } unset($w);
     if (!isset($wids[$data['activeWorkspaceId'] ?? ''])) throw new InvalidArgumentException('Espaço atual inválido.');
     foreach ($data['projects'] as &$p) {
