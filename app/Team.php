@@ -106,7 +106,9 @@ function getVisibleState(int $uid): array {
             $owner = teamAccount($pdo, $membership['owner']);
             $slice = teamSlice($owner['state'], $wid);
             if (!$slice['workspace'] || $slice['workspace']['type'] !== 'team') continue;
-            $slice['workspace']['accessRole'] = $membership['role'];
+            $role = teamMembersFromWorkspace($slice['workspace'])[teamEmail($pdo, $uid)] ?? null;
+            if ($role === null) continue;
+            $slice['workspace']['accessRole'] = $role;
             $slice['workspace']['ownerName'] = teamOwnerName($pdo, $membership['owner']);
             $visible = teamReplaceSlice($visible, $wid, $slice);
             $versions[$wid] = $owner['version'];
@@ -143,11 +145,13 @@ function saveVisibleState(int $uid, array $incoming, int $version, array $shareV
             $original = teamSlice(validateState($current['state']), $wid);
             $changed = teamSlice($submitted, $wid);
             if (!$original['workspace']) throw new DomainException('Espaço indisponível.');
+            $effectiveRole = teamMembersFromWorkspace($original['workspace'])[teamEmail($pdo, $uid)] ?? null;
+            if ($effectiveRole === null) throw new DomainException('Acesso ao espaço inválido.');
             if (($shareVersions[$wid] ?? null) !== $current['version']) throw new DomainException('VERSION_CONFLICT');
             if ($changed['workspace'] !== $original['workspace']) throw new DomainException('Somente o proprietário pode alterar os membros ou o espaço.');
             $contentChanged = json_encode([$original['projects'],$original['pages']]) !== json_encode([$changed['projects'],$changed['pages']]);
             if ($contentChanged) {
-                if ($membership['role'] !== 'manager') throw new DomainException('Usuários têm acesso somente de leitura.');
+                if ($effectiveRole !== 'manager') throw new DomainException('Usuários têm acesso somente de leitura.');
                 $sharedPageIds = array_fill_keys(array_column($changed['pages'], 'id'), true);
                 foreach ($changed['pages'] as $page) {
                     if ($page['parentId'] !== null && !isset($sharedPageIds[$page['parentId']])) throw new DomainException('Subpágina fora do espaço.');
