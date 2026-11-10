@@ -93,3 +93,31 @@
 
 .doc-heading + .editor-top{margin-top:-58px;margin-left:72px;margin-bottom:34px;min-height:40px;position:relative;z-index:3}.doc-heading + .editor-top .editor-tag{background:#0f1a2eeb;backdrop-filter:blur(10px)}
 @media(max-width:600px){.doc-heading + .editor-top{margin-top:-48px;margin-left:62px;margin-bottom:27px;min-height:34px}}
+
+
+/* Correções responsivas e de empilhamento */
+.modal{width:min(480px,calc(100vw - 28px));max-width:calc(100vw - 28px);overflow-x:hidden}
+.modal-description{overflow-wrap:anywhere;word-break:break-word}
+.workspace-option{min-width:0;overflow:hidden}.workspace-option>span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;overflow-wrap:anywhere}.workspace-option>span:last-child{flex:none}
+.field{min-width:0;max-width:100%}.field-label{overflow-wrap:anywhere}
+.doc-heading{margin-bottom:10px}.doc-heading + .editor-top{margin-top:0;margin-left:0;margin-bottom:28px;min-height:40px}
+.editor-toolbar{align-items:flex-start}.toolbar-group{flex-wrap:wrap}
+.block-actions{z-index:4;max-width:calc(100vw - 30px)}
+@media(max-width:850px){
+  .overlay{padding:14px}
+  .editor-main{overflow:visible}
+  .block-row{margin-left:0;padding-left:0}
+  .block-actions{left:0;top:-29px;transform:none}
+  .block-row:hover .block-actions,.block-row:focus-within .block-actions{transform:none}
+  .block-remove{right:0}
+  .doc-heading + .editor-top{margin-top:0;margin-left:0;margin-bottom:24px}
+}
+@media(max-width:600px){
+  .modal{width:calc(100vw - 24px);max-width:calc(100vw - 24px);padding:17px}
+  .workspace-option{padding:10px 9px;gap:8px}
+  .editor-toolbar{gap:2px;margin-bottom:23px}
+  .toolbar-group{padding-right:5px;margin-right:4px}
+  .toolbar-btn{min-width:30px;min-height:31px}
+  .doc-heading{gap:9px}
+  .doc-icon{width:48px;height:48px;font-size:22px}
+}
