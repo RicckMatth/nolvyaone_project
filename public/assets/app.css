@@ -161,3 +161,52 @@
 .doc-header+.editor-toolbar{border-top:0;margin-top:0}
 @media(max-width:850px){.doc-cover{margin-left:-25px;margin-right:-25px}}
 @media(max-width:600px){.doc-cover{margin-left:-18px;margin-right:-18px;height:148px}.doc-header-top{grid-template-columns:68px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:4px;margin-top:-38px;min-height:68px}.doc-header .doc-icon{width:68px;height:68px;font-size:32px}.doc-header-status{justify-content:flex-end;gap:5px}.doc-header .doc-updated{font-size:10px}.doc-header .editor-page-title{font-size:30px}.doc-header .editor-description{font-size:14px}}
+
+/* Nolvya Docs: estrutura do editor e árvore de documentos */
+.editor-main{padding:0 0 130px!important;overflow-x:hidden}
+.docs-quickbar{height:40px;display:flex;align-items:center;gap:4px;overflow-x:auto;white-space:nowrap;padding:0 16px;border-bottom:1px solid #27334a;background:#0b1020;scrollbar-width:thin}
+.docs-quickbar>span{font-size:11px;color:#8f9cb9;flex:none;margin-right:5px}.docs-quickbar button{flex:none;border:0;border-radius:6px;background:transparent;color:#bcc9df;padding:7px 10px;font-size:11px;font-weight:600;cursor:pointer}.docs-quickbar button:hover{background:#1b2541;color:#fff}
+.doc-cover{height:208px!important;width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important;background:linear-gradient(100deg,#5536b6,#7e2ac3 52%,#ac2075);overflow:hidden;position:relative}
+.doc-cover:before,.doc-cover:after,.doc-cover-orbit,.doc-cover-star{display:none!important}
+
+.doc-cover-control{z-index:2}
+.doc-paper{position:relative;width:min(100% - 48px,900px);margin:0 auto;min-width:0}
+.doc-header{width:100%!important;max-width:none!important;position:relative;margin:0 0 18px!important;padding:0 0 20px!important;border-bottom:1px solid #27334a!important}
+.doc-header-top{display:flex!important;align-items:flex-end!important;justify-content:space-between!important;gap:18px;min-height:80px;margin:-40px 0 16px!important}
+.doc-header .doc-icon{width:80px!important;height:80px!important;flex:0 0 80px;border:4px solid #0b111d!important;border-radius:16px!important;background:#171c28!important;font-size:38px!important;position:relative;z-index:2;display:flex;align-items:center;justify-content:center;line-height:1}
+.doc-header-status{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:10px;flex-wrap:wrap;min-width:0;margin:0 0 7px!important;padding:0!important}
+.doc-status-pill{border:1px solid #155b48;border-radius:999px;background:#092c25;color:#40dfaf;font-size:12px;font-weight:700;padding:5px 11px;cursor:pointer;white-space:nowrap}
+.doc-status-pill.draft{color:#f2c36d;background:#392b12;border-color:#745824}.doc-status-pill.review{color:#b6a4ff;background:#272044;border-color:#584695}
+.doc-header .doc-updated{color:#8393b2;font-size:12px;white-space:nowrap}
+.doc-heading-copy{max-width:100%;min-width:0}
+.doc-header .editor-page-title{width:100%;max-width:100%;font-size:clamp(30px,3.2vw,42px)!important;line-height:1.12;letter-spacing:-.035em;margin:0 0 9px!important;padding:0!important;box-sizing:border-box;overflow-wrap:anywhere}
+.doc-header .editor-description{display:block;width:100%;max-width:100%;min-height:48px;resize:vertical;border:0;background:transparent;color:#9ab8da;font:400 16px/1.45 inherit;outline:none;margin:0!important;padding:0!important;box-sizing:border-box}
+.doc-header-actions{position:absolute!important;right:0;top:91px;display:flex;gap:4px;margin:0!important}
+.doc-header .editor-page-title,.doc-header .editor-description{padding-right:100px!important}
+.doc-paper>.editor-toolbar,.doc-paper>.block-list{width:100%!important;max-width:none!important;margin-left:0!important;margin-right:0!important}
+.doc-paper>.editor-toolbar{border-top:0!important;margin-top:0!important}
+.docs-nav-label{font-size:10px;letter-spacing:.1em;color:#8c9dbb;font-weight:750;padding:8px 10px 6px}
+.docs-pages-label{margin-top:10px}
+.docs-favorites{display:grid;gap:2px;padding:0 4px}
+.docs-favorite,.docs-page-open,.docs-project-name{border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-width:0}
+.docs-favorite{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border-radius:8px;color:#afbdd6;font-size:12px}
+.docs-favorite>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.docs-favorite.current,.docs-page-row.current{background:#252247;color:#c8b8ff;border:1px solid #514396}
+.docs-project{margin:4px 4px 10px}
+.docs-project-row{display:flex;align-items:center;gap:3px;min-width:0;min-height:30px}
+.docs-project-name{flex:1;display:flex;align-items:center;gap:7px;padding:5px 6px;font-size:12px;font-weight:700;overflow:hidden}
+.docs-project-name>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.docs-project-icon{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;color:#fff;flex:none}
+.docs-project-icon .icon{width:11px;height:11px}
+.docs-project-pages{border-left:1px solid #27334a;margin-left:15px;padding:2px 0 2px 8px}
+.docs-page-wrap{margin-left:calc(var(--depth) * 10px)}
+.docs-page-row{display:flex;align-items:center;gap:2px;min-width:0;min-height:32px;border:1px solid transparent;border-radius:8px;color:#a6b7d1}
+.docs-page-row:hover,.docs-favorite:hover{background:#1b2941}
+.docs-page-open{flex:1;display:flex;align-items:center;gap:8px;padding:5px 7px;min-width:0;width:100%;font-size:12px}
+.docs-page-icon{font-size:14px;line-height:1;flex:none}
+.docs-page-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.docs-project-row .tree-action,.docs-page-row .tree-action{opacity:0;flex:none}
+.docs-project-row:hover .tree-action,.docs-project-row:focus-within .tree-action,.docs-page-row:hover .tree-action,.docs-page-row:focus-within .tree-action{opacity:1}
+.docs-expand.open .icon{transform:rotate(90deg)}
+@media(max-width:850px){.doc-paper{width:min(100% - 36px,900px)}.doc-header .editor-page-title,.doc-header .editor-description{padding-right:0!important}.doc-header-actions{position:static!important;justify-content:flex-end;margin:4px 0 0!important}}
+@media(max-width:600px){.doc-cover{height:170px!important}.doc-paper{width:calc(100% - 32px)}.doc-header-top{align-items:flex-start!important;flex-direction:column;gap:7px;margin-top:-36px!important}.doc-header .doc-icon{width:72px!important;height:72px!important;flex-basis:72px;font-size:34px!important}.doc-header-status{justify-content:flex-start!important;margin:0!important}.doc-header .editor-page-title{font-size:30px!important}.doc-header .editor-description{font-size:14px}}
