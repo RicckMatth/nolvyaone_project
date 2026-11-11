@@ -20,5 +20,24 @@ epCheck(count(enterpriseView($user,['version'=>1,'state'=>$state])['chatMessages
 $chat['status']='hidden';$state=enterpriseTransition($state,$context,['action'=>'saveModule','moduleId'=>$cid,'module'=>$chat],500);
 epCheck(enterpriseView($user,['version'=>1,'state'=>$state])['chatMessages']===[],'Hidden chat leaked.');
 epDenied(fn()=>enterpriseTransition($state,$user,['action'=>'sendChatMessage','moduleId'=>$cid,'body'=>'blocked'],600));
+
+$bento=[
+ ['type'=>'kpi','text'=>'','url'=>'','colSpan'=>4,'tone'=>'purple','title'=>'SLA','value'=>'98%','subtitle'=>'Indicador manual'],
+ ['type'=>'table','text'=>'','url'=>'','colSpan'=>6,'tone'=>'indigo','title'=>'Tabela','columns'=>['Código','Status'],'rows'=>[['OP-1','Ativo']]],
+ ['type'=>'shortcuts','text'=>'','url'=>'','colSpan'=>4,'tone'=>'emerald','title'=>'Atalhos','links'=>[['label'=>'Ir ao módulo','moduleId'=>$mid]]],
+ ['type'=>'checklist','text'=>'','url'=>'','colSpan'=>6,'tone'=>'rose','items'=>[['text'=>'Verificar documentação','done'=>true]]],
+ ['type'=>'code','text'=>'print(1)','url'=>'','colSpan'=>6,'tone'=>'cyan','title'=>'Script']
+];
+$state=enterpriseTransition($state,$context,['action'=>'saveBlocks','moduleId'=>$mid,'layout'=>'bento','blocks'=>$bento],700);
+epCheck($state['modules'][0]['layout']==='bento','Bento layout not saved.');
+epCheck(count($state['modules'][0]['blocks'])===5,'Widgets not saved.');
+epCheck($state['modules'][0]['blocks'][1]['rows'][0][0]==='OP-1','Table row lost.');
+epCheck($state['modules'][0]['blocks'][3]['items'][0]['done']===true,'Checklist status lost.');
+epDenied(fn()=>enterpriseTransition($state,$user,['action'=>'saveBlocks','moduleId'=>$mid,'layout'=>'bento','blocks'=>$bento],710));
+$bad=$bento;$bad[0]['colSpan']=5;
+epDenied(fn()=>enterpriseTransition($state,$context,['action'=>'saveBlocks','moduleId'=>$mid,'layout'=>'bento','blocks'=>$bad],720));
+$bad=$bento;$bad[1]['rows']=[['A','B','C']];
+epDenied(fn()=>enterpriseTransition($state,$context,['action'=>'saveBlocks','moduleId'=>$mid,'layout'=>'bento','blocks'=>$bad],730));
+
 echo "Workspace blocks and chat authorization passed.\n";
 

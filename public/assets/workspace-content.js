@@ -14,17 +14,88 @@
     if(item.type==='image')return item.url?`<figure><img src="${esc(item.url)}" alt="${text}" loading="lazy" referrerpolicy="no-referrer"><figcaption>${text}</figcaption></figure>`:'';
     return `<p>${text}</p>`;
   }
+  let bentoPreview=false;
   function render(current,bridge){
-    if(module?.id!==current.id)editing=false;
+    if(module?.id!==current.id){editing=false;bentoPreview=false;}
     module=current;api=bridge;
-    if(!api.can(module,'edit'))editing=false;
+    if(!api.can(module,'edit')){editing=false;bentoPreview=false;}
     if(module.template==='chat'){chat();return;}
-    if(!editing){draft=structuredClone(module.blocks??(module.content?[{type:'text',text:module.content,url:''}]:[]));layout=module.layout||'document';version=api.data().version;}
-    const editable=api.can(module,'edit');
-    const actions=editable?`<button class="${editing?'primary-btn':'ghost-btn'}" data-workspace="${editing?'save':'edit'}">${editing?'Salvar alterações':'Editar página'}</button>${editing?'<button class="ghost-btn" data-workspace="cancel">Cancelar</button>':''}`:'';
-    const toolbar=editing?`<div class="workspace-toolbar"><label>Organização <select id="workspaceLayout" class="field">${[['document','Documento'],['cards','Cards'],['columns','Duas colunas']].map(([key,name])=>`<option value="${key}" ${layout===key?'selected':''}>${name}</option>`).join('')}</select></label><div class="workspace-palette">${Object.entries(names).map(([key,name])=>`<button class="ghost-btn" data-workspace="add" data-type="${key}">+ ${name}</button>`).join('')}</div></div>`:'';
-    api.layout(module.name,module.description||'Um espaço para organizar o que importa.',toolbar+`<div class="workspace-blocks ${esc(layout)}">${draft.map((item,index)=>editing?`<section class="workspace-edit-block"><div class="workspace-block-tools"><span>${names[item.type]}</span><button class="ghost-btn" data-workspace="up" data-index="${index}" aria-label="Mover bloco para cima" ${index===0?'disabled':''}>↑</button><button class="ghost-btn" data-workspace="down" data-index="${index}" aria-label="Mover bloco para baixo" ${index===draft.length-1?'disabled':''}>↓</button><button class="ghost-btn" data-workspace="remove" data-index="${index}">Remover</button></div>${item.type==='divider'?'<hr>':`<label>${item.type==='image'?'Legenda':item.type==='checklist'?'Um item por linha':'Conteúdo'}<textarea class="field" data-block-text="${index}" rows="${item.type==='heading'?2:4}">${esc(item.text)}</textarea></label>${['image','links'].includes(item.type)?`<label>Endereço HTTPS<input class="field" data-block-url="${index}" type="url" value="${esc(item.url)}" placeholder="https://"></label>`:''}`}</section>`:`<section class="workspace-block">${block(item)}</section>`).join('')||`<div class="workspace-empty"><h2>Construa sua página</h2><p>Organize textos, imagens, listas e links em um documento ou painel de cards.</p>${editable?'<button class="primary-btn" data-workspace="edit">Adicionar conteúdo</button>':''}</div>`}</div><p id="enterpriseFormError" class="enterprise-error-text" role="alert"></p>`,actions);
-    if(editing)$('#workspaceLayout').onchange=e=>{layout=e.target.value;api.dirty(true);render(module,api);};
+    if(!editing){draft=structuredClone(module.blocks??(module.content?[{type:'text',text:module.content,url:''}]:[]));layout=module.layout||'document';if(!draft.length&&layout==='document')layout='bento';version=api.data().version;}
+    panelRender();
+  }
+  function newWidget(type){
+   const b={type,text:'',url:'',colSpan:type==='callout'||type==='heading'||type==='divider'?12:6,tone:'purple'};
+   if(type==='kpi')Object.assign(b,{title:'Novo indicador',value:'—',subtitle:'Indicador preenchido manualmente',colSpan:4});
+   if(type==='table')Object.assign(b,{title:'Tabela',columns:['Item','Status'],rows:[['','']],tone:'indigo'});
+   if(type==='shortcuts')Object.assign(b,{title:'Atalhos',links:[{label:'Abrir aba',moduleId:''}],tone:'emerald'});
+   if(type==='code')Object.assign(b,{title:'Código',tone:'cyan'});
+   if(type==='checklist')Object.assign(b,{items:[{text:'Nova tarefa',done:false}],tone:'rose'});
+   return b;
+  }
+  function panelWidget(b,i){
+   const edit=editing&&!bentoPreview,span=[4,6,12].includes(b.colSpan)?b.colSpan:6;
+   const color=['purple','cyan','emerald','amber','indigo','rose'].includes(b.tone)?b.tone:'purple';
+   const input=(key,value,area=false)=>area?`<textarea data-bento-field="${key}" data-index="${i}" rows="3" maxlength="10000">${esc(value||'')}</textarea>`:`<input data-bento-field="${key}" data-index="${i}" maxlength="500" value="${esc(value||'')}">`;
+   let body='';
+   if(b.type==='kpi')body=`<small>INDICADOR MANUAL</small>${edit?input('title',b.title):`<h3>${esc(b.title)}</h3>`}${edit?input('value',b.value):`<strong class="nb-kpi-value">${esc(b.value)}</strong>`}${edit?input('subtitle',b.subtitle):`<p>${esc(b.subtitle)}</p>`}`;
+   else if(b.type==='table'){
+    const cols=b.columns||['Item'],rows=b.rows||[];
+    body=`${edit?input('title',b.title):`<h3>${esc(b.title)}</h3>`}<div class="nb-table"><table><thead><tr>${cols.map((c,j)=>`<th>${edit?`<input data-bento-col="${j}" data-index="${i}" value="${esc(c)}" maxlength="80">`:esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,j)=>`<tr>${cols.map((_,k)=>`<td>${edit?`<input data-bento-cell="${j}:${k}" data-index="${i}" maxlength="250" value="${esc(r[k]||'')}">`:esc(r[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${edit?`<button data-bento="row" data-index="${i}" type="button">+ Linha</button><button data-bento="column" data-index="${i}" type="button">+ Coluna</button>`:''}`;
+   }else if(b.type==='shortcuts'){
+    const options=(api.data().modules||[]).filter(m=>m.id!==module.id&&m.status==='published'&&api.can(m));
+    body=`${edit?input('title',b.title):`<h3>${esc(b.title)}</h3>`}${(b.links||[]).map((l,j)=>edit?`<div class="nb-shortcut-edit"><input data-bento-label="${j}" data-index="${i}" maxlength="100" value="${esc(l.label)}"><select data-bento-dest="${j}" data-index="${i}"><option value="">Selecione uma aba</option>${options.map(m=>`<option value="${esc(m.id)}" ${l.moduleId===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>`:(options.some(m=>m.id===l.moduleId)?`<button type="button" data-enterprise="open" data-id="${esc(l.moduleId)}">${esc(l.label||'Abrir aba')} ↗</button>`:'')).join('')}${edit?`<button type="button" data-bento="link" data-index="${i}">+ Atalho</button>`:''}`;
+   }else if(b.type==='checklist'){
+    const tasks=b.items?.length?b.items:(b.text||'').split('\n').filter(Boolean).map(text=>({text,done:false}));
+    body=`<h3>Checklist</h3>${tasks.map((t,j)=>`<label class="nb-task"><input type="checkbox" data-bento-check="${j}" data-index="${i}" ${t.done?'checked':''} ${edit?'':'disabled'}>${edit?`<input data-bento-item="${j}" data-index="${i}" maxlength="500" value="${esc(t.text)}">`:`<span>${esc(t.text)}</span>`}</label>`).join('')}${edit?`<button type="button" data-bento="task" data-index="${i}">+ Tarefa</button>`:''}`;
+   }else if(b.type==='code')body=`${edit?input('title',b.title):`<h3>${esc(b.title)}</h3>`}${edit?input('text',b.text,true):`<pre><code>${esc(b.text)}</code></pre>`}`;
+   else if(b.type==='heading')body=edit?input('text',b.text):`<h2>${esc(b.text)}</h2>`;
+   else if(b.type==='divider')body='<hr>';
+   else if(b.type==='links'||b.type==='image')body=edit?`<label>Texto/legenda${input('text',b.text)}</label><label>URL HTTPS<input type="url" data-bento-field="url" data-index="${i}" value="${esc(b.url||'')}"></label>`:block(b);
+   else body=edit?input('text',b.text,true):block(b);
+   const bar=edit?`<div class="nb-tools"><span>${esc(b.type)}</span><div>${[[4,'⅓'],[6,'½'],[12,'100%']].map(([n,label])=>`<button type="button" data-bento="width" data-index="${i}" data-size="${n}" aria-pressed="${span===n}">${label}</button>`).join('')}</div>${['purple','cyan','emerald','amber','indigo','rose'].map(c=>`<button type="button" class="nb-dot" data-bento="color" data-index="${i}" data-tone="${c}" aria-label="Cor ${c}" aria-pressed="${color===c}"></button>`).join('')}<button type="button" data-workspace="up" data-index="${i}" ${i===0?'disabled':''}>↑</button><button type="button" data-workspace="down" data-index="${i}" ${i===draft.length-1?'disabled':''}>↓</button><button type="button" data-workspace="remove" data-index="${i}">×</button></div>`:'';
+   return `<article class="nb-card nb-span-${span} nb-color-${color}">${bar}<div class="nb-content">${body}</div></article>`;
+  }
+  function panelRender(){
+   const allowed=api.can(module,'edit'),editingNow=editing&&!bentoPreview;
+   const templates=[['kpi','📊 KPI'],['table','▦ Tabela'],['callout','⚠ Alerta'],['shortcuts','↗ Atalhos'],['code','⌘ Código'],['checklist','☑ Checklist'],['text','≡ Texto'],['heading','T Título'],['links','🔗 Link'],['image','▧ Imagem'],['divider','— Divisor']];
+   const controls=allowed?(editing?`<div class="nb-actions"><button type="button" data-bento="preview">${bentoPreview?'Editar':'Prévia'}</button><button type="button" data-workspace="cancel">Cancelar</button><button type="button" data-workspace="save" class="nb-save">✓ Salvar alterações</button></div>`:'<button type="button" data-workspace="edit" class="nb-save">✎ Modo construtor</button>'):'<span>Visão publicada</span>';
+   const dock=editingNow?`<div class="nb-dock"><strong>ADICIONAR BLOCO</strong>${templates.map(([type,label])=>`<button type="button" data-bento="add" data-type="${type}">${label}</button>`).join('')}<label>Layout<select id="workspaceLayout">${[['bento','Bento Grid'],['document','Documento'],['cards','Cards'],['columns','Duas colunas']].map(([v,label])=>`<option value="${v}" ${layout===v?'selected':''}>${label}</option>`).join('')}</select></label></div>`:'';
+   const menu=editingNow?`<div id="nbContext" hidden><strong>Inserir bloco</strong>${templates.map(([type,label])=>`<button type="button" data-bento="add" data-type="${type}">${label}</button>`).join('')}</div>`:'';
+   const hero=`<header class="nb-hero"><div class="nb-tags">NOLVYA ONE · ${esc(api.context().workspace?.name||'WORKSPACE')} <span>◈ BENTO WORKSPACE</span></div><div class="nb-hero-main"><div><h1>${esc(module.name)}</h1><p>${esc(module.description||'Seu espaço visual de produtividade.')}</p></div>${controls}</div><footer>${draft.length} blocos ${editingNow?'· Clique com o botão direito no canvas para inserir':''}</footer></header>`;
+   const canvas=`<div class="nb-canvas nb-layout-${esc(layout)}">${draft.map((b,i)=>panelWidget(b,i)).join('')||`<div class="nb-empty"><h2>Seu espaço para criar</h2><p>Adicione blocos de informação, tabelas, indicadores e muito mais.</p>${allowed&&!editing?'<button type="button" class="nb-save" data-workspace="edit">Começar a construir</button>':''}</div>`}</div>`;
+   api.layout(module.name,module.description||'',`<section class="nv-bento">${hero}${dock}${canvas}${menu}<p id="enterpriseFormError" class="enterprise-error-text" role="alert"></p></section>`,'');
+   const sel=$('#workspaceLayout');if(sel)sel.onchange=e=>{layout=e.target.value;api.dirty(true);panelRender();};
+  }
+  function panelChange(t){
+   if(!editing||bentoPreview||module?.template!=='custom')return;
+   const b=draft[Number(t.dataset.index)];if(!b)return;
+   if(t.dataset.bentoField)b[t.dataset.bentoField]=t.value;
+   else if(t.dataset.bentoCol!==undefined)b.columns[Number(t.dataset.bentoCol)]=t.value;
+   else if(t.dataset.bentoCell){const [r,c]=t.dataset.bentoCell.split(':').map(Number);b.rows[r][c]=t.value;}
+   else if(t.dataset.bentoItem!==undefined){b.items??=(b.text||'').split('\n').filter(Boolean).map(text=>({text,done:false}));b.items[Number(t.dataset.bentoItem)].text=t.value;}
+   else if(t.dataset.bentoCheck!==undefined){b.items??=(b.text||'').split('\n').filter(Boolean).map(text=>({text,done:false}));b.items[Number(t.dataset.bentoCheck)].done=t.checked;}
+   else if(t.dataset.bentoLabel!==undefined)b.links[Number(t.dataset.bentoLabel)].label=t.value;
+   else if(t.dataset.bentoDest!==undefined)b.links[Number(t.dataset.bentoDest)].moduleId=t.value;
+   else return;
+   api.dirty(true);
+  }
+  function panelClick(button){
+   if(module?.template!=='custom'||!api?.can(module,'edit'))return;
+   const action=button.dataset.bento;
+   if(action==='preview'){bentoPreview=!bentoPreview;panelRender();return;}
+   if(!editing||bentoPreview)return;
+   if(action==='add'){if(draft.length>=80)return;draft.push(newWidget(button.dataset.type));}
+   else{
+    const b=draft[Number(button.dataset.index)];if(!b)return;
+    if(action==='width')b.colSpan=Number(button.dataset.size);
+    else if(action==='color')b.tone=button.dataset.tone;
+    else if(action==='row'){if(b.rows.length>=40)return;b.rows.push(Array(b.columns.length).fill(''));}
+    else if(action==='column'){if(b.columns.length>=8)return;b.columns.push('Coluna');b.rows.forEach(row=>row.push(''));}
+    else if(action==='task'){b.items??=[];if(b.items.length>=40)return;b.items.push({text:'Nova tarefa',done:false});}
+    else if(action==='link'){if(b.links.length>=16)return;b.links.push({label:'Novo atalho',moduleId:''});}
+    else return;
+   }
+   api.dirty(true);panelRender();
   }
   let chatHubState={moduleId:null,filter:'all',search:'',draft:'',priority:'normal',showAside:false};
   function chatHubKind(body){
@@ -159,6 +230,11 @@
       catch(_){b.textContent='Selecione o código para copiar';}
     }
   });
+
+  document.addEventListener('input',e=>{if(e.target.closest('.nv-bento')&&e.target.matches('[data-bento-field],[data-bento-col],[data-bento-cell],[data-bento-item],[data-bento-label]'))panelChange(e.target);});
+  document.addEventListener('change',e=>{if(e.target.closest('.nv-bento')&&e.target.matches('[data-bento-check],[data-bento-dest]')){panelChange(e.target);if(e.target.matches('[data-bento-check]'))panelRender();}});
+  document.addEventListener('click',e=>{const button=e.target.closest('[data-bento]');if(button?.closest('.nv-bento')){panelClick(button);return;}const menu=$('#nbContext');if(menu&&!e.target.closest('#nbContext'))menu.hidden=true;});
+  document.addEventListener('contextmenu',e=>{if(!editing||bentoPreview||module?.template!=='custom'||e.target.closest('input,textarea,select,button,a')||!e.target.closest('.nb-canvas'))return;const menu=$('#nbContext');if(!menu)return;e.preventDefault();menu.hidden=false;menu.style.left=Math.max(8,Math.min(e.clientX,window.innerWidth-260))+'px';menu.style.top=Math.max(8,Math.min(e.clientY,window.innerHeight-310))+'px';});
   document.addEventListener('input',e=>{
     if(e.target.matches('[data-block-text]')){draft[Number(e.target.dataset.blockText)].text=e.target.value;api.dirty(true);}
     if(e.target.matches('[data-block-url]')){draft[Number(e.target.dataset.blockUrl)].url=e.target.value;api.dirty(true);}
@@ -173,7 +249,7 @@
     if(action==='remove'){draft.splice(index,1);api.dirty(true);}
     if(action==='up'&&index>0){[draft[index-1],draft[index]]=[draft[index],draft[index-1]];api.dirty(true);}
     if(action==='down'&&index<draft.length-1){[draft[index+1],draft[index]]=[draft[index],draft[index+1]];api.dirty(true);}
-    if(action==='save'){if(!await api.mutate({action:'saveBlocks',moduleId:module.id,blocks:draft,layout,expectedVersion:version},'Página salva.'))return;editing=false;module=api.data().modules.find(m=>m.id===module.id);api.dirty(false);}
+    if(action==='save'){if(!await api.mutate({action:'saveBlocks',moduleId:module.id,blocks:draft,layout,expectedVersion:version},'Página salva.'))return;editing=false;bentoPreview=false;module=api.data().modules.find(m=>m.id===module.id);api.dirty(false);}
     render(module,api);
   });
   window.NolvyaWorkspaceContent={render};
