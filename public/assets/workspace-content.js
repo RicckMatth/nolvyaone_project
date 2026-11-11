@@ -17,6 +17,7 @@
   function render(current,bridge){
     if(module?.id!==current.id)editing=false;
     module=current;api=bridge;
+    if(!api.can(module,'edit'))editing=false;
     if(module.template==='chat'){chat();return;}
     if(!editing){draft=structuredClone(module.blocks??(module.content?[{type:'text',text:module.content,url:''}]:[]));layout=module.layout||'document';version=api.data().version;}
     const editable=api.can(module,'edit');
@@ -26,10 +27,14 @@
     if(editing)$('#workspaceLayout').onchange=e=>{layout=e.target.value;api.dirty(true);render(module,api);};
   }
   function chat(){
+    const inputBefore=$('#workspaceChatInput');
+    const focused=inputBefore===document.activeElement;
+    const selection=focused?[inputBefore.selectionStart,inputBefore.selectionEnd]:null;
     const list=(api.data().chatMessages||[]).filter(item=>item.moduleId===module.id);
     const saved=$('#workspaceChatInput')?.value||'';
     api.layout(module.name,module.description||'Conversa da equipe · mensagens compartilhadas neste canal.',`<section class="workspace-chat"><div class="workspace-chat-history" role="log" aria-label="Mensagens do canal">${list.map(item=>`<article class="workspace-message ${item.sender===api.data().actor.email?'own':''}"><header><b>${esc(item.sender)}</b><time>${esc(new Date(item.createdAt).toLocaleString('pt-BR'))}</time></header><p>${esc(item.body)}</p></article>`).join('')||'<div class="workspace-empty"><h2>Comece a conversa</h2><p>Todos os membros com acesso a esta aba podem participar.</p></div>'}</div><form id="workspaceChatForm"><label class="field-label" for="workspaceChatInput">Sua mensagem</label><textarea id="workspaceChatInput" class="field" maxlength="4000" rows="3" required placeholder="Escreva para a equipe…">${esc(saved)}</textarea><div class="workspace-chat-footer"><span>Visível aos membros deste canal</span><button class="primary-btn" data-enterprise-submit ${module.status!=='published'?'disabled':''}>Enviar mensagem</button></div><p id="enterpriseFormError" class="enterprise-error-text" role="alert"></p></form></section>`);
     $('#workspaceChatForm').onsubmit=async e=>{e.preventDefault();if(await api.mutate({action:'sendChatMessage',moduleId:module.id,body:$('#workspaceChatInput').value},'Mensagem enviada.')){$('#workspaceChatInput').value='';api.dirty(false);chat();}};
+    if(focused){$('#workspaceChatInput').focus();$('#workspaceChatInput').setSelectionRange(...selection);}
   }
   document.addEventListener('input',e=>{
     if(e.target.matches('[data-block-text]')){draft[Number(e.target.dataset.blockText)].text=e.target.value;api.dirty(true);}
