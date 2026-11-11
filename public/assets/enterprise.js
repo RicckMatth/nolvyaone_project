@@ -209,9 +209,167 @@ function builder(){
 }
 function configure(idValue,templateKey='custom'){
  const expectedVersion=data.version;
- if(!manager())return;const m=data.modules.find(x=>x.id===idValue)||{template:templateKey,name:'',icon:templateKey==='custom'?'🧩':templateKey==='operations'?'🗺️':templateKey==='quality'?'⭐':templateKey==='helpdesk'?'🛠️':'📟',color:'#9c8bff',description:'',projectId:null,status:'draft',permissions:{view:['user','it','manager'],edit:templateKey==='custom'||templateKey==='quality'||templateKey==='operations'?['manager']:['it','manager']},notifyOnUpdate:true};
- bridge.modal(`<header class="eb-config-header"><div class="eyebrow">NOLVYA ONE · CONSTRUTOR DE MÓDULOS</div><h2>${m.id?'Personalizar ferramenta':'Criar nova ferramenta'}</h2><p>Defina identidade, escopo, visibilidade e permissões da sua aba operacional.</p></header><form id="enterpriseModuleForm" class="enterprise-form"><label>Template<select name="template" class="field" ${m.id?'disabled':''}>${templates.filter(t=>t[3]<=5).map(([key,title])=>`<option value="${key}" ${key===(m.template||'custom')?'selected':''}>${title}</option>`).join('')}</select></label><label>Nome da aba<input name="name" class="field" maxlength="100" value="${esc(m.name)}" required></label><div class="enterprise-form-row"><label>Ícone<input name="icon" class="field" maxlength="12" value="${esc(m.icon)}" required></label><label>Cor de destaque<input name="color" class="field" type="color" value="${esc(m.color)}"></label></div><label>Descrição<textarea name="description" class="field" maxlength="500" rows="2">${esc(m.description)}</textarea></label><label>Escopo<select name="projectId" class="field"><option value="">Global · neste espaço</option>${context().projects.map(p=>`<option value="${esc(p.id)}" ${p.id===m.projectId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><label>Publicação<select name="status" class="field"><option value="draft" ${m.status==='draft'?'selected':''}>Rascunho · somente Gestores</option><option value="published" ${m.status==='published'?'selected':''}>Publicada · conforme as permissões</option><option value="hidden" ${m.status==='hidden'?'selected':''}>Oculta · somente Gestores</option></select></label><details class="enterprise-sla-config"><summary>SLA de chamados (horas corridas)</summary><p class="info-note">Aplicado aos novos chamados de módulos de suporte. Chamados abertos mantêm o prazo original.</p><div class="enterprise-form-row">${[['low','Baixa',48],['normal','Normal',24],['high','Alta',8],['critical','Crítica',2]].map(([key,name,value])=>`<label>${name}<input class="field" name="sla-${key}" type="number" min="1" max="720" value="${m.slaHours?.[key]||value}" required></label>`).join('')}</div></details><fieldset><legend>Permissões da aba</legend><div class="enterprise-permission-head"><span>Perfil</span><span>Visualizar</span><span>Editar conteúdo</span></div>${Object.entries(roles).map(([key,name])=>`<div class="enterprise-permission-row"><span>${name}</span><input type="checkbox" name="view-${key}" aria-label="${name}: visualizar" ${m.permissions.view.includes(key)?'checked':''} ${key==='manager'?'disabled':''}><input type="checkbox" name="edit-${key}" aria-label="${name}: editar conteúdo" ${m.permissions.edit.includes(key)?'checked':''} ${key!=='it'||['quality','operations'].includes(m.template)?'disabled':''}></div>`).join('')}</fieldset><label class="enterprise-check"><input name="notify" type="checkbox" ${m.notifyOnUpdate?'checked':''}> Notificar automaticamente ao publicar ou atualizar</label><p class="info-note">Somente Gestores configuram, publicam e arquivam abas. Usuários possuem leitura.</p><p id="enterpriseFormError" class="enterprise-error-text" role="alert"></p><div class="modal-actions"><button type="button" class="ghost-btn" data-enterprise="cancelForm">Cancelar</button><button type="submit" class="primary-btn" data-enterprise-submit>Salvar aba</button></div></form>`,'enterprise-config-modal');
- $('#enterpriseModuleForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form);const view=['manager',...['user','it'].filter(r=>fd.has('view-'+r))],edit=['manager',...(fd.has('edit-it')?['it']:[])];if(edit.some(r=>!view.includes(r))){$('#enterpriseFormError').textContent='Quem edita também precisa poder visualizar.';return;}const module={name:String(fd.get('name')).trim(),icon:fd.get('icon'),color:fd.get('color'),description:fd.get('description'),projectId:fd.get('projectId')||null,status:fd.get('status'),template:m.id?m.template:fd.get('template'),slaHours:Object.fromEntries(['low','normal','high','critical'].map(key=>[key,Number(fd.get('sla-'+key))])),permissions:{view,edit},notifyOnUpdate:fd.has('notify')};if(await mutate({action:'saveModule',expectedVersion,...(m.id?{moduleId:m.id}:{}),module},'Aba salva com sucesso.')){bridge.closeModal();screen='builder';draw();}});
+ if(!manager())return;
+ const editing=!!data.modules.find(x=>x.id===idValue);
+ const configPresets={
+   custom:{icon:'🧩',color:'#9c8bff'},
+   chat:{icon:'💬',color:'#f43f5e'},
+   helpdesk:{icon:'💻',color:'#06b6d4'},
+   codekb:{icon:'⚡',color:'#6366f1'},
+   schedules:{icon:'🕒',color:'#a78bfa'},
+   quality:{icon:'🛡️',color:'#10b981'},
+   operations:{icon:'🏢',color:'#f59e0b'}
+ };
+ const activePreset=configPresets[templateKey]||configPresets.custom;
+ const item=templates.find(t=>t[0]===templateKey);
+ const m=data.modules.find(x=>x.id===idValue)||{
+  template:templateKey,name:templateKey==='custom'?'':(item?.[1]||''),
+  icon:activePreset.icon,color:activePreset.color,
+  description:templateKey==='custom'?'':(item?.[2]||''),projectId:null,status:'draft',
+  permissions:{view:['user','it','manager'],edit:['custom','quality','operations'].includes(templateKey)?['manager']:['it','manager']},
+  notifyOnUpdate:true
+ };
+ const palette=[['#9c8bff','Roxo Nolvya'],['#06b6d4','Ciano TI'],['#10b981','Esmeralda'],['#f59e0b','Âmbar'],['#f43f5e','Rosa'],['#6366f1','Índigo']];
+ const icons=['🧩','💻','🕒','🛡️','⚡','💬','🏢','📊','📁','🎧','🚨','📌'];
+ const color=/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#9c8bff';
+ const available=templates.filter(t=>t[3]<=5);
+ const itCanEdit=!['custom','quality','operations'].includes(m.template||templateKey);
+ bridge.modal(`
+ <div class="ecm-shell">
+   <header class="ecm-header">
+     <div class="ecm-kicker">NOLVYA ONE <span aria-hidden="true">/</span> CONFIGURAÇÕES DE FERRAMENTAS <span class="ecm-rbac-tag">ACESSO POR PERFIL</span></div>
+     <h2 id="ecm-title">${editing?'Personalizar ferramenta':'Criar e parametrizar nova aba'}</h2>
+     <p>Organize identidade, visibilidade, permissões e parâmetros operacionais em um só lugar.</p>
+   </header>
+   <form id="enterpriseModuleForm" class="enterprise-form ecm-form" aria-labelledby="ecm-title">
+     <div class="ecm-columns">
+       <div class="ecm-left">
+         <div class="ecm-section-label"><span class="ecm-section-number">01</span> Identidade e apresentação</div>
+         <label class="ecm-field">Template base
+          <select name="template" class="field" ${editing?'disabled':''}>${available.map(([key,title])=>`<option value="${esc(key)}" ${key===(m.template||'custom')?'selected':''}>${esc(title)}</option>`).join('')}</select>
+         </label>
+         <label class="ecm-field">Nome da aba <span class="ecm-field-caption">Visível na barra lateral</span>
+          <input name="name" class="field" maxlength="100" value="${esc(m.name)}" placeholder="Ex.: Suporte de TI, Escalas, Qualidade..." required>
+         </label>
+         <div class="ecm-identity-block">
+           <div class="ecm-mini-label">Escolha um ícone</div>
+           <div class="ecm-icon-grid" role="group" aria-label="Ícones para a aba">${icons.map(symbol=>`<button type="button" class="ecm-icon-choice" data-ecm-icon="${esc(symbol)}" aria-label="Selecionar ícone ${esc(symbol)}" aria-pressed="${symbol===m.icon}">${esc(symbol)}</button>`).join('')}</div>
+           <label class="ecm-custom-icon">Ícone personalizado<input name="icon" maxlength="12" value="${esc(m.icon)}" class="field" aria-label="Ícone personalizado" required></label>
+           <div class="ecm-color-title"><span class="ecm-mini-label">Cor de destaque</span><span class="ecm-color-readout">${esc(color.toUpperCase())}</span></div>
+           <div class="ecm-color-row" role="group" aria-label="Cores sugeridas">${palette.map(([hex,label])=>`<button type="button" class="ecm-color-choice" style="--ecm-swatch:${hex}" data-ecm-color="${hex}" aria-label="${esc(label)}" title="${esc(label)}" aria-pressed="${hex.toLowerCase()===color.toLowerCase()}"></button>`).join('')}<label class="ecm-custom-color" title="Escolher outra cor"><input type="color" name="color" value="${esc(color)}" aria-label="Cor personalizada"></label></div>
+         </div>
+         <label class="ecm-field">Descrição operacional
+          <textarea name="description" class="field" maxlength="500" rows="3" placeholder="Descreva a finalidade desta ferramenta...">${esc(m.description)}</textarea>
+         </label>
+         <div class="ecm-paired">
+           <label class="ecm-field">Escopo
+             <select name="projectId" class="field"><option value="">Global · neste espaço</option>${context().projects.map(p=>`<option value="${esc(p.id)}" ${p.id===m.projectId?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+           </label>
+           <label class="ecm-field">Publicação
+             <select name="status" class="field"><option value="draft" ${m.status==='draft'?'selected':''}>Rascunho · Gestores</option><option value="published" ${m.status==='published'?'selected':''}>Publicada · conforme acesso</option><option value="hidden" ${m.status==='hidden'?'selected':''}>Oculta · Gestores</option></select>
+           </label>
+         </div>
+       </div>
+       <div class="ecm-right">
+         <div class="ecm-section-label"><span class="ecm-section-number">02</span> Governança e configurações</div>
+         <section class="ecm-preview-panel" aria-label="Prévia no menu lateral">
+           <div><div class="ecm-mini-label">PRÉVIA NA BARRA LATERAL</div><p>Visualização antes da publicação</p></div>
+           <div class="ecm-preview-pill" style="--ecm-preview-color:${esc(color)}"><span class="ecm-preview-icon">${esc(m.icon)}</span><b class="ecm-preview-name">${esc(m.name||'Nova ferramenta')}</b><i class="ecm-preview-status ${esc(m.status)}" aria-hidden="true"></i></div>
+         </section>
+         <fieldset class="ecm-panel ecm-permissions">
+           <legend>Permissões por perfil</legend>
+           <p>As permissões são validadas pelo servidor; apenas Gestores administram abas.</p>
+           <div class="ecm-permission-table" role="group" aria-label="Matriz de acesso">
+             <div class="ecm-permission-head"><span>Perfil</span><span>Visualizar</span><span>Editar conteúdo</span></div>
+             ${Object.entries(roles).map(([key,name])=>`<div class="ecm-permission-row"><strong>${esc(name)}</strong><input type="checkbox" name="view-${key}" aria-label="${esc(name)}: visualizar" ${m.permissions.view.includes(key)?'checked':''} ${key==='manager'?'disabled':''}><input type="checkbox" name="edit-${key}" aria-label="${esc(name)}: editar conteúdo" ${m.permissions.edit.includes(key)?'checked':''} ${key!=='it'||!itCanEdit?'disabled':''}></div>`).join('')}
+           </div>
+           <small>Interações específicas, como abrir chamados, seguem as regras de cada módulo.</small>
+         </fieldset>
+         <section class="ecm-panel ecm-sla" aria-labelledby="ecm-sla-heading">
+          <div class="ecm-panel-heading"><h3 id="ecm-sla-heading">Regras de SLA</h3><span>Horas corridas</span></div>
+          <p>Os prazos configurados se aplicam aos novos chamados dos módulos de suporte.</p>
+          <div class="ecm-sla-grid">${[['critical','Crítica',2],['high','Alta',8],['normal','Normal',24],['low','Baixa',48]].map(([key,label,defaultValue])=>`<label class="ecm-sla-item" data-priority="${key}">${label}<span><input name="sla-${key}" type="number" min="1" max="720" required value="${esc(m.slaHours?.[key]||defaultValue)}" aria-label="SLA ${label} em horas"><small>h</small></span></label>`).join('')}</div>
+         </section>
+         <section class="ecm-panel ecm-notify" aria-labelledby="ecm-notify-heading"><h3 id="ecm-notify-heading">Notificações internas</h3>
+           <label class="ecm-notify-toggle"><span><strong>Notificar ao publicar ou atualizar</strong><small>Envia avisos internos conforme as permissões do módulo.</small></span><input name="notify" type="checkbox" ${m.notifyOnUpdate?'checked':''}></label>
+         </section>
+         <p class="ecm-guidance">Os dados e permissões são persistidos pelo servidor do Nolvya One. Nenhuma aba será publicada sem salvar.</p>
+       </div>
+     </div>
+     <div class="ecm-form-footer"><p id="enterpriseFormError" class="enterprise-error-text" role="alert" aria-live="polite"></p><div class="ecm-form-actions"><button type="button" class="ghost-btn" data-enterprise="cancelForm">Cancelar</button><button type="submit" class="primary-btn" data-enterprise-submit>${editing?'Salvar alterações':'Salvar e criar aba'}</button></div></div>
+   </form>
+ </div>`,'enterprise-config-modal');
+ const modal=$('#floatingRoot .enterprise-config-modal');
+ if(modal)modal.setAttribute('aria-labelledby','ecm-title');
+ const form=$('#enterpriseModuleForm');
+ if(!form)return;
+ const get=(name)=>form.elements.namedItem(name);
+ const iconField=get('icon'),colorField=get('color'),nameField=get('name'),statusField=get('status'),templateField=get('template');
+ function refreshPreview(){
+   const p=form.querySelector('.ecm-preview-pill');
+   if(p)p.style.setProperty('--ecm-preview-color',colorField.value);
+   form.querySelector('.ecm-preview-icon').textContent=iconField.value||'🧩';
+   form.querySelector('.ecm-preview-name').textContent=nameField.value.trim()||'Nova ferramenta';
+   const dot=form.querySelector('.ecm-preview-status');dot.className='ecm-preview-status '+statusField.value;
+   form.querySelector('.ecm-color-readout').textContent=colorField.value.toUpperCase();
+   form.querySelectorAll('[data-ecm-icon]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ecmIcon===iconField.value)));
+   form.querySelectorAll('[data-ecm-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ecmColor.toLowerCase()===colorField.value.toLowerCase())));
+ }
+ function refreshEditPolicy(){
+   const t=templateField.value;
+   const editor=get('edit-it');
+   if(editor){
+     const allowed=!['custom','quality','operations'].includes(t);
+     editor.disabled=!allowed;
+     if(!allowed)editor.checked=false;
+     else if(!editing)editor.checked=true;
+   }
+ }
+ form.addEventListener('click',e=>{
+   const icon=e.target.closest('[data-ecm-icon]');
+   if(icon){iconField.value=icon.dataset.ecmIcon;refreshPreview();return;}
+   const colorButton=e.target.closest('[data-ecm-color]');
+   if(colorButton){colorField.value=colorButton.dataset.ecmColor;refreshPreview();}
+ });
+ form.addEventListener('input',e=>{
+   if([iconField,colorField,nameField].includes(e.target))refreshPreview();
+ });
+ form.addEventListener('change',e=>{
+   if(e.target===statusField){refreshPreview();return;}
+   if(e.target===templateField&&!editing){
+     const preset=configPresets[templateField.value]||configPresets.custom;
+     const selected=templates.find(t=>t[0]===templateField.value);
+     nameField.value=templateField.value==='custom'?'':(selected?.[1]||'');
+     get('description').value=templateField.value==='custom'?'':(selected?.[2]||'');
+     iconField.value=preset.icon;
+     colorField.value=preset.color;
+     refreshEditPolicy();refreshPreview();
+   }
+   if(e.target===get('edit-it')&&e.target.checked)get('view-it').checked=true;
+   if(e.target===get('view-it')&&!e.target.checked)get('edit-it').checked=false;
+ });
+ refreshPreview();
+ form.addEventListener('submit',async e=>{
+   e.preventDefault();
+   const fd=new FormData(form);
+   const view=['manager',...['user','it'].filter(r=>fd.has('view-'+r))];
+   const edit=['manager',...(fd.has('edit-it')?['it']:[])];
+   const errorNode=$('#enterpriseFormError');
+   if(edit.some(r=>!view.includes(r))){errorNode.textContent='Quem edita também precisa poder visualizar.';return;}
+   if(!String(fd.get('name')||'').trim()){errorNode.textContent='Informe um nome para a ferramenta.';nameField.focus();return;}
+   const module={
+    name:String(fd.get('name')).trim(),
+    icon:fd.get('icon'),color:fd.get('color'),description:fd.get('description'),
+    projectId:fd.get('projectId')||null,status:fd.get('status'),
+    template:m.id?m.template:fd.get('template'),
+    slaHours:Object.fromEntries(['low','normal','high','critical'].map(key=>[key,Number(fd.get('sla-'+key))])),
+    permissions:{view,edit},notifyOnUpdate:fd.has('notify')
+   };
+   errorNode.textContent='';
+   if(await mutate({action:'saveModule',expectedVersion,...(m.id?{moduleId:m.id}:{}),module},'Aba salva com sucesso.')){
+     bridge.closeModal();screen='builder';draw();
+   }
+ });
 }
 function moduleView(){
  const expectedVersion=data.version;
