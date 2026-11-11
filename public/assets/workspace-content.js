@@ -51,7 +51,7 @@
   function chat(){
     if(chatHubState.moduleId!==module.id)chatHubState={moduleId:module.id,filter:'all',search:'',draft:'',priority:'normal',showAside:false};
     const earlier=$('#workspaceChatInput');if(earlier)chatHubState.draft=earlier.value;
-    const isFocused=earlier===document.activeElement,selection=isFocused?[earlier.selectionStart,earlier.selectionEnd]:null;
+    const isFocused=!!earlier&&earlier===document.activeElement,selection=isFocused?[earlier.selectionStart,earlier.selectionEnd]:null;
     const oldFeed=$('#chatHubFeed');const beforeScroll=oldFeed?.scrollTop||0;
     const stickToEnd=!oldFeed||oldFeed.scrollHeight-oldFeed.scrollTop-oldFeed.clientHeight<90;
     const data=api.data(),me=String(data.actor?.email||'');
