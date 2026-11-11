@@ -180,3 +180,303 @@
 .nv-bento .nb-dot[data-tone=amber]{--swatch:#e5bd69}
 .nv-bento .nb-dot[data-tone=indigo]{--swatch:#8f97fa}
 .nv-bento .nb-dot[data-tone=rose]{--swatch:#ee92b5}
+
+/* Bento Grid UI repair — coherent form controls & clear two-tier card toolbars.
+   Scoped to the custom workspace only; other Nolvya modules are unaffected. */
+.nv-bento .nb-card{
+  min-width:0;
+  overflow:hidden;
+  padding:22px;
+  border-radius:18px;
+}
+.nv-bento .nb-tools{
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  flex-wrap:nowrap;
+  gap:13px;
+  margin:0 0 19px;
+  padding:0 0 16px;
+  border-bottom:1px solid rgba(147,168,207,.20);
+}
+.nv-bento .nb-tools-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  min-height:33px;
+}
+.nv-bento .nb-type-label{
+  font-size:11px;
+  font-weight:850;
+  line-height:1.4;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--nb-accent);
+}
+.nv-bento .nb-order-controls{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:7px;
+}
+.nv-bento .nb-order-controls button{
+  display:grid;
+  place-items:center;
+  flex:0 0 32px;
+  width:32px;
+  height:32px;
+  min-width:32px;
+  padding:0;
+  border-radius:9px;
+  font-size:15px;
+  font-weight:730;
+  color:#c6d5ef;
+  background:#15233a;
+  border:1px solid #415474;
+}
+.nv-bento .nb-order-controls button:hover{
+  color:#fff;
+  border-color:#ac96ee;
+  background:#28355a;
+}
+.nv-bento .nb-order-controls .nb-danger{
+  color:#f1acc2;
+  background:rgba(128,52,80,.12);
+  border-color:rgba(207,108,150,.35);
+  font-size:20px;
+}
+.nv-bento .nb-tools-settings{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  column-gap:22px;
+  row-gap:12px;
+}
+.nv-bento .nb-width-group,
+.nv-bento .nb-color-group{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  min-width:0;
+}
+.nv-bento .nb-width-group>span,
+.nv-bento .nb-color-group>span{
+  color:#98aecf;
+  font-size:10px;
+  font-weight:790;
+  letter-spacing:.1em;
+}
+.nv-bento .nb-width-options,
+.nv-bento .nb-color-options{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.nv-bento .nb-width-options{
+  padding:3px;
+  border:1px solid #374763;
+  border-radius:10px;
+  background:#0a1426;
+}
+.nv-bento .nb-width-options button{
+  min-width:38px;
+  min-height:30px;
+  padding:6px 9px;
+  font-size:11px;
+  line-height:1.2;
+  border:0;
+  border-radius:7px;
+  color:#bac8e2;
+  background:transparent;
+}
+.nv-bento .nb-width-options button[aria-pressed=true]{
+  background:#8065d9;
+  color:#fff;
+  box-shadow:0 2px 9px rgba(96,73,192,.28);
+}
+.nv-bento .nb-color-options{
+  gap:10px;
+  padding:4px 0;
+}
+.nv-bento .nb-color-options .nb-dot{
+  width:18px!important;
+  min-width:18px!important;
+  height:18px!important;
+  border-radius:50%;
+  border:0!important;
+  padding:0!important;
+}
+.nv-bento .nb-color-options .nb-dot[aria-pressed=true]{
+  box-shadow:0 0 0 2px #15213a,0 0 0 4px #d0c0ff;
+}
+.nv-bento .nb-card-body{
+  display:flex;
+  flex-direction:column;
+  gap:13px;
+  min-width:0;
+  width:100%;
+  color:#dae5f7;
+  font-size:13px;
+  line-height:1.65;
+  overflow-wrap:anywhere;
+}
+.nv-bento .nb-card-body :is(input:not([type=checkbox]),textarea,select){
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  box-sizing:border-box;
+  min-height:42px;
+  margin:0;
+  padding:10px 12px;
+  background:#0a1528;
+  color:#ecf3ff;
+  border:1px solid #435778;
+  border-radius:11px;
+  box-shadow:inset 0 1px 1px rgba(0,0,0,.14);
+  font:500 13px/1.5 Inter,system-ui,sans-serif;
+  outline:none;
+  transition:border-color .16s,box-shadow .16s,background .16s;
+  appearance:auto;
+}
+.nv-bento .nb-card-body :is(input:not([type=checkbox]),textarea,select):focus{
+  border-color:#af91f8;
+  background:#111c32;
+  box-shadow:0 0 0 3px rgba(169,135,246,.15);
+}
+.nv-bento .nb-card-body :is(input,textarea)::placeholder{color:#7c92b4;opacity:1}
+.nv-bento .nb-card-body textarea{
+  min-height:126px;
+  resize:vertical;
+  padding:13px 15px;
+  line-height:1.7;
+  font-size:13px;
+}
+.nv-bento .nb-card-body>input[data-bento-field=title],
+.nv-bento .nb-card-heading>input,
+.nv-bento .nb-card-body>input[data-bento-field=text]{
+  font-size:15px;
+  font-weight:740;
+}
+.nv-bento .nb-card-body>small{
+  font-size:10px;
+  font-weight:780;
+  letter-spacing:.1em;
+  color:var(--nb-accent);
+}
+.nv-bento .nb-card-body :is(h2,h3){
+  color:#f3f5ff;
+  line-height:1.4;
+}
+.nv-bento .nb-card-heading{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  margin:0 0 2px;
+}
+.nv-bento .nb-card-heading>input{flex:1;font-size:15px;font-weight:760}
+.nv-bento .nb-card-heading>h3{font-size:15px;margin:0}
+.nv-bento .nb-table{
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  border:1px solid #394d6a;
+  border-radius:12px;
+  background:#0a1528;
+}
+.nv-bento .nb-table table{
+  table-layout:fixed;
+  border-collapse:separate;
+  border-spacing:0;
+  min-width:340px;
+  width:100%;
+}
+.nv-bento .nb-table th,
+.nv-bento .nb-table td{
+  min-width:0;
+  vertical-align:middle;
+  padding:12px;
+  border-bottom:1px solid #2d405e;
+  border-right:1px solid rgba(98,120,159,.20);
+  font-size:12px;
+  line-height:1.5;
+}
+.nv-bento .nb-table th{
+  color:#bccbed;
+  background:#15233c;
+  font-weight:750;
+}
+.nv-bento .nb-table td{color:#d9e6f9;background:#0c172a}
+.nv-bento .nb-table tr:last-child td{border-bottom:0}
+.nv-bento .nb-table th:last-child,
+.nv-bento .nb-table td:last-child{border-right:0}
+.nv-bento .nb-table :is(th,td)>input{
+  width:100%;
+  min-height:38px;
+  padding:9px 10px;
+  font-size:12px;
+  border-radius:8px;
+}
+.nv-bento .nb-inline-actions{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.nv-bento .nb-card-body button{
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:7px;
+  min-height:36px;
+  padding:9px 13px;
+  border:1px solid #50658a;
+  border-radius:9px;
+  background:#1b2b48;
+  color:#d9e8ff;
+  font-size:11.5px;
+  font-weight:760;
+  cursor:pointer;
+}
+.nv-bento .nb-card-body button:hover{border-color:#af93fa;background:#2a365d}
+.nv-bento .nb-shortcut-edit{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  align-items:start;
+  gap:10px;
+  margin:0;
+}
+.nv-bento .nb-shortcut-edit>*{min-width:0}
+.nv-bento .nb-shortcuts{display:flex;flex-direction:column;gap:10px}
+.nv-bento .nb-card-body>label{display:flex;flex-direction:column;gap:8px;font-size:11px;font-weight:750;color:#a8bcdb}
+.nv-bento .nb-callout{align-items:flex-start;gap:15px}
+.nv-bento .nb-callout>textarea{flex:1;min-height:130px}
+.nv-bento .nb-code{width:100%;min-width:0}
+.nv-bento .nb-code>textarea{min-height:180px;background:#08101f;font-family:ui-monospace,Consolas,monospace}
+.nv-bento .nb-task{gap:12px;padding:11px 12px;min-height:48px}
+.nv-bento .nb-task>input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;accent-color:#aa8ef6}
+.nv-bento .nb-task input:not([type=checkbox]){flex:1;min-width:0}
+.nv-bento .nb-kpi-value{font-size:clamp(29px,3.5vw,43px);font-weight:850;margin:0}
+.nv-bento .nb-kpi-value input{font-size:26px;font-weight:790}
+.nv-bento .nb-dock{gap:10px;align-items:center}
+.nv-bento .nb-dock>button{min-height:36px;padding:9px 12px;font-size:11px}
+.nv-bento .nb-dock label{font-size:11px}
+.nv-bento .nb-dock select{min-height:38px;font-size:11px}
+@media(max-width:1150px){
+ .nv-bento .nb-tools-settings{column-gap:16px}
+ .nv-bento .nb-color-options{gap:8px}
+}
+@media(max-width:720px){
+ .nv-bento .nb-card{padding:17px}
+ .nv-bento .nb-tools{gap:12px}
+ .nv-bento .nb-tools-settings{align-items:flex-start;justify-content:flex-start;gap:12px 22px}
+ .nv-bento .nb-order-controls button{width:34px;height:34px;flex-basis:34px}
+ .nv-bento .nb-shortcut-edit{grid-template-columns:minmax(0,1fr)}
+ .nv-bento .nb-table th,.nv-bento .nb-table td{padding:8px}
+ .nv-bento .nb-inline-actions button{flex:1}
+}

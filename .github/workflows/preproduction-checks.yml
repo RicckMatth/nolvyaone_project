@@ -70,6 +70,7 @@ jobs:
           node --check public/assets/operations.js
           php tests/operations_test.php
           node --check public/assets/workspace-content.js
+          node --test tests/bento_visual_contract.test.cjs
           php tests/workspace_content_test.php
           node --test tests/cover_customization_contract.test.cjs
           node --check public/assets/auth-cosmos.js

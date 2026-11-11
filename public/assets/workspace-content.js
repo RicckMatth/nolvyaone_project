@@ -40,7 +40,7 @@
    if(b.type==='kpi')body=`<small>INDICADOR MANUAL</small>${edit?input('title',b.title):`<h3>${esc(b.title)}</h3>`}${edit?input('value',b.value):`<strong class="nb-kpi-value">${esc(b.value)}</strong>`}${edit?input('subtitle',b.subtitle):`<p>${esc(b.subtitle)}</p>`}`;
    else if(b.type==='table'){
     const cols=b.columns||['Item'],rows=b.rows||[];
-    body=`${edit?input('title',b.title):`<h3>${esc(b.title)}</h3>`}<div class="nb-table"><table><thead><tr>${cols.map((c,j)=>`<th>${edit?`<input data-bento-col="${j}" data-index="${i}" value="${esc(c)}" maxlength="80">`:esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,j)=>`<tr>${cols.map((_,k)=>`<td>${edit?`<input data-bento-cell="${j}:${k}" data-index="${i}" maxlength="250" value="${esc(r[k]||'')}">`:esc(r[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${edit?`<button data-bento="row" data-index="${i}" type="button">+ Linha</button><button data-bento="column" data-index="${i}" type="button">+ Coluna</button>`:''}`;
+    body=`<div class="nb-card-heading">${edit?input('title',b.title):`<h3>${esc(b.title)}</h3>`}</div><div class="nb-table"><table><thead><tr>${cols.map((c,j)=>`<th>${edit?`<input data-bento-col="${j}" data-index="${i}" value="${esc(c)}" maxlength="80">`:esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,j)=>`<tr>${cols.map((_,k)=>`<td>${edit?`<input data-bento-cell="${j}:${k}" data-index="${i}" maxlength="250" value="${esc(r[k]||'')}">`:esc(r[k]||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${edit?`<div class="nb-inline-actions"><button data-bento="row" data-index="${i}" type="button">+ Adicionar linha</button><button data-bento="column" data-index="${i}" type="button">+ Adicionar coluna</button></div>`:''}`;
    }else if(b.type==='shortcuts'){
     const options=(api.data().modules||[]).filter(m=>m.id!==module.id&&m.status==='published'&&api.can(m));
     body=`${edit?input('title',b.title):`<h3>${esc(b.title)}</h3>`}${(b.links||[]).map((l,j)=>edit?`<div class="nb-shortcut-edit"><input data-bento-label="${j}" data-index="${i}" maxlength="100" value="${esc(l.label)}"><select data-bento-dest="${j}" data-index="${i}"><option value="">Selecione uma aba</option>${options.map(m=>`<option value="${esc(m.id)}" ${l.moduleId===m.id?'selected':''}>${esc(m.name)}</option>`).join('')}</select></div>`:(options.some(m=>m.id===l.moduleId)?`<button type="button" data-enterprise="open" data-id="${esc(l.moduleId)}">${esc(l.label||'Abrir aba')} ↗</button>`:'')).join('')}${edit?`<button type="button" data-bento="link" data-index="${i}">+ Atalho</button>`:''}`;
@@ -52,8 +52,24 @@
    else if(b.type==='divider')body='<hr>';
    else if(b.type==='links'||b.type==='image')body=edit?`<label>Texto/legenda${input('text',b.text)}</label><label>URL HTTPS<input type="url" data-bento-field="url" data-index="${i}" value="${esc(b.url||'')}"></label>`:block(b);
    else body=edit?input('text',b.text,true):block(b);
-   const bar=edit?`<div class="nb-tools"><span>${esc(b.type)}</span><div>${[[4,'⅓'],[6,'½'],[12,'100%']].map(([n,label])=>`<button type="button" data-bento="width" data-index="${i}" data-size="${n}" aria-pressed="${span===n}">${label}</button>`).join('')}</div>${['purple','cyan','emerald','amber','indigo','rose'].map(c=>`<button type="button" class="nb-dot" data-bento="color" data-index="${i}" data-tone="${c}" aria-label="Cor ${c}" aria-pressed="${color===c}"></button>`).join('')}<button type="button" data-workspace="up" data-index="${i}" ${i===0?'disabled':''}>↑</button><button type="button" data-workspace="down" data-index="${i}" ${i===draft.length-1?'disabled':''}>↓</button><button type="button" data-workspace="remove" data-index="${i}">×</button></div>`:'';
-   return `<article class="nb-card nb-span-${span} nb-color-${color}">${bar}<div class="nb-content">${body}</div></article>`;
+   const bar=edit?`<div class="nb-tools">
+     <div class="nb-tools-head"><span class="nb-type-label">${esc({heading:'Título',text:'Texto',callout:'Destaque',checklist:'Checklist',links:'Link',image:'Imagem',divider:'Divisor',kpi:'Indicador KPI',table:'Tabela',shortcuts:'Atalhos',code:'Código'}[b.type]||'Bloco')}</span>
+       <div class="nb-order-controls" role="group" aria-label="Mover ou remover bloco">
+         <button type="button" data-workspace="up" data-index="${i}" title="Mover para cima" aria-label="Mover para cima" ${i===0?'disabled':''}>↑</button>
+         <button type="button" data-workspace="down" data-index="${i}" title="Mover para baixo" aria-label="Mover para baixo" ${i===draft.length-1?'disabled':''}>↓</button>
+         <button type="button" class="nb-danger" data-workspace="remove" data-index="${i}" title="Remover bloco" aria-label="Remover bloco">×</button>
+       </div>
+     </div>
+     <div class="nb-tools-settings">
+       <div class="nb-width-group" role="group" aria-label="Largura do bloco"><span>LARGURA</span><div class="nb-width-options">
+         ${[[4,'⅓'],[6,'½'],[12,'Total']].map(([n,label])=>`<button type="button" data-bento="width" data-index="${i}" data-size="${n}" title="Largura ${label}" aria-pressed="${span===n}">${label}</button>`).join('')}
+       </div></div>
+       <div class="nb-color-group" role="group" aria-label="Cor de destaque"><span>COR</span><div class="nb-color-options">
+         ${[['purple','Roxo'],['cyan','Ciano'],['emerald','Verde'],['amber','Âmbar'],['indigo','Índigo'],['rose','Rosa']].map(([c,name])=>`<button type="button" class="nb-dot" data-bento="color" data-index="${i}" data-tone="${c}" aria-label="${name}" title="${name}" aria-pressed="${color===c}"></button>`).join('')}
+       </div></div>
+     </div>
+    </div>`:'';
+   return `<article class="nb-card nb-span-${span} nb-color-${color}">${bar}<div class="nb-card-body">${body}</div></article>`;
   }
   function panelRender(){
    const allowed=api.can(module,'edit'),editingNow=editing&&!bentoPreview;
