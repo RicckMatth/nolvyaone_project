@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 [[ "${DB_DATABASE:-}" == nolvya_test && "${DB_HOST:-}" == 127.0.0.1 ]] || { echo 'Use somente o banco descartável do CI.'; exit 1; }
+# Apenas o servidor PHP descartável do CI recebe o perfil TI Admin da conta fixture.
+export NOLVYA_TI_ADMIN_EMAIL_SHA256="$(printf '%s' 'owner@example.test' | sha256sum | cut -d' ' -f1)"
 tmp=$(mktemp -d)
 php -r 'require "app/Auth.php"; $q=db()->prepare("UPDATE users SET password_hash=? WHERE email=?"); $q->execute([password_hash("nolvya-fixture-2026",PASSWORD_DEFAULT),"owner@example.test"]);'
 php -d session.save_path="$tmp" -S 127.0.0.1:8094 -t public > "$tmp/server.log" 2>&1 &
@@ -19,6 +21,12 @@ curl -fsS -b "$tmp/cookies" "$base/" -o "$tmp/index.html"
 csrf=$(python3 -c 'import re,sys;print(re.search(r"\"csrf\":\"([a-f0-9]+)\"",open(sys.argv[1]).read())[1])' "$tmp/index.html")
 test "$(curl -sS -o /dev/null -w '%{http_code}' -b "$tmp/cookies" -H 'Content-Type: application/json' -d '{}' "$api")" = 403
 curl -fsS -b "$tmp/cookies" "$api" -o "$tmp/state.json"
+python3 - "$tmp/state.json" <<'PY'
+import json,sys
+state=json.load(open(sys.argv[1]))
+assert state['actor']['role']=='ti_admin', 'HTTP fixture did not authenticate as TI Admin'
+assert state['tickets'], 'Expected a TI Admin-visible ticket'
+PY
 read -r ticket version < <(python3 -c 'import json,sys;s=json.load(open(sys.argv[1]));print(s["tickets"][0]["id"],s["version"])' "$tmp/state.json")
 printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j9U0AAAAASUVORK5CYII=' | base64 -d > "$tmp/print.png"
 curl -fsS -b "$tmp/cookies" -H "X-CSRF-Token: $csrf" -F "print=@$tmp/print.png" -F "ticketId=$ticket" -F "version=$version" "$base/api/enterprise-file.php?workspaceId=ws-team" -o "$tmp/upload.json"
