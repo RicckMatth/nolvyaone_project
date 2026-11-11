@@ -163,7 +163,7 @@ function scheduleTransition(array $state, array $context, array $input, int $now
     $employees = [];
     foreach ($drafts as $row) {
         if (!isset($context['members'][$row['employee']])) throw new DomainException('Um colaborador saiu do espaço. Revise o rascunho.');
-        $employeeContext = ['email'=>$row['employee'], 'baseRole'=>$context['members'][$row['employee']] === 'manager' ? 'manager' : 'user'];
+        $employeeContext = ['email'=>$row['employee'], 'baseRole'=>$context['members'][$row['employee']] === 'manager' ? 'manager' : 'user', 'tiAdmin'=>($row['employee']===$context['email'] && ($context['tiAdmin']??false)===true) || enterpriseIsPrimaryTiAdminEmail($row['employee'])];
         if (!enterpriseAllowed($module, enterpriseRole($employeeContext, $state), 'view')) {
             throw new DomainException('Há colaboradores sem acesso à ferramenta. Revise as permissões da aba antes de publicar.');
         }

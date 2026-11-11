@@ -8,7 +8,7 @@ function operationsRecipientAllowed(array $state,array $context,array $module,st
     $access=$state['memberAccess'][$email]??[];
     if(($access['blocked']??false)===true)return false;
     if($module['projectId']!==null&&isset($access['projects'])&&!in_array($module['projectId'],$access['projects'],true))return false;
-    $role=($state['roles'][$email]??'')==='ti_admin'?'ti_admin':($context['members'][$email]==='manager'?'manager':(($state['roles'][$email]??'user')==='it'?'it':'user'));
+    $role=(enterpriseIsPrimaryTiAdminEmail($email)||($state['roles'][$email]??'')==='ti_admin')?'ti_admin':($context['members'][$email]==='manager'?'manager':(($state['roles'][$email]??'user')==='it'?'it':'user'));
     return enterpriseAllowed($module,$role,'view');
 }
 

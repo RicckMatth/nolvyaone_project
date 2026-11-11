@@ -43,7 +43,7 @@ $png=base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8
 $saved=enterpriseAttach($pdo,$ownerId,'ws-team',['version'=>$saved['version'],'ticketId'=>$tid],$png);
 checkTeam(count($saved['tickets'][0]['attachments'])===1,'Attachment metadata not saved.');
 $file=$saved['tickets'][0]['attachments'][0];$q=$pdo->prepare('SELECT payload FROM enterprise_attachments WHERE id=?');$q->execute([$file['id']]);checkTeam($q->fetchColumn()===$png,'Private attachment bytes changed.');
-$saved=enterpriseSave($pdo,$ownerId,'ws-team',['version'=>$saved['version'],'action'=>'updateTicket','moduleId'=>$mid,'ticketId'=>$tid,'status'=>'resolved','assignee'=>'manager@example.test','message'=>'Conectividade restaurada']);
+$saved=enterpriseSave($pdo,$ownerId,'ws-team',['version'=>$saved['version'],'action'=>'updateTicket','moduleId'=>$mid,'ticketId'=>$tid,'status'=>'resolved','assignee'=>'owner@example.test','message'=>'Conectividade restaurada']);
 checkTeam($saved['tickets'][0]['resolvedAt']!==null,'Resolution missing.');
 $saved=enterpriseSave($pdo,$ownerId,'ws-team',['version'=>$saved['version'],'action'=>'saveSnippet','moduleId'=>$mid,'title'=>'Diagnóstico','language'=>'bash','description'=>'Checar rede','code'=>'ip route']);
 checkTeam($saved['snippets'][0]['code']==='ip route','Snippet not persisted.');

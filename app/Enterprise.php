@@ -11,6 +11,10 @@ function enterpriseEmpty(): array {
     return ['schema'=>1, 'modules'=>[], 'roles'=>[], 'notifications'=>[], 'receipts'=>[], 'audit'=>[], 'tickets'=>[], 'snippets'=>[], 'shifts'=>[], 'qualityReviews'=>[], 'memberAccess'=>[], 'operationMessages'=>[], 'stations'=>[]];
 }
 
+function enterpriseIsPrimaryTiAdminEmail(string $email): bool {
+    return hash_equals(config('NOLVYA_TI_ADMIN_EMAIL_SHA256','8e735962d0e6df8ae73e483b9097ae14982994de9f329a52eac6f39630c28e3f'), hash('sha256',strtolower(trim($email))));
+}
+
 // Resolve ownership and membership from trusted persisted data on every request.
 function enterpriseContext(PDO $pdo, int $uid, string $wid): array {
     validId($wid);
@@ -36,7 +40,7 @@ function enterpriseContext(PDO $pdo, int $uid, string $wid): array {
     $members[teamEmail($pdo, $owner)] = 'manager';
     return ['uid'=>$uid, 'email'=>$email, 'owner'=>$owner, 'workspaceId'=>$wid,
         // Admin bootstrap: authenticated account email from users table, never a client claim.
-        'tiAdmin'=>hash_equals(config('NOLVYA_TI_ADMIN_EMAIL_SHA256','8e735962d0e6df8ae73e483b9097ae14982994de9f329a52eac6f39630c28e3f'),hash('sha256',$email)),
+        'tiAdmin'=>enterpriseIsPrimaryTiAdminEmail($email),
         'baseRole'=>$role, 'members'=>$members,
         'projects'=>array_values(array_filter($state['projects'], fn($p)=>$p['workspaceId']===$wid))];
 }
@@ -94,7 +98,7 @@ function enterpriseView(array $context, array $saved): array {
     $members = [];
     if ($role === 'ti_admin') foreach ($context['members'] as $email=>$legacy) {
         $assigned=($state['roles'][$email]??'user');
-        $members[] = ['email'=>$email,'role'=>$email===$context['email']?'ti_admin':($assigned==='ti_admin'?'ti_admin':($legacy==='manager'?'manager':($assigned==='it'?'it':'user')))];
+        $members[] = ['email'=>$email,'role'=>($email===$context['email']||enterpriseIsPrimaryTiAdminEmail($email)||$assigned==='ti_admin')?'ti_admin':($legacy==='manager'?'manager':($assigned==='it'?'it':'user'))];
     }
     return ['ok'=>true, 'schema'=>1, 'version'=>$saved['version'], 'workspaceId'=>$context['workspaceId'],
         'actor'=>['email'=>$context['email'],'role'=>$role], 'modules'=>$modules,
