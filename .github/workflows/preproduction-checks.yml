@@ -58,6 +58,7 @@ jobs:
           node --check public/assets/app.js
           node --check public/assets/enterprise.js
           node --test tests/enterprise_phase1.test.cjs
+          node --test tests/ti_admin_rbac.test.cjs
           php tests/enterprise_phase1_test.php
           node --check public/assets/helpdesk.js
           node --check public/assets/code-highlight.js

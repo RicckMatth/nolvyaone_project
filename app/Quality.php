@@ -8,7 +8,7 @@ function qualityView(array $state,array $modules,array $context,string $role): a
     foreach($state['qualityReviews']??[] as $review) {
         $module=$visible[$review['moduleId']]??null;
         if(!$module || $module['template']!=='quality')continue;
-        if($role==='manager')$reviews[]=$review;
+        if(in_array($role,['manager','ti_admin'],true))$reviews[]=$review;
         elseif($module['status']==='published' && $review['status']==='published' && $review['employee']===$context['email'])$reviews[]=$review;
     }
     return ['qualityReviews'=>$reviews];
@@ -31,7 +31,7 @@ function qualityTransition(array $state,array $context,array $input,int $now): a
         $state['qualityReviews'][$index]['acknowledgedBy']=$context['email'];
         $state['qualityReviews'][$index]['response']=checkedText($input['response']??'',2000);
     } else {
-        if($role!=='manager')throw new DomainException('Apenas Gestores avaliam e publicam monitorias.');
+        if(!in_array($role,['manager','ti_admin'],true))throw new DomainException('Apenas Gestores avaliam e publicam monitorias.');
         if($action==='saveQualityReview') {
             if($index!==null && $state['qualityReviews'][$index]['status']!=='draft')throw new DomainException('Avaliações publicadas não podem ser alteradas.');
             if($index===null && count($state['qualityReviews'])>=2000)throw new InvalidArgumentException('Limite de avaliações atingido.');

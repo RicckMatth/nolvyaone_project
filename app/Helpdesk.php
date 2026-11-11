@@ -7,7 +7,7 @@ function helpdeskModule(array $state, string $id): ?array {
 }
 
 function helpdeskStaff(array $module, string $role): bool {
-    return in_array($role,['it','manager'],true) && enterpriseAllowed($module,$role,'edit');
+    return in_array($role,['it','manager','ti_admin'],true) && enterpriseAllowed($module,$role,'edit');
 }
 
 function helpdeskTicketAllowed(array $ticket, array $module, array $context, string $role): bool {
@@ -20,8 +20,8 @@ function helpdeskView(array $context, array $state, array $modules, string $role
     $projectIds=array_column($context['projects'],'id');
     foreach ($state['tickets']??[] as $t) if(isset($visible[$t['moduleId']]) && in_array($t['projectId'],$projectIds,true) && helpdeskTicketAllowed($t,$visible[$t['moduleId']],$context,$role)) $tickets[]=$t;
     foreach ($state['snippets']??[] as $s) if(!$s['archived'] && isset($visible[$s['moduleId']])) $snippets[]=$s;
-    if(in_array($role,['it','manager'],true)) foreach($context['members'] as $email=>$legacy) {
-        if($legacy==='manager'||($state['roles'][$email]??'')==='it')$technicians[]=$email;
+    if($role==='ti_admin') foreach($context['members'] as $email=>$legacy) {
+        if($email===$context['email']||($state['roles'][$email]??'')==='ti_admin')$technicians[]=$email;
     }
     return ['tickets'=>$tickets,'snippets'=>$snippets,'technicians'=>$technicians];
 }
@@ -88,7 +88,7 @@ function helpdeskTransition(array $state,array $context,array $input,int $now): 
                 $assignee=$input['assignee']??null;
                 if($assignee!==null) {
                     if(!is_string($assignee)||!isset($context['members'][$assignee]))throw new InvalidArgumentException('Técnico fora do espaço.');
-                    $assignedRole=$context['members'][$assignee]==='manager'?'manager':(($state['roles'][$assignee]??'')==='it'?'it':'user');
+                    $assignedRole=($assignee===$context['email'] && $role==='ti_admin')||($state['roles'][$assignee]??'')==='ti_admin' ? 'ti_admin' : ($context['members'][$assignee]==='manager'?'manager':(($state['roles'][$assignee]??'')==='it'?'it':'user'));
                     if(!helpdeskStaff($module,$assignedRole))throw new InvalidArgumentException('O responsável precisa ser TI ou Gestor com edição neste módulo.');
                 }
                 $message=trim(checkedText($input['message']??'',5000));

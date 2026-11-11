@@ -35,20 +35,21 @@ function enterpriseContext(PDO $pdo, int $uid, string $wid): array {
     $members = teamMembersFromWorkspace($workspace);
     $members[teamEmail($pdo, $owner)] = 'manager';
     return ['uid'=>$uid, 'email'=>$email, 'owner'=>$owner, 'workspaceId'=>$wid,
+        // Admin bootstrap: authenticated account email from users table, never a client claim.
+        'tiAdmin'=>hash_equals(config('NOLVYA_TI_ADMIN_EMAIL_SHA256','8e735962d0e6df8ae73e483b9097ae14982994de9f329a52eac6f39630c28e3f'),hash('sha256',$email)),
         'baseRole'=>$role, 'members'=>$members,
         'projects'=>array_values(array_filter($state['projects'], fn($p)=>$p['workspaceId']===$wid))];
 }
 
 function enterpriseRole(array $context, array $state): string {
+    if (($context['tiAdmin'] ?? false) === true || ($state['roles'][$context['email']] ?? '') === 'ti_admin') return 'ti_admin';
     if ($context['baseRole'] === 'manager') return 'manager';
     return ($state['roles'][$context['email']] ?? 'user') === 'it' ? 'it' : 'user';
 }
 
 function enterpriseAllowed(array $module, string $role, string $capability): bool {
-    if ($role === 'manager') return true;
-    if (($module['status'] ?? '') !== 'published') return false;
-    $view = in_array($role, $module['permissions']['view'] ?? [], true);
-    return $view && ($capability === 'view' || in_array($role, $module['permissions']['edit'] ?? [], true));
+    // Previously published or legacy module permissions cannot bypass TI Admin isolation.
+    return $role === 'ti_admin' && ($module['status'] ?? '') !== 'archived';
 }
 
 function enterpriseLoad(PDO $pdo, array $context, bool $lock = false): array {
@@ -69,6 +70,14 @@ function enterpriseView(array $context, array $saved): array {
     $state = $saved['state'];
     $context = operationsContext($context,$state);
     $role = enterpriseRole($context, $state);
+    if ($role !== 'ti_admin') return [
+        'ok'=>true,'schema'=>1,'version'=>$saved['version'],'workspaceId'=>$context['workspaceId'],
+        'actor'=>['email'=>$context['email'],'role'=>$role],
+        'modules'=>[],'notifications'=>[],'members'=>[],'audit'=>[],'tickets'=>[],
+        'snippets'=>[],'technicians'=>[],'shifts'=>[],'qualityReviews'=>[],
+        'operationMessages'=>[],'stations'=>[],'memberAccess'=>[],'chatMessages'=>[],
+        'pollSeconds'=>10
+    ];
     $projectIds = array_column($context['projects'], 'id');
     $modules = array_values(array_filter($state['modules'], fn($m)=>
         ($m['projectId'] === null || in_array($m['projectId'], $projectIds, true)) &&
@@ -83,13 +92,14 @@ function enterpriseView(array $context, array $saved): array {
         $notifications[] = $n;
     }
     $members = [];
-    if ($role === 'manager') foreach ($context['members'] as $email=>$legacy) {
-        $members[] = ['email'=>$email,'role'=>$legacy==='manager'?'manager':(($state['roles'][$email]??'user')==='it'?'it':'user')];
+    if ($role === 'ti_admin') foreach ($context['members'] as $email=>$legacy) {
+        $assigned=($state['roles'][$email]??'user');
+        $members[] = ['email'=>$email,'role'=>$email===$context['email']?'ti_admin':($assigned==='ti_admin'?'ti_admin':($legacy==='manager'?'manager':($assigned==='it'?'it':'user')))];
     }
     return ['ok'=>true, 'schema'=>1, 'version'=>$saved['version'], 'workspaceId'=>$context['workspaceId'],
         'actor'=>['email'=>$context['email'],'role'=>$role], 'modules'=>$modules,
         'notifications'=>$notifications, 'members'=>$members,
-        'audit'=>$role==='manager'?array_slice(array_reverse($state['audit']),0,50):[],
+        'audit'=>$role==='ti_admin'?array_slice(array_reverse($state['audit']),0,50):[],
         'pollSeconds'=>10] + helpdeskView($context,$state,$modules,$role) + scheduleView($state,$modules,$context,$role) + qualityView($state,$modules,$context,$role) + operationsView($context,$state,$modules,$role) + workspaceChatView($state,$modules);
 }
 
@@ -112,12 +122,11 @@ function enterpriseModule(array $raw, array $context, ?array $existing, int $now
     $permissions = [];
     foreach (['view','edit'] as $key) {
         $list = $raw['permissions'][$key] ?? [];
-        if (!is_array($list) || !array_is_list($list) || count($list)>3) throw new InvalidArgumentException('Permissões inválidas.');
-        foreach($list as $profile)if(!in_array($profile,['user','it','manager'],true))throw new InvalidArgumentException('Perfil inválido.');
-        $permissions[$key] = array_values(array_unique([...$list,'manager']));
+        if (!is_array($list) || !array_is_list($list) || count($list)>4) throw new InvalidArgumentException('Permissões inválidas.');
+        foreach($list as $profile)if(!in_array($profile,['user','it','manager','ti_admin'],true))throw new InvalidArgumentException('Perfil inválido.');
+        // Always store exclusive TI Admin access, even if older clients submit broad lists.
+        $permissions[$key] = ['ti_admin'];
     }
-    if (in_array('user', $permissions['edit'], true)) throw new InvalidArgumentException('Usuários não podem editar a estrutura ou conteúdo das abas.');
-    if (in_array($template,['quality','operations'],true) && in_array('it',$permissions['edit'],true)) throw new InvalidArgumentException('Apenas Gestores administram este módulo.');
     if (array_diff($permissions['edit'], $permissions['view'])) throw new InvalidArgumentException('Quem edita também precisa poder visualizar.');
     return ['id'=>$existing['id'] ?? bin2hex(random_bytes(16)), 'workspaceId'=>$context['workspaceId'],
         'projectId'=>$projectId, 'template'=>$template, 'slaHours'=>$sla, 'name'=>$name,
@@ -133,6 +142,7 @@ function enterpriseTransition(array $state, array $context, array $input, ?int $
     $context = operationsContext($context,$state);
     $role = enterpriseRole($context, $state);
     $action = $input['action'] ?? '';
+    if ($role !== 'ti_admin') throw new DomainException('Somente TI Admin pode acessar e modificar as ferramentas deste espaço.');
     if(in_array($action,['saveBlocks','sendChatMessage'],true))return workspaceContentTransition($state,$context,$input,$now);
     if (in_array($action,SCHEDULE_ACTIONS,true)) return scheduleTransition($state,$context,$input,$now);
     if (in_array($action,QUALITY_ACTIONS,true)) return qualityTransition($state,$context,$input,$now);
@@ -141,7 +151,7 @@ function enterpriseTransition(array $state, array $context, array $input, ?int $
     $index = null;
     foreach ($state['modules'] as $i=>$m) if ($m['id'] === ($input['moduleId'] ?? null)) $index = $i;
     $module = $index !== null ? $state['modules'][$index] : null;
-    if (in_array($action,['saveModule','archiveModule','assignRole'],true) && $role !== 'manager') throw new DomainException('Apenas Gestores podem configurar ferramentas e perfis.');
+    if (in_array($action,['saveModule','archiveModule','assignRole'],true) && $role !== 'ti_admin') throw new DomainException('Apenas TI Admin pode configurar ferramentas e perfis.');
     if ($action === 'saveModule') {
         if (isset($input['moduleId']) && (!$module || $module['status']==='archived')) throw new InvalidArgumentException('Aba indisponível.');
         if (!$module && count($state['modules']) >= 150) throw new InvalidArgumentException('Limite de 150 abas por espaço.');
@@ -163,7 +173,7 @@ function enterpriseTransition(array $state, array $context, array $input, ?int $
     } elseif ($action === 'assignRole') {
         $email = $input['email'] ?? '';
         if (!is_string($email) || !isset($context['members'][$email]) || $context['members'][$email]==='manager') throw new DomainException('Gestores existentes são administrados pelo proprietário do espaço.');
-        if (!in_array($input['role'] ?? '', ['user','it'],true)) throw new InvalidArgumentException('Perfil inválido.');
+        if (!in_array($input['role'] ?? '', ['user','it','ti_admin'],true)) throw new InvalidArgumentException('Perfil inválido.');
         $state['roles'][$email] = $input['role'];
     } elseif ($action === 'markRead') {
         $ids = $input['ids'] ?? [];
@@ -194,6 +204,8 @@ function enterpriseTransition(array $state, array $context, array $input, ?int $
 function enterpriseSave(PDO $pdo, int $uid, string $wid, array $input): array {
     $context = enterpriseContext($pdo,$uid,$wid);
     if (!is_int($input['version'] ?? null) || $input['version'] < 0) throw new InvalidArgumentException('Versão inválida.');
+    // Deny non-admin writes even before bootstrap DDL or row creation.
+    if (enterpriseRole($context,enterpriseLoad($pdo,$context)['state']) !== 'ti_admin') throw new DomainException('Acesso exclusivo ao TI Admin.');
     // DDL is additive, outside transactions and restricted to a real manager's first write.
     if (enterpriseLoad($pdo,$context)['version'] === 0) {
         if ($context['baseRole'] !== 'manager') throw new DomainException('O Gestor precisa ativar as ferramentas primeiro.');

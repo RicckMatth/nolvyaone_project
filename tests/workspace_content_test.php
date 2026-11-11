@@ -14,9 +14,11 @@ epCheck($state['modules'][0]['blocks'][0]['text']==='Preservar conteúdo','Confi
 $chat=$module;$chat['template']='chat';
 $state=enterpriseTransition($state,$context,['action'=>'saveModule','module'=>$chat],300);
 $cid=$state['modules'][1]['id'];
-$state=enterpriseTransition($state,$user,['action'=>'sendChatMessage','moduleId'=>$cid,'body'=>'Olá','sender'=>'forged'],400);
-epCheck($state['chatMessages'][0]['sender']===$user['email'],'Spoofed chat author.');
-epCheck(count(enterpriseView($user,['version'=>1,'state'=>$state])['chatMessages'])===1,'Chat not visible.');
+epDenied(fn()=>enterpriseTransition($state,$user,['action'=>'sendChatMessage','moduleId'=>$cid,'body'=>'Olá','sender'=>'forged'],400));
+$state=enterpriseTransition($state,$context,['action'=>'sendChatMessage','moduleId'=>$cid,'body'=>'Olá','sender'=>'forged'],400);
+epCheck($state['chatMessages'][0]['sender']===$context['email'],'Spoofed chat author.');
+epCheck(count(enterpriseView($context,['version'=>1,'state'=>$state])['chatMessages'])===1,'TI Admin chat not visible.');
+epCheck(enterpriseView($user,['version'=>1,'state'=>$state])['chatMessages']===[],'Chat leaked to user.');
 $chat['status']='hidden';$state=enterpriseTransition($state,$context,['action'=>'saveModule','moduleId'=>$cid,'module'=>$chat],500);
 epCheck(enterpriseView($user,['version'=>1,'state'=>$state])['chatMessages']===[],'Hidden chat leaked.');
 epDenied(fn()=>enterpriseTransition($state,$user,['action'=>'sendChatMessage','moduleId'=>$cid,'body'=>'blocked'],600));

@@ -1,19 +1,19 @@
 /* Nolvya Enterprise Phase 1. Server identity and permissions remain authoritative. */
 (()=>{'use strict';
 const bridge=window.NolvyaBridge;if(!bridge)return;
-const roles={user:'Usuário',it:'TI',manager:'Gestor'};
+const roles={user:'Usuário',it:'TI',manager:'Gestor',ti_admin:'TI Admin'};
 const templates=[['chat','Chat da equipe','Conversa compartilhada com os membros do canal.',5],['custom','Aba customizada','Conteúdo e procedimentos do seu espaço.',1],['helpdesk','Central de Chamados','Fila de atendimento e base técnica.',2],['codekb','Repositório Técnico & Snippets','Procedimentos, scripts e configurações.',2],['schedules','Escalas e Pausas','Turnos, folgas e janelas de descanso.',3],['quality','Qualidade e Feedback','Monitoria e ciência do colaborador.',4],['operations','Gestão da Operação','Acessos, comunicados e mapa de PAs.',5]];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data=null,workspaceId=null,loading=null,busy=false,simulation=null,screen=null,moduleId=null,error='',dirty=false,pending=null;
 const now=()=>Date.now(),id=()=>crypto.randomUUID(),date=t=>new Date(t).toLocaleString('pt-BR');
 const role=()=>simulation||data?.actor.role||'user';
-const manager=()=>data?.actor.role==='manager'&&role()==='manager';
-const can=(m,cap='view')=>data&&m&&m.status!=='archived'&&(role()==='manager'||(m.status==='published'&&m.permissions.view.includes(role())&&(cap==='view'||m.permissions.edit.includes(role()))));
+const manager=()=>data?.actor.role==='ti_admin'&&role()==='ti_admin';
+const can=(m,cap='view')=>!!(manager()&&m&&m.status!=='archived');
 const modules=()=>data?.modules.filter(m=>can(m))||[];
 function visibleTickets(){const available=new Map(modules().map(m=>[m.id,m]));return data?.tickets?.filter(t=>{const m=available.get(t.moduleId);return m&&(t.requester===data.actor.email||can(m,'edit'));})||[];}
 function notifications(){const published=new Map(modules().filter(m=>m.status==='published').map(m=>[m.id,m])),ticketIds=new Set(visibleTickets().map(t=>t.id));return data?.notifications.filter(n=>{const m=published.get(n.moduleId);return m&&(!n.recipients||n.recipients.includes(data.actor.email))&&(!n.recipient||n.recipient===data.actor.email||(n.recipient==='staff'&&can(m,'edit')))&&(!n.ticketId||ticketIds.has(n.ticketId));})||[];}
 const context=()=>bridge.context();
-const empty=wid=>({ok:true,schema:1,version:0,workspaceId:wid,actor:{email:'demonstracao@local.test',role:'manager'},modules:[],tickets:[],snippets:[],technicians:['demonstracao@local.test'],notifications:[],members:[],audit:[],pollSeconds:10});
+const empty=wid=>({ok:true,schema:1,version:0,workspaceId:wid,actor:{email:'demonstracao@local.test',role:'user'},modules:[],tickets:[],snippets:[],technicians:['demonstracao@local.test'],notifications:[],members:[],audit:[],pollSeconds:10});
 window.NoviaState=Object.freeze({get snapshot(){return structuredClone({schema:1,workspaceId,actor:data?.actor||null,simulation,modules:modules(),tickets:visibleTickets(),snippets:data?.snippets?.filter(s=>modules().some(m=>m.id===s.moduleId)&&!s.archived)||[],notifications:notifications(),version:data?.version||0});}});
 
 async function load(force=false){
@@ -31,14 +31,14 @@ async function load(force=false){
   if(data&&next.version<data.version)return data;
   if(data&&data.actor.role!==next.actor.role){dirty=false;pending=null;data=next;simulation=null;error='Seu perfil foi atualizado pelo Gestor. Confira as permissões atuais.';chrome();if(screen)draw();return next;}
   if(dirty&&data&&data.version!==next.version){pending=next;error='Há uma atualização em outra sessão. Copie seu texto e recarregue antes de salvar.';}
-  else{const changed=!data||data.version!==next.version||data.actor.role!==next.actor.role;data=next;if(data.actor.role!=='manager')simulation=null;error='';chrome();if(changed&&screen&&!dirty)draw();}
+  else{const changed=!data||data.version!==next.version||data.actor.role!==next.actor.role;data=next;if(data.actor.role!=='ti_admin')simulation=null;error='';chrome();if(changed&&screen&&!dirty)draw();}
   return next;
  }catch(e){if(requested===workspaceId){error=e.message;chrome();if(screen&&!dirty)draw();}return null;}finally{if(requested===workspaceId)loading=null;}})();return loading;
 }
 
 function offline(input){
  const next=structuredClone(data),t=now();let m=next.modules.find(x=>x.id===input.moduleId);
- if(['saveModule','archiveModule','assignRole'].includes(input.action)&&!manager())throw Error('Acesso restrito ao Gestor.');
+ if(!manager())throw Error('Acesso exclusivo ao TI Admin.');
  if(['createTicket','updateTicket','commentTicket','saveSnippet','archiveSnippet'].includes(input.action)){window.NolvyaHelpdesk.offline(next,input,{role:role(),email:next.actor.email,can:can});}
  else if(input.action==='saveModule'){
   const value=input.module;if(!value.name.trim())throw Error('Informe o nome da aba.');
@@ -83,7 +83,7 @@ async function upload(ticketId,file,expectedVersion=data.version){
 function chrome(){
  let top=$('#enterpriseTop');if(!top){top=document.createElement('div');top.id='enterpriseTop';top.className='enterprise-top';$('.topbar-actions')?.prepend(top);}
  const unread=notifications().filter(n=>!n.readAt).length;
- top.innerHTML=`${data?.actor.role==='manager'?`<label class="enterprise-profile"><span class="sr-only">Simular perfil</span><select id="enterpriseRole" aria-label="Simular perfil"><option value="actual" ${!simulation?'selected':''}>Gestor · real</option><option value="it" ${simulation==='it'?'selected':''}>Simular TI</option><option value="user" ${simulation==='user'?'selected':''}>Simular Usuário</option></select></label>`:`<span class="enterprise-role">${esc(roles[role()])}</span>`}<button class="top-icon-btn enterprise-bell" data-enterprise="notifications" aria-label="Notificações${unread?', '+unread+' não lidas':''}" title="Notificações"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${unread?`<span>${unread}</span>`:''}</button>`;
+ top.innerHTML=`${data?.actor.role==='ti_admin'?`<label class="enterprise-profile"><span class="sr-only">Simular perfil</span><select id="enterpriseRole" aria-label="Simular perfil"><option value="actual" ${!simulation?'selected':''}>TI Admin · real</option><option value="manager" ${simulation==='manager'?'selected':''}>Simular Gestor</option><option value="it" ${simulation==='it'?'selected':''}>Simular TI</option><option value="user" ${simulation==='user'?'selected':''}>Simular Usuário</option></select></label>`:`<span class="enterprise-role">${esc(roles[role()])}</span>`}<button class="top-icon-btn enterprise-bell" data-enterprise="notifications" aria-label="Notificações${unread?', '+unread+' não lidas':''}" title="Notificações"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>${unread?`<span>${unread}</span>`:''}</button>`;
  $('#enterpriseNav')?.remove();const nav=document.createElement('div');nav.id='enterpriseNav';nav.className='enterprise-nav';
  const visible=modules().filter(m=>m.status==='published');
  nav.innerHTML=`${visible.length?'<div class="docs-nav-label">FERRAMENTAS DO ESPAÇO</div>':''}${visible.map(m=>`<button class="nav-button ${screen==='module'&&moduleId===m.id?'active':''}" data-enterprise="open" data-id="${esc(m.id)}" style="--module-accent:${esc(m.color)}"><span class="enterprise-module-icon">${esc(m.icon)}</span><span>${esc(m.name)}</span>${m.projectId?'<small>Projeto</small>':''}</button>`).join('')}`;
@@ -108,7 +108,7 @@ function settings(){
   <div class='nv-settings-section-head'><span class='nv-settings-section-mark nv-settings-section-mark-cyan' aria-hidden='true'>✧</span><div><span class='nv-settings-section-eyebrow'>PLATAFORMA CORPORATIVA</span><h3>Perfil e ferramentas</h3></div></div>
   <div class='nv-settings-profile'><span class='nv-settings-profile-avatar' aria-hidden='true'>${esc(avatar)}</span><span class='nv-settings-profile-info'><strong>${esc(email)}</strong><small>${context().isServer?'Perfil autenticado no servidor':'Perfil de demonstração local'}</small></span><span class='nv-settings-role'>${esc(name)}</span></div>
   <div class='nv-settings-subheading'>FERRAMENTAS E MÓDULOS</div>
-  ${manager()?`<button type='button' class='nv-settings-action-card nv-settings-builder' data-enterprise='builder'><span class='nv-settings-action-icon' aria-hidden='true'>✣</span><span class='nv-settings-action-copy'><strong>Construtor de módulos <em>NOVO</em></strong><small>Crie e personalize abas operacionais, como escalas, TI e qualidade.</small></span><span class='nv-settings-card-arrow' aria-hidden='true'>↗</span></button>`:''}
+  ${manager()?`<button type='button' class='nv-settings-action-card nv-settings-builder' data-enterprise='builder'><span class='nv-settings-action-icon' aria-hidden='true'>✣</span><span class='nv-settings-action-copy'><strong>Construtor de módulos <em>TI ADMIN</em></strong><small>Crie e personalize abas operacionais com acesso exclusivo ao TI Admin.</small></span><span class='nv-settings-card-arrow' aria-hidden='true'>↗</span></button>`:`<button type='button' class='nv-settings-action-card nv-settings-builder nv-settings-builder-locked' disabled aria-disabled='true' title='Disponível somente para TI Admin'><span class='nv-settings-action-icon' aria-hidden='true'>✣</span><span class='nv-settings-action-copy'><strong>Construtor de módulos <em>RESTRITO</em></strong><small>Disponível exclusivamente para contas TI Admin.</small></span><span class='nv-settings-card-arrow' aria-hidden='true'>⌑</span></button>`}
   <button type='button' class='nv-settings-action-card nv-settings-notifications' data-enterprise='notifications'><span class='nv-settings-action-icon' aria-hidden='true'>♧</span><span class='nv-settings-action-copy'><strong>Notificações internas</strong><small>${unread?`${unread} aviso${unread===1?'':'s'} não lido${unread===1?'':'s'}`:'Consulte os avisos, escalas e chamados do espaço.'}</small></span><span class='nv-settings-card-arrow' aria-hidden='true'>↗</span></button>
   ${simulation?`<p class='nv-settings-simulation'>Simulação visual ativa. A identidade real continua validada no servidor.</p>`:''}
  `;
@@ -119,12 +119,12 @@ async function open(next,idValue){
  dirty=false;screen=next;moduleId=idValue||null;bridge.open();await load();draw();
 }
 function layout(title,subtitle,body,actions=''){
- $('#view').innerHTML=`<div class="enterprise-page ${screen==='builder'?'enterprise-builder-page':''}"><header class="enterprise-page-head"><div><div class="eyebrow">NOLVYA ONE · ${esc(context().workspace.name)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div><div class="enterprise-actions">${actions}</div></header>${simulation?`<div class="enterprise-banner">Simulação de ${esc(roles[role()])}. A conta real continua sendo Gestor. <button data-enterprise="resetRole">Encerrar simulação</button></div>`:''}${error?`<div class="enterprise-error" role="alert">${esc(error)} <button data-enterprise="refresh">Atualizar ferramentas</button></div>`:''}${body}</div>`;
+ $('#view').innerHTML=`<div class="enterprise-page ${screen==='builder'?'enterprise-builder-page':''}"><header class="enterprise-page-head"><div><div class="eyebrow">NOLVYA ONE · ${esc(context().workspace.name)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div><div class="enterprise-actions">${actions}</div></header>${simulation?`<div class="enterprise-banner">Simulação de ${esc(roles[role()])}. A conta real continua sendo TI Admin. <button data-enterprise="resetRole">Encerrar simulação</button></div>`:''}${error?`<div class="enterprise-error" role="alert">${esc(error)} <button data-enterprise="refresh">Atualizar ferramentas</button></div>`:''}${body}</div>`;
  $('#breadcrumb').textContent=context().workspace.name+' / '+title;
 }
 function draw(){
  if(!screen)return;if(!data){layout('Ferramentas','Estruture o trabalho do seu espaço.',`<div class="enterprise-empty">${error?'Tente atualizar as ferramentas.':'Carregando ferramentas…'}</div>`);return;}
- if(screen==='builder'){if(!manager()){layout('Acesso restrito','O construtor está disponível para Gestores.','<div class="enterprise-empty">Seu perfil permite consultar as abas publicadas e suas notificações.</div>');return;}builder();}
+ if(screen==='builder'){if(!manager()){layout('Acesso restrito','Construtor exclusivo do TI Admin.','<div class="enterprise-empty">Seu perfil não pode acessar as ferramentas deste espaço.</div>');return;}builder();}
  else if(screen==='notifications')inbox();else if(screen==='module')moduleView();
 }
 function builderTemplateMeta(key){
@@ -162,7 +162,7 @@ function builder(){
  const stats=[
   {caption:'ABAS CRIADAS',value:all.length,description:'No espaço de trabalho',icon:'◫',tone:'violet'},
   {caption:'PUBLICADAS',value:published,description:'Acesso conforme o perfil',icon:'✓',tone:'emerald'},
-  {caption:'RASCUNHOS E OCULTAS',value:drafts,description:'Sob controle dos Gestores',icon:'◌',tone:'amber'},
+  {caption:'RASCUNHOS E OCULTAS',value:drafts,description:'Sob controle do TI Admin',icon:'◌',tone:'amber'},
   {caption:'AVISOS CONFIGURADOS',value:withAlerts,description:'Abas com avisos habilitados',icon:'♧',tone:'cyan'}
  ];
  const categories=[['all','Todos'],['it','TI & Dev'],['wfm','Escalas'],['quality','Qualidade'],['operations','Gestão'],['communication','Comunicação'],['custom','Personalizado']];
@@ -187,7 +187,7 @@ function builder(){
    <div class="eb-module-actions"><button type="button" data-enterprise="open" data-id="${esc(m.id)}">Abrir</button><button type="button" data-enterprise="configure" data-id="${esc(m.id)}">Configurar</button><button type="button" class="eb-module-archive" data-enterprise="archive" data-id="${esc(m.id)}">Arquivar</button></div>
   </article>`;
  }).join('');
- const members=data.members.map(m=>`<div class="enterprise-member eb-member"><span>${esc(m.email)}</span>${m.role==='manager'?'<strong>Gestor</strong>':`<select data-enterprise-member="${esc(m.email)}" aria-label="Perfil de ${esc(m.email)}"><option value="user" ${m.role==='user'?'selected':''}>Usuário</option><option value="it" ${m.role==='it'?'selected':''}>TI</option></select>`}</div>`).join('');
+ const members=data.members.map(m=>`<div class="enterprise-member eb-member"><span>${esc(m.email)}</span>${m.role==='manager'||(m.email===data.actor.email&&m.role==='ti_admin')?`<strong>${esc(roles[m.role]||'Gestor')}</strong>`:`<select data-enterprise-member="${esc(m.email)}" aria-label="Perfil de ${esc(m.email)}"><option value="user" ${m.role==='user'?'selected':''}>Usuário</option><option value="it" ${m.role==='it'?'selected':''}>TI</option><option value="ti_admin" ${m.role==='ti_admin'?'selected':''}>TI Admin</option></select>`}</div>`).join('');
  const audit=data.audit.slice(0,20).map(a=>`<p class="eb-audit-item">${esc(date(a.at))} · ${esc(a.actor)} · ${esc({saveModule:'Configuração de aba',saveContent:'Edição de conteúdo',archiveModule:'Arquivamento',assignRole:'Alteração de perfil'}[a.action]||a.action)}</p>`).join('');
  layout('Construtor de Ferramentas & Módulos','Crie e personalize ferramentas operacionais, organize projetos e controle quem pode acessar cada módulo.',`
  <div id="enterpriseBuilder" class="eb-builder" data-category="all">
@@ -226,18 +226,17 @@ function configure(idValue,templateKey='custom'){
   template:templateKey,name:templateKey==='custom'?'':(item?.[1]||''),
   icon:activePreset.icon,color:activePreset.color,
   description:templateKey==='custom'?'':(item?.[2]||''),projectId:null,status:'draft',
-  permissions:{view:['user','it','manager'],edit:['custom','quality','operations'].includes(templateKey)?['manager']:['it','manager']},
+  permissions:{view:['ti_admin'],edit:['ti_admin']},
   notifyOnUpdate:true
  };
  const palette=[['#9c8bff','Roxo Nolvya'],['#06b6d4','Ciano TI'],['#10b981','Esmeralda'],['#f59e0b','Âmbar'],['#f43f5e','Rosa'],['#6366f1','Índigo']];
  const icons=['🧩','💻','🕒','🛡️','⚡','💬','🏢','📊','📁','🎧','🚨','📌'];
  const color=/^#[0-9a-f]{6}$/i.test(m.color||'')?m.color:'#9c8bff';
  const available=templates.filter(t=>t[3]<=5);
- const itCanEdit=!['custom','quality','operations'].includes(m.template||templateKey);
  bridge.modal(`
  <div class="ecm-shell">
    <header class="ecm-header">
-     <div class="ecm-kicker">NOLVYA ONE <span aria-hidden="true">/</span> CONFIGURAÇÕES DE FERRAMENTAS <span class="ecm-rbac-tag">ACESSO POR PERFIL</span></div>
+     <div class="ecm-kicker">NOLVYA ONE <span aria-hidden="true">/</span> CONFIGURAÇÕES DE FERRAMENTAS <span class="ecm-rbac-tag">EXCLUSIVO TI ADMIN</span></div>
      <h2 id="ecm-title">${editing?'Personalizar ferramenta':'Criar e parametrizar nova aba'}</h2>
      <p>Organize identidade, visibilidade, permissões e parâmetros operacionais em um só lugar.</p>
    </header>
@@ -266,7 +265,7 @@ function configure(idValue,templateKey='custom'){
              <select name="projectId" class="field"><option value="">Global · neste espaço</option>${context().projects.map(p=>`<option value="${esc(p.id)}" ${p.id===m.projectId?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
            </label>
            <label class="ecm-field">Publicação
-             <select name="status" class="field"><option value="draft" ${m.status==='draft'?'selected':''}>Rascunho · Gestores</option><option value="published" ${m.status==='published'?'selected':''}>Publicada · conforme acesso</option><option value="hidden" ${m.status==='hidden'?'selected':''}>Oculta · Gestores</option></select>
+             <select name="status" class="field"><option value="draft" ${m.status==='draft'?'selected':''}>Rascunho · TI Admin</option><option value="published" ${m.status==='published'?'selected':''}>Publicada · somente TI Admin</option><option value="hidden" ${m.status==='hidden'?'selected':''}>Oculta · TI Admin</option></select>
            </label>
          </div>
        </div>
@@ -277,13 +276,13 @@ function configure(idValue,templateKey='custom'){
            <div class="ecm-preview-pill" style="--ecm-preview-color:${esc(color)}"><span class="ecm-preview-icon">${esc(m.icon)}</span><b class="ecm-preview-name">${esc(m.name||'Nova ferramenta')}</b><i class="ecm-preview-status ${esc(m.status)}" aria-hidden="true"></i></div>
          </section>
          <fieldset class="ecm-panel ecm-permissions">
-           <legend>Permissões por perfil</legend>
-           <p>As permissões são validadas pelo servidor; apenas Gestores administram abas.</p>
-           <div class="ecm-permission-table" role="group" aria-label="Matriz de acesso">
+           <legend>Permissões de acesso</legend>
+           <p>Esta ferramenta fica visível e editável somente para contas com perfil TI Admin. Gestores, usuários e TI padrão não têm acesso, mesmo por links diretos.</p>
+           <div class="ecm-permission-table" role="group" aria-label="Acesso exclusivo TI Admin">
              <div class="ecm-permission-head"><span>Perfil</span><span>Visualizar</span><span>Editar conteúdo</span></div>
-             ${Object.entries(roles).map(([key,name])=>`<div class="ecm-permission-row"><strong>${esc(name)}</strong><input type="checkbox" name="view-${key}" aria-label="${esc(name)}: visualizar" ${m.permissions.view.includes(key)?'checked':''} ${key==='manager'?'disabled':''}><input type="checkbox" name="edit-${key}" aria-label="${esc(name)}: editar conteúdo" ${m.permissions.edit.includes(key)?'checked':''} ${key!=='it'||!itCanEdit?'disabled':''}></div>`).join('')}
+             <div class="ecm-permission-row"><strong>TI Admin</strong><input type="checkbox" checked disabled aria-label="TI Admin pode visualizar"><input type="checkbox" checked disabled aria-label="TI Admin pode editar"></div>
            </div>
-           <small>Interações específicas, como abrir chamados, seguem as regras de cada módulo.</small>
+           <small>A restrição é aplicada pelo servidor do Nolvya One.</small>
          </fieldset>
          <section class="ecm-panel ecm-sla" aria-labelledby="ecm-sla-heading">
           <div class="ecm-panel-heading"><h3 id="ecm-sla-heading">Regras de SLA</h3><span>Horas corridas</span></div>
@@ -315,16 +314,7 @@ function configure(idValue,templateKey='custom'){
    form.querySelectorAll('[data-ecm-icon]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ecmIcon===iconField.value)));
    form.querySelectorAll('[data-ecm-color]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ecmColor.toLowerCase()===colorField.value.toLowerCase())));
  }
- function refreshEditPolicy(){
-   const t=templateField.value;
-   const editor=get('edit-it');
-   if(editor){
-     const allowed=!['custom','quality','operations'].includes(t);
-     editor.disabled=!allowed;
-     if(!allowed)editor.checked=false;
-     else if(!editing)editor.checked=true;
-   }
- }
+
  form.addEventListener('click',e=>{
    const icon=e.target.closest('[data-ecm-icon]');
    if(icon){iconField.value=icon.dataset.ecmIcon;refreshPreview();return;}
@@ -343,17 +333,15 @@ function configure(idValue,templateKey='custom'){
      get('description').value=templateField.value==='custom'?'':(selected?.[2]||'');
      iconField.value=preset.icon;
      colorField.value=preset.color;
-     refreshEditPolicy();refreshPreview();
+     refreshPreview();
    }
-   if(e.target===get('edit-it')&&e.target.checked)get('view-it').checked=true;
-   if(e.target===get('view-it')&&!e.target.checked)get('edit-it').checked=false;
  });
  refreshPreview();
  form.addEventListener('submit',async e=>{
    e.preventDefault();
    const fd=new FormData(form);
-   const view=['manager',...['user','it'].filter(r=>fd.has('view-'+r))];
-   const edit=['manager',...(fd.has('edit-it')?['it']:[])];
+   const view=['ti_admin'];
+   const edit=['ti_admin'];
    const errorNode=$('#enterpriseFormError');
    if(edit.some(r=>!view.includes(r))){errorNode.textContent='Quem edita também precisa poder visualizar.';return;}
    if(!String(fd.get('name')||'').trim()){errorNode.textContent='Informe um nome para a ferramenta.';nameField.focus();return;}
@@ -391,6 +379,7 @@ document.addEventListener('click',async e=>{
  const legacy=e.target.closest('button[data-view],button[data-action]');
  if(dirty&&legacy&&(legacy.dataset.view||['openPage','projectFocus','selectWorkspace','newPage','createWorkspace','addChild','newProject','addToProject'].includes(legacy.dataset.action))){if(!confirm('Descartar o rascunho não salvo desta ferramenta?')){e.preventDefault();e.stopImmediatePropagation();return;}dirty=false;}
  const button=e.target.closest('[data-enterprise]');if(!button)return;e.preventDefault();e.stopImmediatePropagation();const action=button.dataset.enterprise,idValue=button.dataset.id;
+ if(['builder','configure','archive','confirmArchive','filterTemplates'].includes(action)&&!manager()){bridge.notify('Acesso exclusivo ao TI Admin.');return;}
  if(action==='filterTemplates'){const root=$('#enterpriseBuilder');if(root){root.dataset.category=button.dataset.category||'all';filterBuilderTemplates();}}else if(action==='builder')await open('builder');else if(action==='notifications')await open('notifications');else if(action==='open')await open('module',idValue);
  else if(action==='configure'){await load();configure(idValue,button.dataset.template||'custom');}
  else if(action==='cancelForm')bridge.closeModal();
@@ -402,7 +391,7 @@ document.addEventListener('click',async e=>{
 },true);
 document.addEventListener('input',e=>{if(e.target.id==='enterpriseTemplateSearch')filterBuilderTemplates();});
 document.addEventListener('change',async e=>{
- if(e.target.id==='enterpriseRole'){if(data?.actor.role!=='manager')return;if(dirty&&!confirm('Descartar o rascunho para simular outro perfil?')){chrome();return;}dirty=false;simulation=e.target.value==='actual'?null:e.target.value;bridge.closeModal();chrome();if(screen)draw();else bridge.refresh();}
+ if(e.target.id==='enterpriseRole'){if(data?.actor.role!=='ti_admin')return;if(dirty&&!confirm('Descartar o rascunho para simular outro perfil?')){chrome();return;}dirty=false;simulation=e.target.value==='actual'?null:e.target.value;bridge.closeModal();chrome();if(screen)draw();else bridge.refresh();}
  if(e.target.matches('[data-enterprise-member]')){if(!manager())return;await mutate({action:'assignRole',email:e.target.dataset.enterpriseMember,role:e.target.value},'Perfil atualizado.');draw();}
 });
 window.addEventListener('nolvya:settings',()=>{load().then(settings);});

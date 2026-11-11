@@ -17,7 +17,7 @@ function scheduleView(array $state, array $modules, array $context, string $role
     $visible = array_fill_keys(array_column($modules, 'id'), true);
     $rows = array_values(array_filter($state['shifts'] ?? [], static fn($row) =>
         isset($visible[$row['moduleId']]) && isset($context['members'][$row['employee']]) &&
-        ($role === 'manager' || ($row['employee'] === $context['email'] && $row['status'] === 'published'))
+        (in_array($role,['manager','ti_admin'],true) || ($row['employee'] === $context['email'] && $row['status'] === 'published'))
     ));
     return ['shifts'=>$rows];
 }
@@ -123,7 +123,7 @@ function scheduleTransition(array $state, array $context, array $input, int $now
         }
         throw new DomainException('Pausa indisponível.');
     }
-    if ($role !== 'manager') throw new DomainException('Apenas Gestores geram e publicam escalas.');
+    if (!in_array($role,['manager','ti_admin'],true)) throw new DomainException('Apenas Gestores geram e publicam escalas.');
     if ($action === 'generateSchedule') {
         $generated = scheduleGenerate($input, $context, $module);
         $keys = array_fill_keys(array_map('scheduleKey', $generated), true);

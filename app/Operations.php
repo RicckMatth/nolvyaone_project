@@ -8,7 +8,7 @@ function operationsRecipientAllowed(array $state,array $context,array $module,st
     $access=$state['memberAccess'][$email]??[];
     if(($access['blocked']??false)===true)return false;
     if($module['projectId']!==null&&isset($access['projects'])&&!in_array($module['projectId'],$access['projects'],true))return false;
-    $role=$context['members'][$email]==='manager'?'manager':(($state['roles'][$email]??'user')==='it'?'it':'user');
+    $role=($state['roles'][$email]??'')==='ti_admin'?'ti_admin':($context['members'][$email]==='manager'?'manager':(($state['roles'][$email]??'user')==='it'?'it':'user'));
     return enterpriseAllowed($module,$role,'view');
 }
 
@@ -29,22 +29,22 @@ function operationsView(array $context,array $state,array $modules,string $role)
     foreach($state['operationMessages']??[] as $message){
         $module=$visible[$message['moduleId']]??null;
         if(!$module||$module['template']!=='operations'||$module['status']==='archived')continue;
-        if($role==='manager'||($module['status']==='published'&&in_array($context['email'],$message['recipients'],true))) {
+        if(in_array($role,['manager','ti_admin'],true)||($module['status']==='published'&&in_array($context['email'],$message['recipients'],true))) {
             $copy=$message;
-            if($role!=='manager'){$copy['recipients']=[$context['email']];$copy['receipts']=array_intersect_key($copy['receipts'],[$context['email']=>true]);}
+            if(!in_array($role,['manager','ti_admin'],true)){$copy['recipients']=[$context['email']];$copy['receipts']=array_intersect_key($copy['receipts'],[$context['email']=>true]);}
             $copy['acknowledgedAt']=$message['receipts'][$context['email']]??null;
             $messages[]=$copy;
         }
     }
     foreach($state['stations']??[] as $station){
         $module=$visible[$station['moduleId']]??null;
-        if(!$module||$module['template']!=='operations'||$station['archived']||($role!=='manager'&&$station['projectId']!==null&&!in_array($station['projectId'],array_column($context['projects'],'id'),true)))continue;
-        if($role==='manager'||$module['status']==='published')$stations[]=$station;
+        if(!$module||$module['template']!=='operations'||$station['archived']||(!in_array($role,['manager','ti_admin'],true)&&$station['projectId']!==null&&!in_array($station['projectId'],array_column($context['projects'],'id'),true)))continue;
+        if(in_array($role,['manager','ti_admin'],true)||$module['status']==='published')$stations[]=$station;
     }
     $access=[];
-    if($role==='manager')foreach($context['members'] as $email=>$membership){
+    if(in_array($role,['manager','ti_admin'],true))foreach($context['members'] as $email=>$membership){
         $row=$state['memberAccess'][$email]??[];
-        $access[]=['email'=>$email,'role'=>$membership==='manager'?'manager':(($state['roles'][$email]??'user')==='it'?'it':'user'),
+        $access[]=['email'=>$email,'role'=>($state['roles'][$email]??'')==='ti_admin'?'ti_admin':($membership==='manager'?'manager':(($state['roles'][$email]??'user')==='it'?'it':'user')),
             'blocked'=>$membership==='manager'?false:($row['blocked']??false),
             'projects'=>$row['projects']??null];
     }
@@ -65,7 +65,7 @@ function operationsTransition(array $state,array $context,array $input,int $now)
         }
         throw new DomainException('Comunicado indisponível.');
     }
-    if($role!=='manager')throw new DomainException('Apenas Gestores administram a operação.');
+    if(!in_array($role,['manager','ti_admin'],true))throw new DomainException('Apenas Gestores administram a operação.');
     if($action==='setMemberAccess'){
         $email=$input['email']??null;
         if(!is_string($email)||!isset($context['members'][$email])||$context['members'][$email]==='manager')throw new DomainException('Membro indisponível para alteração.');

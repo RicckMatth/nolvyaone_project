@@ -239,3 +239,35 @@
 @media(max-width:880px){.enterprise-config-modal .ecm-columns{grid-template-columns:minmax(0,1fr);gap:24px;padding:20px 24px}.enterprise-config-modal .ecm-header{padding:24px!important}.enterprise-config-modal .ecm-form-footer{padding:13px 24px}}
 @media(max-width:520px){.enterprise-config-modal{max-height:94dvh!important;width:calc(100vw - 18px)!important;border-radius:16px!important}.enterprise-config-modal .ecm-header{padding:20px 16px!important}.enterprise-config-modal>.modal-close{top:14px;right:12px}.enterprise-config-modal .ecm-kicker{font-size:8px;flex-wrap:wrap;padding-right:45px}.enterprise-config-modal .ecm-header h2{font-size:22px}.enterprise-config-modal .ecm-columns{padding:18px 14px;gap:20px}.enterprise-config-modal .ecm-preview-panel{flex-direction:column;align-items:stretch}.enterprise-config-modal .ecm-preview-pill{max-width:100%;align-self:flex-start}.enterprise-config-modal .ecm-sla-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.enterprise-config-modal .ecm-permission-head,.enterprise-config-modal .ecm-permission-row{grid-template-columns:minmax(0,1fr) 70px 88px;padding:8px 5px}.enterprise-config-modal .ecm-paired{grid-template-columns:minmax(0,1fr)}.enterprise-config-modal .ecm-form-footer{align-items:stretch;flex-direction:column;padding:12px 14px}.enterprise-config-modal .ecm-form-actions{width:100%;margin:0}.enterprise-config-modal .ecm-form-actions button{flex:1;min-width:0}}
 @media(prefers-reduced-motion:reduce){.enterprise-config-modal .ecm-icon-choice,.enterprise-config-modal .ecm-color-choice{transition:none;transform:none}}
+
+/* TI Admin: show locked builder as genuinely disabled grayscale control. */
+.nolvya-settings-modal .nv-settings-action-card.nv-settings-builder-locked,
+.nolvya-settings-modal .nv-settings-action-card.nv-settings-builder-locked:disabled{
+  opacity:.68!important;
+  filter:grayscale(1)!important;
+  background:linear-gradient(125deg,rgba(19,24,36,.85),rgba(11,16,27,.94))!important;
+  border:1px solid rgba(121,130,147,.24)!important;
+  color:#9aa4b6!important;
+  box-shadow:none!important;
+  cursor:not-allowed!important;
+  transform:none!important;
+  pointer-events:none!important;
+}
+.nolvya-settings-modal .nv-settings-builder-locked .nv-settings-action-icon{
+  background:#293241!important;
+  border-color:#48515e!important;
+  box-shadow:none!important;
+  color:#919aa7!important;
+}
+.nolvya-settings-modal .nv-settings-builder-locked .nv-settings-action-copy strong{
+  color:#aab2c0!important;
+}
+.nolvya-settings-modal .nv-settings-builder-locked .nv-settings-action-copy small,
+.nolvya-settings-modal .nv-settings-builder-locked .nv-settings-card-arrow{
+  color:#818b9b!important;
+}
+.nolvya-settings-modal .nv-settings-builder-locked em{
+  color:#b8bdc7!important;
+  background:#222a37!important;
+  border-color:#4c5668!important;
+}
