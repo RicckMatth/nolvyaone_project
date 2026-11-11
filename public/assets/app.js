@@ -158,7 +158,40 @@ function showPageMenu(){const pg=findPage(currentPageId);if(!pg)return;showModal
 function duplicatePage(){let pg=findPage(currentPageId);if(!pg)return;const copy=JSON.parse(JSON.stringify(pg));copy.id=uid();copy.title=pg.title+' (cópia)';copy.blocks=copy.blocks.map(b=>({...b,id:uid()}));copy.updatedAt=copy.createdAt=Date.now();copy.favorite=false;state.pages.push(copy);saveNow();navigate('editor',copy.id);notify('Página duplicada.');}
 function showMovePage(){const pg=findPage(currentPageId);if(!pg)return;const options=projects().map(proj=>`<option value="p:${proj.id}" ${pg.projectId===proj.id&&!pg.parentId?'selected':''}>${esc(proj.name)} (raiz)</option>`).join('')+pages().filter(p=>p.id!==pg.id&&!isDescendant(p.id,pg.id)).map(p=>`<option value="c:${p.id}" ${pg.parentId===p.id?'selected':''}>↳ ${esc(p.title)}</option>`).join('');showModal(`<form id="movePageForm"><h2>Mover página</h2><p class="modal-description">Escolha uma nova posição. O conteúdo e as referências serão preservados.</p><select id="moveTarget" class="field">${options}</select><div class="modal-actions"><button type="button" class="subtle-btn" data-action="closeModal">Cancelar</button><button type="submit" class="primary-btn">Mover página</button></div></form>`);$('#movePageForm').addEventListener('submit',e=>{e.preventDefault();const [kind,id]=$('#moveTarget').value.split(':');if(kind==='p'){pg.projectId=id;pg.parentId=null;}else{const parent=findPage(id);if(!parent||isDescendant(id,pg.id))return;pg.projectId=parent.projectId;pg.parentId=parent.id;expanded.add(id);}savePage(pg);saveNow();closeModal();render();notify('Página movida.');});}
 function isDescendant(childId,parentId){let c=findPage(childId);while(c){if(c.parentId===parentId)return true;c=findPage(c.parentId);}return false;}
-function showSettings(){showModal(`<div class="eyebrow">SEU ESPAÇO DE TRABALHO</div><h2>Dados e configurações</h2><p class="modal-description">Gerencie seus dados e as ferramentas do espaço.</p><div class="info-note">${isServer?'Seus documentos são salvos na nuvem com controle de versão.':'Esta demonstração salva seus documentos neste navegador.'} Você pode exportar um backup JSON a qualquer momento.</div><div class="modal-actions"><button class="ghost-btn" data-action="export">${icon('export','sm')} Exportar documentos JSON</button>${!isReader()?`<button class="ghost-btn" data-action="import">${icon('import','sm')} Importar documentos JSON</button>`:''}</div>`);window.dispatchEvent(new Event('nolvya:settings'));}
+function showSettings(){
+ const space=workspace();
+ showModal(`<div class='nv-settings-shell'>
+   <header class='nv-settings-header'>
+    <div class='nv-settings-kicker'>NOLVYA ONE <span class='nv-settings-kicker-line'></span> CENTRAL DE CONTROLE</div>
+    <h2 id='nv-settings-heading'>Configurações do Espaço</h2>
+    <p>Personalize sua experiência, gerencie seus documentos e acesse as ferramentas do seu espaço.</p>
+   </header>
+   <div class='nv-settings-workspace'>
+    <span class='nv-settings-workspace-avatar' aria-hidden='true'>${esc(space.icon||(space.type==='team'?'✦':'◈'))}</span>
+    <div class='nv-settings-workspace-info'><span>ESPAÇO DE TRABALHO</span><strong>${esc(space.name)}</strong><small>${space.type==='team'?'Ambiente compartilhado':'Ambiente pessoal'}</small></div>
+    <span class='nv-settings-sync'><i aria-hidden='true'></i>${isServer?'Nuvem conectada':'Modo local'}</span>
+   </div>
+   <div class='nv-settings-grid'>
+    <section class='nv-settings-pane' aria-label='Gestão de dados'>
+      <div class='nv-settings-section-head'><span class='nv-settings-section-mark' aria-hidden='true'>◈</span><div><span class='nv-settings-section-eyebrow'>GESTÃO DE DADOS</span><h3>Seus documentos, suas escolhas</h3></div></div>
+      <p class='nv-settings-section-description'>${isServer?'O conteúdo é salvo na nuvem com controle de versão.':'Neste modo, os dados são armazenados neste navegador.'} Guarde também uma cópia em JSON.</p>
+      <button type='button' class='nv-settings-action-card nv-settings-export' data-action='export'>
+       <span class='nv-settings-action-icon' aria-hidden='true'>${icon('export')}</span><span class='nv-settings-action-copy'><strong>Exportar dados JSON</strong><small>Baixe uma cópia de segurança dos documentos e configurações do espaço.</small></span><span class='nv-settings-card-arrow' aria-hidden='true'>↗</span>
+      </button>
+      ${!isReader()?`<button type='button' class='nv-settings-action-card nv-settings-import' data-action='import'>
+       <span class='nv-settings-action-icon' aria-hidden='true'>${icon('import')}</span><span class='nv-settings-action-copy'><strong>Importar dados JSON</strong><small>Restaure um backup compatível. A importação pode substituir dados existentes.</small></span><span class='nv-settings-card-arrow' aria-hidden='true'>↗</span>
+      </button>`:''}
+      <div class='nv-settings-backup-note'><span aria-hidden='true'>✧</span><span>Antes de importar, recomendamos exportar um backup atualizado.</span></div>
+    </section>
+    <aside class='nv-settings-pane nv-settings-right' id='nvSettingsEnterprise' aria-label='Plataforma corporativa'>
+     <div class='nv-settings-loading' role='status'>Carregando perfil e ferramentas do espaço...</div>
+    </aside>
+   </div>
+   <footer class='nv-settings-footer'><span class='nv-settings-footer-dot' aria-hidden='true'></span>Seu espaço, suas possibilidades. <span>NOLVYA ONE · NEXT</span></footer>
+ </div>`,'nolvya-settings-modal');
+ $('#floatingRoot .nolvya-settings-modal')?.setAttribute('aria-labelledby','nv-settings-heading');
+ window.dispatchEvent(new Event('nolvya:settings'));
+}
 function exportData(){saveNow();let payload=JSON.stringify(state,null,2);const url=URL.createObjectURL(new Blob([payload],{type:'application/json'}));let a=document.createElement('a');a.href=url;a.download='nolvya-one-next-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Backup JSON preparado.');}
 function importData(){const field=document.createElement('input');field.type='file';field.accept='.json,application/json';field.addEventListener('change',async()=>{try{let file=field.files?.[0];if(!file)return;let value=JSON.parse(await file.text());if(!validData(value))throw new Error('Estrutura inválida');if(!confirm('Substituir todos os dados locais deste protótipo pelos dados do backup?'))return;state=value;if(!workspace())state.activeWorkspaceId=state.workspaces[0]?.id;currentView='home';currentPageId=null;saveNow();closeModal();render();notify(isServer?'Backup carregado; aguardando confirmação do servidor.':'Backup importado.');}catch(e){notify('Backup inválido ou não compatível com este protótipo.');}});field.click();}
 function searchModal(onPick=null,mode='search'){let pageList=pages().filter(p=>mode==='search'||p.id!==currentPageId);showModal(`<div class="search-input-wrap">${icon('search')}<input id="globalSearchInput" type="search" placeholder="${mode==='reference'?'Vincular a qual página?':'Buscar páginas e conteúdos...'}" autocomplete="off" aria-label="Pesquisar páginas"></div><div class="search-results" id="globalSearchResults"></div>`,'search-modal');let input=$('#globalSearchInput');function update(){const q=input.value.trim().toLocaleLowerCase('pt-BR');const result=pageList.filter(p=>!q||p.title.toLocaleLowerCase('pt-BR').includes(q)||p.blocks.map(textOf).join(' ').toLocaleLowerCase('pt-BR').includes(q));$('#globalSearchResults').innerHTML=result.length?`<div class="result-title">${mode==='reference'?'Escolha uma página':'Páginas encontradas'} · ${result.length}</div>${result.slice(0,35).map(p=>`<button class="search-result" data-action="${mode==='reference'?'pickReference':'openPage'}" data-id="${p.id}"><span class="card-icon" style="height:33px;width:33px">${icon('file','sm')}</span><span style="flex:1"><strong>${esc(p.title)}</strong><small>${esc(findProject(p.projectId)?.name||'Projeto')} · ${esc(p.blocks.map(textOf).join(' ').slice(0,85))}</small></span>${icon('chevron','sm')}</button>`).join('')}`:'<div class="search-empty">Nenhuma página encontrada neste espaço.</div>';};update();input.addEventListener('input',update);setTimeout(()=>input.focus(),60);}

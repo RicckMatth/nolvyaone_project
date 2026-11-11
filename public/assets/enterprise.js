@@ -93,7 +93,27 @@ function chrome(){
  document.body.classList.toggle('reader-mode',context().isReader||!!simulation);
 }
 
-function settings(){if(!data)return;const modal=$('#floatingRoot .modal');if(!modal)return;$('#enterpriseSettings')?.remove();const section=document.createElement('section');section.id='enterpriseSettings';section.className='enterprise-settings';section.innerHTML=`<div class="eyebrow">PLATAFORMA CORPORATIVA</div><h3>Seu perfil: ${esc(roles[role()])}</h3><p>Ferramentas e avisos vinculados ao espaço ${esc(context().workspace.name)}.</p>${manager()?'<button class="primary-btn" data-enterprise="builder">🧩 Ferramentas · Construtor de módulos</button>':''}<button class="ghost-btn" data-enterprise="notifications">Notificações internas</button>${simulation?'<p class="info-note">Simulação visual ativa. A identidade real continua validada no servidor.</p>':''}`;modal.append(section);}
+function settings(){
+ if(!data)return;
+ const mount=$('#floatingRoot .nolvya-settings-modal #nvSettingsEnterprise');
+ if(!mount)return;
+ const section=document.createElement('section');
+ const name=roles[role()]||'Usuário';
+ const email=String(data.actor?.email||'Conta do espaço');
+ const avatar=(email.split('@')[0].slice(0,2)||'NO').toUpperCase();
+ const unread=notifications().filter(n=>!n.readAt).length;
+ section.id='enterpriseSettings';
+ section.className='nv-enterprise-settings';
+ section.innerHTML=`
+  <div class='nv-settings-section-head'><span class='nv-settings-section-mark nv-settings-section-mark-cyan' aria-hidden='true'>✧</span><div><span class='nv-settings-section-eyebrow'>PLATAFORMA CORPORATIVA</span><h3>Perfil e ferramentas</h3></div></div>
+  <div class='nv-settings-profile'><span class='nv-settings-profile-avatar' aria-hidden='true'>${esc(avatar)}</span><span class='nv-settings-profile-info'><strong>${esc(email)}</strong><small>${context().isServer?'Perfil autenticado no servidor':'Perfil de demonstração local'}</small></span><span class='nv-settings-role'>${esc(name)}</span></div>
+  <div class='nv-settings-subheading'>FERRAMENTAS E MÓDULOS</div>
+  ${manager()?`<button type='button' class='nv-settings-action-card nv-settings-builder' data-enterprise='builder'><span class='nv-settings-action-icon' aria-hidden='true'>✣</span><span class='nv-settings-action-copy'><strong>Construtor de módulos <em>NOVO</em></strong><small>Crie e personalize abas operacionais, como escalas, TI e qualidade.</small></span><span class='nv-settings-card-arrow' aria-hidden='true'>↗</span></button>`:''}
+  <button type='button' class='nv-settings-action-card nv-settings-notifications' data-enterprise='notifications'><span class='nv-settings-action-icon' aria-hidden='true'>♧</span><span class='nv-settings-action-copy'><strong>Notificações internas</strong><small>${unread?`${unread} aviso${unread===1?'':'s'} não lido${unread===1?'':'s'}`:'Consulte os avisos, escalas e chamados do espaço.'}</small></span><span class='nv-settings-card-arrow' aria-hidden='true'>↗</span></button>
+  ${simulation?`<p class='nv-settings-simulation'>Simulação visual ativa. A identidade real continua validada no servidor.</p>`:''}
+ `;
+ mount.replaceChildren(section);
+}
 async function open(next,idValue){
  if(dirty&&!confirm('Descartar o rascunho não salvo desta ferramenta?'))return;
  dirty=false;screen=next;moduleId=idValue||null;bridge.open();await load();draw();
