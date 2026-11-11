@@ -119,7 +119,7 @@ async function open(next,idValue){
  dirty=false;screen=next;moduleId=idValue||null;bridge.open();await load();draw();
 }
 function layout(title,subtitle,body,actions=''){
- $('#view').innerHTML=`<div class="enterprise-page"><header class="enterprise-page-head"><div><div class="eyebrow">NOLVYA ONE · ${esc(context().workspace.name)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div><div class="enterprise-actions">${actions}</div></header>${simulation?`<div class="enterprise-banner">Simulação de ${esc(roles[role()])}. A conta real continua sendo Gestor. <button data-enterprise="resetRole">Encerrar simulação</button></div>`:''}${error?`<div class="enterprise-error" role="alert">${esc(error)} <button data-enterprise="refresh">Atualizar ferramentas</button></div>`:''}${body}</div>`;
+ $('#view').innerHTML=`<div class="enterprise-page ${screen==='builder'?'enterprise-builder-page':''}"><header class="enterprise-page-head"><div><div class="eyebrow">NOLVYA ONE · ${esc(context().workspace.name)}</div><h1>${esc(title)}</h1><p>${esc(subtitle)}</p></div><div class="enterprise-actions">${actions}</div></header>${simulation?`<div class="enterprise-banner">Simulação de ${esc(roles[role()])}. A conta real continua sendo Gestor. <button data-enterprise="resetRole">Encerrar simulação</button></div>`:''}${error?`<div class="enterprise-error" role="alert">${esc(error)} <button data-enterprise="refresh">Atualizar ferramentas</button></div>`:''}${body}</div>`;
  $('#breadcrumb').textContent=context().workspace.name+' / '+title;
 }
 function draw(){
@@ -127,19 +127,90 @@ function draw(){
  if(screen==='builder'){if(!manager()){layout('Acesso restrito','O construtor está disponível para Gestores.','<div class="enterprise-empty">Seu perfil permite consultar as abas publicadas e suas notificações.</div>');return;}builder();}
  else if(screen==='notifications')inbox();else if(screen==='module')moduleView();
 }
+function builderTemplateMeta(key){
+ const map={
+  chat:{category:'communication',sector:'COMUNICAÇÃO',tone:'rose',icon:'☏',tags:['Conversas em equipe','Canais','Avisos']},
+  custom:{category:'custom',sector:'CONSTRUTOR LIVRE',tone:'violet',icon:'◫',tags:['Conteúdo personalizado','Blocos','Organização']},
+  helpdesk:{category:'it',sector:'SUPORTE DE TI',tone:'cyan',icon:'⌘',tags:['Chamados','Atendimento','Histórico']},
+  codekb:{category:'it',sector:'ENGENHARIA & TI',tone:'indigo',icon:'⌁',tags:['Snippets','Documentação','Procedimentos']},
+  schedules:{category:'wfm',sector:'WFM & ESCALAS',tone:'purple',icon:'◷',tags:['Turnos','Pausas','Escalas']},
+  quality:{category:'quality',sector:'QUALIDADE',tone:'emerald',icon:'✧',tags:['Monitoria','Feedback','Auditorias']},
+  operations:{category:'operations',sector:'GESTÃO OPERACIONAL',tone:'amber',icon:'⬡',tags:['Acessos','Comunicados','Estações de trabalho']}
+ };
+ return map[key]||map.custom;
+}
+function filterBuilderTemplates(){
+ const root=$('#enterpriseBuilder');
+ if(!root)return;
+ const cat=root.dataset.category||'all';
+ const q=(root.querySelector('#enterpriseTemplateSearch')?.value||'').trim().toLocaleLowerCase('pt-BR');
+ let visible=0;
+ root.querySelectorAll('[data-template-card]').forEach(card=>{
+  const show=(cat==='all'||card.dataset.category===cat)&&card.dataset.search.includes(q);
+  card.hidden=!show;
+  if(show)visible++;
+ });
+ root.querySelectorAll('[data-enterprise="filterTemplates"]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.category===cat)));
+ const empty=root.querySelector('#enterpriseFilterEmpty');
+ if(empty)empty.hidden=visible!==0;
+}
 function builder(){
- const all=data.modules.filter(m=>m.status!=='archived'),published=all.filter(m=>m.status==='published').length;
- layout('Construtor de Ferramentas & Módulos','Crie abas para organizar procedimentos e informações da sua operação.',`
- <div class="enterprise-stats"><div><b>${all.length}</b><span>abas criadas</span></div><div><b>${published}</b><span>publicadas</span></div><div><b>${all.length-published}</b><span>rascunhos ou ocultas</span></div></div>
- <section class="enterprise-section"><h2>Abas do espaço</h2><div class="enterprise-grid">${all.length?all.map(m=>`<article class="enterprise-card" style="--module-accent:${esc(m.color)}"><div class="enterprise-card-top"><span>${esc(m.icon)}</span><small class="enterprise-status ${m.status}">${{draft:'Rascunho',published:'Publicada',hidden:'Oculta'}[m.status]}</small></div><h3>${esc(m.name)}</h3><p>${esc(m.description||'Aba customizada')}</p><small>${esc(m.projectId?context().projects.find(p=>p.id===m.projectId)?.name||'Projeto indisponível':'Global · neste espaço')}</small><div class="enterprise-card-actions"><button class="ghost-btn" data-enterprise="open" data-id="${esc(m.id)}">Abrir</button><button class="ghost-btn" data-enterprise="configure" data-id="${esc(m.id)}">Configurar</button><button class="ghost-btn" data-enterprise="archive" data-id="${esc(m.id)}">Arquivar</button></div></article>`).join(''):'<div class="enterprise-empty">Crie sua primeira aba. Escolha quem pode acessar e publique quando estiver pronta.</div>'}</div></section>
- <section class="enterprise-section"><h2>Biblioteca de templates</h2><div class="enterprise-template-grid">${templates.map(([key,title,description,phase])=>`<article class="enterprise-template"><span>${phase<=5?'Disponível':'Fase '+phase}</span><h3>${title}</h3><p>${description}</p><button class="ghost-btn" ${phase<=5?'data-enterprise="configure" data-template="'+key+'"':'disabled'}>${phase<=5?'Criar aba':'Próxima etapa'}</button></article>`).join('')}</div></section>
- <section class="enterprise-section"><h2>Perfis do espaço</h2><p class="info-note">Gestores são definidos pelo proprietário na gestão de membros. Aqui você classifica os demais membros como Usuário ou TI. TI edita apenas as abas que concedem essa permissão.</p>${data.members.length?data.members.map(m=>`<div class="enterprise-member"><span>${esc(m.email)}</span>${m.role==='manager'?'<strong>Gestor</strong>':`<select data-enterprise-member="${esc(m.email)}" aria-label="Perfil de ${esc(m.email)}"><option value="user" ${m.role==='user'?'selected':''}>Usuário</option><option value="it" ${m.role==='it'?'selected':''}>TI</option></select>`}</div>`).join(''):'<p class="info-note">Adicione membros ao espaço para atribuir perfis.</p>'}</section>
- <details class="enterprise-section"><summary>Histórico de alterações</summary>${data.audit.slice(0,20).map(a=>`<p class="info-note">${esc(date(a.at))} · ${esc(a.actor)} · ${esc({saveModule:'Configuração de aba',saveContent:'Edição de conteúdo',archiveModule:'Arquivamento',assignRole:'Alteração de perfil'}[a.action]||a.action)}</p>`).join('')||'<p>Nenhuma alteração registrada.</p>'}</details>`, '<button class="primary-btn" data-enterprise="configure">+ Criar Nova Aba/Módulo</button>');
+ const all=data.modules.filter(m=>m.status!=='archived');
+ const published=all.filter(m=>m.status==='published').length;
+ const drafts=all.filter(m=>m.status!=='published').length;
+ const withAlerts=all.filter(m=>m.notifyOnUpdate).length;
+ const stats=[
+  {caption:'ABAS CRIADAS',value:all.length,description:'No espaço de trabalho',icon:'◫',tone:'violet'},
+  {caption:'PUBLICADAS',value:published,description:'Acesso conforme o perfil',icon:'✓',tone:'emerald'},
+  {caption:'RASCUNHOS E OCULTAS',value:drafts,description:'Sob controle dos Gestores',icon:'◌',tone:'amber'},
+  {caption:'AVISOS CONFIGURADOS',value:withAlerts,description:'Abas com avisos habilitados',icon:'♧',tone:'cyan'}
+ ];
+ const categories=[['all','Todos'],['it','TI & Dev'],['wfm','Escalas'],['quality','Qualidade'],['operations','Gestão'],['communication','Comunicação'],['custom','Personalizado']];
+ const stateNames={draft:'Rascunho',published:'Publicada',hidden:'Oculta'};
+ const templateCards=templates.map(([key,title,description,phase])=>{
+  const meta=builderTemplateMeta(key);
+  return `<article class="eb-template-card" data-template-card data-tone="${meta.tone}" data-category="${meta.category}" data-search="${esc((title+' '+description+' '+meta.tags.join(' ')).toLocaleLowerCase('pt-BR'))}">
+   <div class="eb-template-top"><span class="eb-template-icon" aria-hidden="true">${meta.icon}</span><span class="eb-template-sector">${esc(meta.sector)}</span></div>
+   <div class="eb-template-copy"><h3>${esc(title)}</h3><p>${esc(description)}</p></div>
+   <div class="eb-template-tags">${meta.tags.map(tag=>`<span>${esc(tag)}</span>`).join('')}</div>
+   <div class="eb-template-bottom"><div class="eb-template-access"><small>PERMISSÕES</small><span>Acesso configurável por perfil</span></div><button type="button" class="eb-template-create" ${phase<=5?`data-enterprise="configure" data-template="${esc(key)}"`:'disabled'}>${phase<=5?'Configurar e criar':'Em preparação'} <span aria-hidden="true">→</span></button></div>
+  </article>`;
+ }).join('');
+ const moduleCards=all.map(m=>{
+  const proj=m.projectId?context().projects.find(p=>p.id===m.projectId)?.name||'Projeto indisponível':'Global · neste espaço';
+  const accent=/^#[0-9a-fA-F]{6}$/.test(m.color||'')?m.color:'#9c8bff';
+  const status=stateNames[m.status]||'Rascunho';
+  return `<article class="eb-module-card" style="--eb-module-accent:${accent}">
+   <div class="eb-module-top"><span class="eb-module-icon" aria-hidden="true">${esc(m.icon)}</span><span class="eb-module-status ${esc(m.status)}"><span aria-hidden="true"></span>${status}</span></div>
+   <h3>${esc(m.name)}</h3><p>${esc(m.description||'Aba personalizada do espaço de trabalho.')}</p>
+   <div class="eb-module-meta"><span aria-hidden="true">⌗</span>${esc(proj)}</div>
+   <div class="eb-module-actions"><button type="button" data-enterprise="open" data-id="${esc(m.id)}">Abrir</button><button type="button" data-enterprise="configure" data-id="${esc(m.id)}">Configurar</button><button type="button" class="eb-module-archive" data-enterprise="archive" data-id="${esc(m.id)}">Arquivar</button></div>
+  </article>`;
+ }).join('');
+ const members=data.members.map(m=>`<div class="enterprise-member eb-member"><span>${esc(m.email)}</span>${m.role==='manager'?'<strong>Gestor</strong>':`<select data-enterprise-member="${esc(m.email)}" aria-label="Perfil de ${esc(m.email)}"><option value="user" ${m.role==='user'?'selected':''}>Usuário</option><option value="it" ${m.role==='it'?'selected':''}>TI</option></select>`}</div>`).join('');
+ const audit=data.audit.slice(0,20).map(a=>`<p class="eb-audit-item">${esc(date(a.at))} · ${esc(a.actor)} · ${esc({saveModule:'Configuração de aba',saveContent:'Edição de conteúdo',archiveModule:'Arquivamento',assignRole:'Alteração de perfil'}[a.action]||a.action)}</p>`).join('');
+ layout('Construtor de Ferramentas & Módulos','Crie e personalize ferramentas operacionais, organize projetos e controle quem pode acessar cada módulo.',`
+ <div id="enterpriseBuilder" class="eb-builder" data-category="all">
+  <div class="eb-stats">${stats.map(x=>`<div class="eb-stat" data-tone="${x.tone}"><div><span class="eb-stat-caption">${x.caption}</span><strong>${x.value}</strong><small>${x.description}</small></div><span class="eb-stat-icon" aria-hidden="true">${x.icon}</span></div>`).join('')}</div>
+  <section class="eb-section" aria-labelledby="eb-active-heading">
+   <div class="eb-section-head"><div><div class="eb-kicker">GERENCIADOR DE ABAS</div><h2 id="eb-active-heading">Abas ativas no espaço <span class="eb-count">${all.length}</span></h2><p>Abra, configure, publique ou arquive os módulos já criados.</p></div></div>
+   <div class="eb-module-grid">${all.length?moduleCards:`<div class="eb-empty"><div class="eb-empty-icon" aria-hidden="true">◫</div><h3>Seu espaço está pronto para a primeira ferramenta</h3><p>Comece por um template ou monte sua própria aba com as permissões que desejar.</p><button type="button" class="eb-empty-create" data-enterprise="configure">Criar minha primeira aba <span aria-hidden="true">→</span></button></div>`}</div>
+  </section>
+  <section class="eb-section" aria-labelledby="eb-templates-heading">
+   <div class="eb-section-head eb-template-section-head"><div><div class="eb-kicker">CATÁLOGO CORPORATIVO</div><h2 id="eb-templates-heading">Biblioteca de templates <span class="eb-count">${templates.length}</span></h2><p>Modelos prontos para personalizar, com controle de acesso por perfil.</p></div><div class="eb-search-wrap"><span aria-hidden="true">⌕</span><input type="search" id="enterpriseTemplateSearch" placeholder="Buscar ferramentas..." aria-label="Buscar templates" autocomplete="off"></div></div>
+   <div class="eb-filters" role="group" aria-label="Filtrar templates por categoria">${categories.map(([key,label])=>`<button type="button" data-enterprise="filterTemplates" data-category="${key}" aria-pressed="${key==='all'}">${label}</button>`).join('')}</div>
+   <div class="eb-template-grid">${templateCards}</div>
+   <div id="enterpriseFilterEmpty" class="eb-empty eb-filter-empty" hidden>Nenhum template corresponde aos filtros. Experimente outra categoria ou pesquisa.</div>
+  </section>
+  <section class="eb-section eb-team-section" aria-labelledby="eb-team-heading"><div class="eb-section-head"><div><div class="eb-kicker">GOVERNANÇA</div><h2 id="eb-team-heading">Perfis e permissões</h2><p>Gerencie o perfil corporativo dos membros do espaço, mantendo o controle de acesso do servidor.</p></div></div><div class="eb-team-panel"><div class="eb-team-note">Somente Gestores podem criar, publicar e arquivar abas. O perfil TI edita apenas os módulos nos quais recebeu permissão.</div>${members||'<p class="eb-team-empty">Adicione membros ao espaço para atribuir perfis de acesso.</p>'}</div></section>
+  <details class="eb-audit"><summary>Histórico de alterações <span aria-hidden="true">⌄</span></summary><div>${audit||'<p class="eb-audit-item">Nenhuma alteração registrada.</p>'}</div></details>
+ </div>`, `<span class="eb-access-pill"><i aria-hidden="true"></i> Permissões por perfil</span><button type="button" class="primary-btn eb-header-create" data-enterprise="configure"><span aria-hidden="true">＋</span> Criar nova aba / módulo</button>`);
+ filterBuilderTemplates();
 }
 function configure(idValue,templateKey='custom'){
  const expectedVersion=data.version;
  if(!manager())return;const m=data.modules.find(x=>x.id===idValue)||{template:templateKey,name:'',icon:templateKey==='custom'?'🧩':templateKey==='operations'?'🗺️':templateKey==='quality'?'⭐':templateKey==='helpdesk'?'🛠️':'📟',color:'#9c8bff',description:'',projectId:null,status:'draft',permissions:{view:['user','it','manager'],edit:templateKey==='custom'||templateKey==='quality'||templateKey==='operations'?['manager']:['it','manager']},notifyOnUpdate:true};
- bridge.modal(`<div class="eyebrow">CONFIGURAÇÕES / FERRAMENTAS</div><h2>${m.id?'Configurar aba':'Criar nova aba'}</h2><form id="enterpriseModuleForm" class="enterprise-form"><label>Template<select name="template" class="field" ${m.id?'disabled':''}>${templates.filter(t=>t[3]<=5).map(([key,title])=>`<option value="${key}" ${key===(m.template||'custom')?'selected':''}>${title}</option>`).join('')}</select></label><label>Nome da aba<input name="name" class="field" maxlength="100" value="${esc(m.name)}" required></label><div class="enterprise-form-row"><label>Ícone<input name="icon" class="field" maxlength="12" value="${esc(m.icon)}" required></label><label>Cor de destaque<input name="color" class="field" type="color" value="${esc(m.color)}"></label></div><label>Descrição<textarea name="description" class="field" maxlength="500" rows="2">${esc(m.description)}</textarea></label><label>Escopo<select name="projectId" class="field"><option value="">Global · neste espaço</option>${context().projects.map(p=>`<option value="${esc(p.id)}" ${p.id===m.projectId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><label>Publicação<select name="status" class="field"><option value="draft" ${m.status==='draft'?'selected':''}>Rascunho · somente Gestores</option><option value="published" ${m.status==='published'?'selected':''}>Publicada · conforme as permissões</option><option value="hidden" ${m.status==='hidden'?'selected':''}>Oculta · somente Gestores</option></select></label><details class="enterprise-sla-config"><summary>SLA de chamados (horas corridas)</summary><p class="info-note">Aplicado aos novos chamados de módulos de suporte. Chamados abertos mantêm o prazo original.</p><div class="enterprise-form-row">${[['low','Baixa',48],['normal','Normal',24],['high','Alta',8],['critical','Crítica',2]].map(([key,name,value])=>`<label>${name}<input class="field" name="sla-${key}" type="number" min="1" max="720" value="${m.slaHours?.[key]||value}" required></label>`).join('')}</div></details><fieldset><legend>Permissões da aba</legend><div class="enterprise-permission-head"><span>Perfil</span><span>Visualizar</span><span>Editar conteúdo</span></div>${Object.entries(roles).map(([key,name])=>`<div class="enterprise-permission-row"><span>${name}</span><input type="checkbox" name="view-${key}" aria-label="${name}: visualizar" ${m.permissions.view.includes(key)?'checked':''} ${key==='manager'?'disabled':''}><input type="checkbox" name="edit-${key}" aria-label="${name}: editar conteúdo" ${m.permissions.edit.includes(key)?'checked':''} ${key!=='it'||['quality','operations'].includes(m.template)?'disabled':''}></div>`).join('')}</fieldset><label class="enterprise-check"><input name="notify" type="checkbox" ${m.notifyOnUpdate?'checked':''}> Notificar automaticamente ao publicar ou atualizar</label><p class="info-note">Somente Gestores configuram, publicam e arquivam abas. Usuários possuem leitura.</p><p id="enterpriseFormError" class="enterprise-error-text" role="alert"></p><div class="modal-actions"><button type="button" class="ghost-btn" data-enterprise="cancelForm">Cancelar</button><button type="submit" class="primary-btn" data-enterprise-submit>Salvar aba</button></div></form>`,'enterprise-config-modal');
+ bridge.modal(`<header class="eb-config-header"><div class="eyebrow">NOLVYA ONE · CONSTRUTOR DE MÓDULOS</div><h2>${m.id?'Personalizar ferramenta':'Criar nova ferramenta'}</h2><p>Defina identidade, escopo, visibilidade e permissões da sua aba operacional.</p></header><form id="enterpriseModuleForm" class="enterprise-form"><label>Template<select name="template" class="field" ${m.id?'disabled':''}>${templates.filter(t=>t[3]<=5).map(([key,title])=>`<option value="${key}" ${key===(m.template||'custom')?'selected':''}>${title}</option>`).join('')}</select></label><label>Nome da aba<input name="name" class="field" maxlength="100" value="${esc(m.name)}" required></label><div class="enterprise-form-row"><label>Ícone<input name="icon" class="field" maxlength="12" value="${esc(m.icon)}" required></label><label>Cor de destaque<input name="color" class="field" type="color" value="${esc(m.color)}"></label></div><label>Descrição<textarea name="description" class="field" maxlength="500" rows="2">${esc(m.description)}</textarea></label><label>Escopo<select name="projectId" class="field"><option value="">Global · neste espaço</option>${context().projects.map(p=>`<option value="${esc(p.id)}" ${p.id===m.projectId?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label><label>Publicação<select name="status" class="field"><option value="draft" ${m.status==='draft'?'selected':''}>Rascunho · somente Gestores</option><option value="published" ${m.status==='published'?'selected':''}>Publicada · conforme as permissões</option><option value="hidden" ${m.status==='hidden'?'selected':''}>Oculta · somente Gestores</option></select></label><details class="enterprise-sla-config"><summary>SLA de chamados (horas corridas)</summary><p class="info-note">Aplicado aos novos chamados de módulos de suporte. Chamados abertos mantêm o prazo original.</p><div class="enterprise-form-row">${[['low','Baixa',48],['normal','Normal',24],['high','Alta',8],['critical','Crítica',2]].map(([key,name,value])=>`<label>${name}<input class="field" name="sla-${key}" type="number" min="1" max="720" value="${m.slaHours?.[key]||value}" required></label>`).join('')}</div></details><fieldset><legend>Permissões da aba</legend><div class="enterprise-permission-head"><span>Perfil</span><span>Visualizar</span><span>Editar conteúdo</span></div>${Object.entries(roles).map(([key,name])=>`<div class="enterprise-permission-row"><span>${name}</span><input type="checkbox" name="view-${key}" aria-label="${name}: visualizar" ${m.permissions.view.includes(key)?'checked':''} ${key==='manager'?'disabled':''}><input type="checkbox" name="edit-${key}" aria-label="${name}: editar conteúdo" ${m.permissions.edit.includes(key)?'checked':''} ${key!=='it'||['quality','operations'].includes(m.template)?'disabled':''}></div>`).join('')}</fieldset><label class="enterprise-check"><input name="notify" type="checkbox" ${m.notifyOnUpdate?'checked':''}> Notificar automaticamente ao publicar ou atualizar</label><p class="info-note">Somente Gestores configuram, publicam e arquivam abas. Usuários possuem leitura.</p><p id="enterpriseFormError" class="enterprise-error-text" role="alert"></p><div class="modal-actions"><button type="button" class="ghost-btn" data-enterprise="cancelForm">Cancelar</button><button type="submit" class="primary-btn" data-enterprise-submit>Salvar aba</button></div></form>`,'enterprise-config-modal');
  $('#enterpriseModuleForm').addEventListener('submit',async e=>{e.preventDefault();const form=e.currentTarget,fd=new FormData(form);const view=['manager',...['user','it'].filter(r=>fd.has('view-'+r))],edit=['manager',...(fd.has('edit-it')?['it']:[])];if(edit.some(r=>!view.includes(r))){$('#enterpriseFormError').textContent='Quem edita também precisa poder visualizar.';return;}const module={name:String(fd.get('name')).trim(),icon:fd.get('icon'),color:fd.get('color'),description:fd.get('description'),projectId:fd.get('projectId')||null,status:fd.get('status'),template:m.id?m.template:fd.get('template'),slaHours:Object.fromEntries(['low','normal','high','critical'].map(key=>[key,Number(fd.get('sla-'+key))])),permissions:{view,edit},notifyOnUpdate:fd.has('notify')};if(await mutate({action:'saveModule',expectedVersion,...(m.id?{moduleId:m.id}:{}),module},'Aba salva com sucesso.')){bridge.closeModal();screen='builder';draw();}});
 }
 function moduleView(){
@@ -162,7 +233,7 @@ document.addEventListener('click',async e=>{
  const legacy=e.target.closest('button[data-view],button[data-action]');
  if(dirty&&legacy&&(legacy.dataset.view||['openPage','projectFocus','selectWorkspace','newPage','createWorkspace','addChild','newProject','addToProject'].includes(legacy.dataset.action))){if(!confirm('Descartar o rascunho não salvo desta ferramenta?')){e.preventDefault();e.stopImmediatePropagation();return;}dirty=false;}
  const button=e.target.closest('[data-enterprise]');if(!button)return;e.preventDefault();e.stopImmediatePropagation();const action=button.dataset.enterprise,idValue=button.dataset.id;
- if(action==='builder')await open('builder');else if(action==='notifications')await open('notifications');else if(action==='open')await open('module',idValue);
+ if(action==='filterTemplates'){const root=$('#enterpriseBuilder');if(root){root.dataset.category=button.dataset.category||'all';filterBuilderTemplates();}}else if(action==='builder')await open('builder');else if(action==='notifications')await open('notifications');else if(action==='open')await open('module',idValue);
  else if(action==='configure'){await load();configure(idValue,button.dataset.template||'custom');}
  else if(action==='cancelForm')bridge.closeModal();
  else if(action==='resetRole'){simulation=null;chrome();draw();}
@@ -171,6 +242,7 @@ document.addEventListener('click',async e=>{
  else if(action==='confirmArchive'){if(await mutate({action:'archiveModule',moduleId:idValue},'Aba arquivada.')){bridge.closeModal();screen='builder';draw();}}
  else if(action==='read'||action==='readAll'){const ids=action==='read'?[idValue]:notifications().filter(n=>!n.readAt).map(n=>n.id);if(await mutate({action:'markRead',ids}))draw();}
 },true);
+document.addEventListener('input',e=>{if(e.target.id==='enterpriseTemplateSearch')filterBuilderTemplates();});
 document.addEventListener('change',async e=>{
  if(e.target.id==='enterpriseRole'){if(data?.actor.role!=='manager')return;if(dirty&&!confirm('Descartar o rascunho para simular outro perfil?')){chrome();return;}dirty=false;simulation=e.target.value==='actual'?null:e.target.value;bridge.closeModal();chrome();if(screen)draw();else bridge.refresh();}
  if(e.target.matches('[data-enterprise-member]')){if(!manager())return;await mutate({action:'assignRole',email:e.target.dataset.enterpriseMember,role:e.target.value},'Perfil atualizado.');draw();}
