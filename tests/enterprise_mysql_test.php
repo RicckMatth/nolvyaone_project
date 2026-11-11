@@ -19,16 +19,16 @@ try{enterpriseContext($pdo,$outsiderId,'ws-team');throw new RuntimeException('Ou
 foreach([$managerId,$readerId] as $id){
  try{enterpriseSave($pdo,$id,'ws-team',['version'=>1,'action'=>'saveContent','moduleId'=>$moduleId,'content'=>'forged']);throw new RuntimeException('Non admin edited.');}catch(DomainException $e){}
 }
-$saved=enterpriseSave($pdo,$ownerId,'ws-team',['version'=>1,'action'=>'assignRole','email'=>'manager@example.test','role'=>'ti_admin']);
-$adminContext=enterpriseContext($pdo,$managerId,'ws-team');
+$saved=enterpriseSave($pdo,$ownerId,'ws-team',['version'=>1,'action'=>'assignRole','email'=>'reader@example.test','role'=>'ti_admin']);
+$adminContext=enterpriseContext($pdo,$readerId,'ws-team');
 checkTeam(enterpriseRole($adminContext,enterpriseLoad($pdo,$adminContext)['state'])==='ti_admin','Delegated TI Admin assignment failed.');
-$saved=enterpriseSave($pdo,$managerId,'ws-team',['version'=>2,'action'=>'saveContent','moduleId'=>$moduleId,'content'=>'TI Admin autorizado']);
+$saved=enterpriseSave($pdo,$readerId,'ws-team',['version'=>2,'action'=>'saveContent','moduleId'=>$moduleId,'content'=>'TI Admin autorizado']);
 checkTeam($saved['modules'][0]['content']==='TI Admin autorizado','Assigned TI Admin could not edit module.');
 try{enterpriseSave($pdo,$ownerId,'ws-team',['version'=>2,'action'=>'saveContent','moduleId'=>$moduleId,'content'=>'stale']);throw new RuntimeException('Stale overwrite accepted.');}catch(DomainException $e){checkTeam($e->getMessage()==='VERSION_CONFLICT','Unexpected stale error.');}
 checkTeam(enterpriseLoad($pdo,$ownerContext)['version']===3,'Denied request changed version.');
-$saved=enterpriseSave($pdo,$ownerId,'ws-team',['version'=>3,'action'=>'assignRole','email'=>'manager@example.test','role'=>'user']);
-checkTeam(enterpriseView(enterpriseContext($pdo,$managerId,'ws-team'),enterpriseLoad($pdo,$ownerContext))['modules']===[],'Revoked TI Admin still sees modules.');
-try{enterpriseSave($pdo,$managerId,'ws-team',['version'=>4,'action'=>'saveContent','moduleId'=>$moduleId,'content'=>'forged']);throw new RuntimeException('Revoked admin edited.');}catch(DomainException $e){}
+$saved=enterpriseSave($pdo,$ownerId,'ws-team',['version'=>3,'action'=>'assignRole','email'=>'reader@example.test','role'=>'user']);
+checkTeam(enterpriseView(enterpriseContext($pdo,$readerId,'ws-team'),enterpriseLoad($pdo,$ownerContext))['modules']===[],'Revoked TI Admin still sees modules.');
+try{enterpriseSave($pdo,$readerId,'ws-team',['version'=>4,'action'=>'saveContent','moduleId'=>$moduleId,'content'=>'forged']);throw new RuntimeException('Revoked admin edited.');}catch(DomainException $e){}
 $saved=enterpriseSave($pdo,$ownerId,'ws-team',['version'=>4,'action'=>'archiveModule','moduleId'=>$moduleId]);
 checkTeam($saved['modules']===[],'Archived module still visible.');
 echo "Enterprise isolated MySQL TI Admin RBAC and conflict protection passed.\n";
