@@ -5,6 +5,7 @@ require_once __DIR__ . '/Helpdesk.php';
 require_once __DIR__ . '/Schedule.php';
 require_once __DIR__ . '/Quality.php';
 require_once __DIR__ . '/Operations.php';
+require_once __DIR__ . '/WorkspaceContent.php';
 
 function enterpriseEmpty(): array {
     return ['schema'=>1, 'modules'=>[], 'roles'=>[], 'notifications'=>[], 'receipts'=>[], 'audit'=>[], 'tickets'=>[], 'snippets'=>[], 'shifts'=>[], 'qualityReviews'=>[], 'memberAccess'=>[], 'operationMessages'=>[], 'stations'=>[]];
@@ -89,7 +90,7 @@ function enterpriseView(array $context, array $saved): array {
         'actor'=>['email'=>$context['email'],'role'=>$role], 'modules'=>$modules,
         'notifications'=>$notifications, 'members'=>$members,
         'audit'=>$role==='manager'?array_slice(array_reverse($state['audit']),0,50):[],
-        'pollSeconds'=>10] + helpdeskView($context,$state,$modules,$role) + scheduleView($state,$modules,$context,$role) + qualityView($state,$modules,$context,$role) + operationsView($context,$state,$modules,$role);
+        'pollSeconds'=>10] + helpdeskView($context,$state,$modules,$role) + scheduleView($state,$modules,$context,$role) + qualityView($state,$modules,$context,$role) + operationsView($context,$state,$modules,$role) + workspaceChatView($state,$modules);
 }
 
 function enterpriseModule(array $raw, array $context, ?array $existing, int $now): array {
@@ -100,7 +101,7 @@ function enterpriseModule(array $raw, array $context, ?array $existing, int $now
     $status = $raw['status'] ?? 'draft';
     if (!in_array($status, ['draft','published','hidden'], true)) throw new InvalidArgumentException('Status inválido.');
     $template=$raw['template']??'custom';
-    if (!in_array($template,['custom','helpdesk','codekb','schedules','quality','operations'],true)) throw new InvalidArgumentException('Template inválido.');
+    if (!in_array($template,['custom','helpdesk','codekb','schedules','quality','operations','chat'],true)) throw new InvalidArgumentException('Template inválido.');
     if ($existing && $existing['template']!==$template) throw new InvalidArgumentException('Crie outra aba para trocar o template e preservar seus dados.');
     $sla=$raw['slaHours']??$existing['slaHours']??['low'=>48,'normal'=>24,'high'=>8,'critical'=>2];
     if(!is_array($sla))throw new InvalidArgumentException('SLA inválido.');
@@ -123,7 +124,7 @@ function enterpriseModule(array $raw, array $context, ?array $existing, int $now
         'icon'=>checkedText($raw['icon'] ?? '🧩', 12), 'color'=>$color,
         'description'=>checkedText($raw['description'] ?? '', 500), 'status'=>$status,
         'permissions'=>$permissions, 'notifyOnUpdate'=>($raw['notifyOnUpdate'] ?? false)===true,
-        'content'=>$existing['content'] ?? '', 'createdAt'=>$existing['createdAt'] ?? $now, 'updatedAt'=>$now];
+        'content'=>$existing['content'] ?? '', 'blocks'=>$existing['blocks']??null,'layout'=>$existing['layout']??'document', 'createdAt'=>$existing['createdAt'] ?? $now, 'updatedAt'=>$now];
 }
 
 // Pure transition function used by both endpoint and tests. Identity is never taken from input.
@@ -132,6 +133,7 @@ function enterpriseTransition(array $state, array $context, array $input, ?int $
     $context = operationsContext($context,$state);
     $role = enterpriseRole($context, $state);
     $action = $input['action'] ?? '';
+    if(in_array($action,['saveBlocks','sendChatMessage'],true))return workspaceContentTransition($state,$context,$input,$now);
     if (in_array($action,SCHEDULE_ACTIONS,true)) return scheduleTransition($state,$context,$input,$now);
     if (in_array($action,QUALITY_ACTIONS,true)) return qualityTransition($state,$context,$input,$now);
     if (in_array($action,OPERATIONS_ACTIONS,true)) return operationsTransition($state,$context,$input,$now);

@@ -3,3 +3,18 @@
 
 .enterprise-profile .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .enterprise-page{padding-inline:clamp(16px,2vw,24px)}
+
+/* Shared form geometry for corporate modules, including dialogs. */
+.enterprise-form,.enterprise-form label,.enterprise-form-row>*{min-width:0}
+.enterprise-form .field{box-sizing:border-box;min-width:0;max-width:100%;font:inherit;font-size:14px;line-height:1.5}
+.enterprise-form textarea.field,.modal textarea.field,.enterprise-page textarea.field{height:auto;min-height:112px;padding:12px 14px;resize:vertical;line-height:1.6}
+.enterprise-form select.field{padding-right:32px}
+.enterprise-form fieldset{min-width:0;margin:0}
+.enterprise-form input[type=checkbox]{width:16px;height:16px;margin:0;flex:0 0 16px}
+.enterprise-form .operations-check,.enterprise-form .enterprise-check{display:flex;align-items:center;gap:10px;min-height:32px}
+.enterprise-form .field:focus-visible,.modal textarea.field:focus-visible{outline:2px solid #a78bfa;outline-offset:2px}
+.quality-form-item{grid-template-columns:minmax(0,2fr) 64px minmax(100px,1fr);align-items:start}
+.quality-form-item>[data-field=note]{grid-column:1/-1}
+.quality-form-item>label{display:flex;align-items:center;gap:8px;min-height:44px}
+@media(max-width:600px){.enterprise-form-row{grid-template-columns:minmax(0,1fr)}.quality-form-item{grid-template-columns:minmax(0,1fr) 64px}.quality-form-item>label{grid-column:1/-1}.enterprise-form fieldset{padding:12px}}
+
