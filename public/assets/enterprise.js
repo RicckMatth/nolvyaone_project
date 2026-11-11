@@ -2,7 +2,7 @@
 (()=>{'use strict';
 const bridge=window.NolvyaBridge;if(!bridge)return;
 const roles={user:'Usuário',it:'TI',manager:'Gestor'};
-const templates=[['custom','Aba customizada','Conteúdo e procedimentos do seu espaço.',1],['helpdesk','Central de Chamados','Fila de atendimento e base técnica.',2],['codekb','Repositório Técnico & Snippets','Procedimentos, scripts e configurações.',2],['schedules','Escalas e Pausas','Turnos, folgas e janelas de descanso.',3],['quality','Qualidade e Feedback','Monitoria e ciência do colaborador.',4],['operations','Gestão da Operação','Acessos, comunicados e mapa de PAs.',5]];
+const templates=[['chat','Chat da equipe','Conversa compartilhada com os membros do canal.',5],['custom','Aba customizada','Conteúdo e procedimentos do seu espaço.',1],['helpdesk','Central de Chamados','Fila de atendimento e base técnica.',2],['codekb','Repositório Técnico & Snippets','Procedimentos, scripts e configurações.',2],['schedules','Escalas e Pausas','Turnos, folgas e janelas de descanso.',3],['quality','Qualidade e Feedback','Monitoria e ciência do colaborador.',4],['operations','Gestão da Operação','Acessos, comunicados e mapa de PAs.',5]];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let data=null,workspaceId=null,loading=null,busy=false,simulation=null,screen=null,moduleId=null,error='',dirty=false,pending=null;
 const now=()=>Date.now(),id=()=>crypto.randomUUID(),date=t=>new Date(t).toLocaleString('pt-BR');
@@ -47,6 +47,8 @@ function offline(input){
   if(m)Object.assign(m,item);else{m=item;next.modules.push(m);}
  }else if(input.action==='archiveModule'){if(!m)throw Error('Aba indisponível.');m.status='archived';}
  else if(input.action==='saveContent'){if(!can(m,'edit'))throw Error('Sem permissão de edição.');m.content=input.content;m.updatedAt=t;}
+ else if(input.action==='saveBlocks'){if(!can(m,'edit')||m.template!=='custom')throw Error('Sem permissão de edição.');for(const block of input.blocks){if(block.url){let url;try{url=new URL(block.url);}catch(_){throw Error('Use um endereço HTTPS válido.');}if(url.protocol!=='https:'||url.username||url.password)throw Error('Use um endereço HTTPS válido.');}}m.blocks=structuredClone(input.blocks);m.layout=input.layout;m.updatedAt=t;}
+ else if(input.action==='sendChatMessage'){if(!can(m)||m.template!=='chat'||m.status!=='published')throw Error('Conversa indisponível.');if(!input.body.trim())throw Error('Escreva uma mensagem.');next.chatMessages??=[];next.chatMessages.push({id:id(),moduleId:m.id,sender:next.actor.email,body:input.body.trim(),createdAt:t});}
  else if(input.action==='markRead'){for(const n of next.notifications)if(input.ids.includes(n.id))n.readAt=t;}
  else if(input.action==='assignRole'){const member=next.members.find(x=>x.email===input.email);if(!member||member.role==='manager')throw Error('Membro indisponível.');member.role=input.role;}
  else throw Error('Ação desconhecida.');
@@ -123,6 +125,7 @@ function configure(idValue,templateKey='custom'){
 function moduleView(){
  const expectedVersion=data.version;
  const m=data.modules.find(x=>x.id===moduleId);if(!can(m)){layout('Aba indisponível','Esta aba não está disponível para seu perfil.','<div class="enterprise-empty">Ela pode ter sido ocultada ou ter suas permissões alteradas.</div>');return;}
+ if(['custom','chat'].includes(m.template)){window.NolvyaWorkspaceContent.render(m,{data:()=>data,manager,role,can,context,layout,mutate,dirty:value=>{dirty=value;}});return;}
  if(m.template==='operations'){window.NolvyaOperations.render(m,{data:()=>data,manager,role,context,layout,mutate,modal:bridge.modal,closeModal:bridge.closeModal});return;}
  if(m.template==='quality'){window.NolvyaQuality.render(m,{data:()=>data,manager,role,context,layout,mutate,modal:bridge.modal,closeModal:bridge.closeModal});return;}
  if(m.template==='schedules'){window.NolvyaSchedules.render(m,{data:()=>data,manager,context,layout,mutate,modal:bridge.modal,closeModal:bridge.closeModal});return;}

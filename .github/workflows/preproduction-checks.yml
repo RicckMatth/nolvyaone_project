@@ -69,6 +69,8 @@ jobs:
           php tests/quality_test.php
           node --check public/assets/operations.js
           php tests/operations_test.php
+          node --check public/assets/workspace-content.js
+          php tests/workspace_content_test.php
           node --test tests/cover_customization_contract.test.cjs
           node --check public/assets/auth-cosmos.js
           node --test tests/auth_visual_contract.test.cjs
