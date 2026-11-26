@@ -61,7 +61,10 @@ jobs:
             > "$RUNNER_TEMP/nolvya-artifact-name"
           rm -rf release
           mkdir -p release
-          gh run download "$RUN_ID" -n "$(cat "$RUNNER_TEMP/nolvya-artifact-name")" -D release
+          ARTIFACT_NAME="$(cat "$RUNNER_TEMP/nolvya-artifact-name")"
+          RELEASE_DIR="$HOME/.nolvya-releases/$ARTIFACT_NAME"
+          test -d "$RELEASE_DIR"
+          cp -a "$RELEASE_DIR/." release/
           cd release
           sha256sum -c SHA256SUMS.txt
           python3 - <<'PY'

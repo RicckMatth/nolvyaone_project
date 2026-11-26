@@ -91,25 +91,21 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          rm -rf "$RUNNER_TEMP/nolvya-release"
-          mkdir -p "$RUNNER_TEMP/nolvya-release"
-          printf "%s\n" "$GITHUB_SHA" > "$RUNNER_TEMP/nolvya-release/COMMIT.txt"
-          tar -czf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" \
+          RELEASE_ROOT="$HOME/.nolvya-releases"
+          RELEASE_DIR="$RELEASE_ROOT/nolvya-release-${GITHUB_SHA}"
+          mkdir -p "$RELEASE_ROOT"
+          rm -rf "$RELEASE_DIR"
+          mkdir -p "$RELEASE_DIR"
+          printf "%s\n" "$GITHUB_SHA" > "$RELEASE_DIR/COMMIT.txt"
+          tar -czf "$RELEASE_DIR/nolvya-release.tar.gz" \
             --exclude='*.log' --exclude='*.sql.gz' --exclude='*.bak' \
             app public resources database scripts .env.example
-          if tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep -E '(^|/)\.env$|(^|/)(\.git|node_modules|vendor)/|(^|/).+\.(pem|p12|pfx|key)$'; then
+          if tar -tzf "$RELEASE_DIR/nolvya-release.tar.gz" | grep -E '(^|/)\.env$|(^|/)(\.git|node_modules|vendor)/|(^|/).+\.(pem|p12|pfx|key)$'; then
             echo "::error::Possivel arquivo privado no pacote"
             exit 1
           fi
-          tar -tzf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" | grep '^public/\.htaccess$' > /dev/null
-          (cd "$RUNNER_TEMP/nolvya-release" && sha256sum nolvya-release.tar.gz > SHA256SUMS.txt)
-
-      - name: Disponibilizar pacote unico da release validada
-        uses: actions/upload-artifact@v4
-        with:
-          name: nolvya-release-${{ github.sha }}
-          path: ${{ runner.temp }}/nolvya-release/
-          retention-days: 7
-          if-no-files-found: error
+          tar -tzf "$RELEASE_DIR/nolvya-release.tar.gz" | grep '^public/\.htaccess$' > /dev/null
+          (cd "$RELEASE_DIR" && sha256sum nolvya-release.tar.gz > SHA256SUMS.txt)
+          ls -1dt "$RELEASE_ROOT"/nolvya-release-* | tail -n +3 | xargs -r rm -rf --
 
 
