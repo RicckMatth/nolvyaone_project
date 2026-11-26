@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, nolvyaone]
     timeout-minutes: 35
     environment: production
     if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'master' && github.event.workflow_run.head_repository.full_name == github.repository)
@@ -59,6 +59,7 @@ jobs:
           python3 scripts/verify_deploy_candidate.py \
             "$RUNNER_TEMP/nolvya-ci-run.json" "$MASTER_SHA" "$GH_REPO" \
             > "$RUNNER_TEMP/nolvya-artifact-name"
+          rm -rf release
           mkdir -p release
           gh run download "$RUN_ID" -n "$(cat "$RUNNER_TEMP/nolvya-artifact-name")" -D release
           cd release

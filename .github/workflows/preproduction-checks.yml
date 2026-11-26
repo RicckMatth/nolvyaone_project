@@ -12,29 +12,17 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, Linux, X64, nolvyaone]
     timeout-minutes: 15
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_ROOT_PASSWORD: testpass
-          MYSQL_DATABASE: nolvya_test
-        ports:
-          - 3306:3306
-        options: >-
-          --health-cmd="mysqladmin ping -h 127.0.0.1 -ptestpass"
-          --health-interval=10s
-          --health-timeout=5s
-          --health-retries=10
     steps:
       - uses: actions/checkout@v4
-      - name: Preparar PHP 8.3
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          extensions: mbstring, pdo_mysql, fileinfo
-          coverage: none
+      - name: Verificar PHP 8.3 e banco de teste
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -v
+          node -v
+          mariadb -h 127.0.0.1 -unolvya_ci -ptestpass -e "DROP DATABASE IF EXISTS nolvya_test; CREATE DATABASE nolvya_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
       - name: Validar arquivos Next
         shell: bash
         run: |
@@ -85,7 +73,7 @@ jobs:
           DB_HOST: 127.0.0.1
           DB_PORT: '3306'
           DB_DATABASE: nolvya_test
-          DB_USERNAME: root
+          DB_USERNAME: nolvya_ci
           DB_PASSWORD: testpass
         run: |
           set -euo pipefail
@@ -103,6 +91,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          rm -rf "$RUNNER_TEMP/nolvya-release"
           mkdir -p "$RUNNER_TEMP/nolvya-release"
           printf "%s\n" "$GITHUB_SHA" > "$RUNNER_TEMP/nolvya-release/COMMIT.txt"
           tar -czf "$RUNNER_TEMP/nolvya-release/nolvya-release.tar.gz" \
