@@ -10,6 +10,9 @@ const TOOL_FILES_ALLOWED_SLUGS = [
     'vectorcraft',
     'pdfcraft',
     'materialcraft',
+    'gridcraft',
+    'lightcraft',
+    'grapesjs',
 ];
 
 const TOOL_FILES_MAX_BYTES = 15 * 1024 * 1024;

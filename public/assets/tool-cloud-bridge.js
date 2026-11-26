@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const match = location.pathname.match(/\/tools\/(wordcraft|deckcraft|designcraft|figcraft|vectorcraft|pdfcraft|materialcraft)\//i);
+  const match = location.pathname.match(/\/tools\/(wordcraft|deckcraft|designcraft|figcraft|vectorcraft|pdfcraft|materialcraft|gridcraft|lightcraft|grapesjs)\//i);
   if (!match) return;
   const toolSlug = match[1].toLowerCase();
   const TOOL_NAMES = {
@@ -12,6 +12,9 @@
     vectorcraft: 'Nolvya Vector',
     pdfcraft: 'Nolvya PDF',
     materialcraft: 'Nolvya Surface',
+    gridcraft: 'Nolvya Sheets',
+    lightcraft: 'Nolvya Photo',
+    grapesjs: 'Nolvya Web',
   };
   const toolLabel = TOOL_NAMES[toolSlug] || toolSlug;
 

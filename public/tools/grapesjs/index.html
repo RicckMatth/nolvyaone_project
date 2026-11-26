@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nolvya Web</title>
+  <link rel="icon" type="image/svg+xml" href="./nolvya-icon.svg">
+  <link rel="stylesheet" href="./vendor/grapes.min.css">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #0b1020; font-family: Inter, system-ui, -apple-system, sans-serif; color: #edf3ff; }
+    .nw-bar { height: 46px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: #0e1628; border-bottom: 1px solid #24334f; gap: 12px; }
+    .nw-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13.5px; letter-spacing: .02em; }
+    .nw-brand img { width: 24px; height: 24px; border-radius: 6px; }
+    .nw-actions { display: flex; align-items: center; gap: 8px; }
+    .nw-btn { border: 1px solid #354769; background: #16233b; color: #e8efff; border-radius: 8px; padding: 6px 12px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .nw-btn:hover { border-color: #9c8bff; background: #1f3050; }
+    .nw-btn.primary { background: linear-gradient(135deg, #beb3ff, #8c91f6); color: #0b1020; border-color: #c5bcff; }
+    #gjs { height: calc(100vh - 46px) !important; }
+  </style>
+  <script src="/assets/tool-cloud-bridge.js?v=20261126b" defer></script>
+</head>
+<body>
+  <header class="nw-bar">
+    <div class="nw-brand">
+      <img src="./nolvya-icon.svg" alt="">
+      <span>Nolvya Web · Construtor Visual</span>
+    </div>
+    <div class="nw-actions">
+      <button type="button" class="nw-btn" id="nwImportBtn">Importar HTML</button>
+      <button type="button" class="nw-btn primary" id="nwExportBtn">Exportar HTML (Nuvem)</button>
+    </div>
+  </header>
+  <div id="gjs">
+    <section style="padding:64px 24px;text-align:center;font-family:system-ui,sans-serif;background:#0f172a;color:#f8fafc;">
+      <h1 style="font-size:40px;margin:0 0 12px;">Sua página no Nolvya Web</h1>
+      <p style="font-size:17px;color:#cbd5e1;max-width:600px;margin:0 auto 24px;">Arraste blocos do painel à direita para montar sua landing page, edite textos e estilos visualmente e exporte em HTML.</p>
+      <a href="#comecar" style="display:inline-block;padding:12px 24px;border-radius:10px;background:#8b5cf6;color:#fff;text-decoration:none;font-weight:600;">Começar agora</a>
+    </section>
+  </div>
+  <script src="./vendor/grapes.min.js"></script>
+  <script src="./vendor/grapesjs-blocks-basic.min.js"></script>
+  <script src="./builder.js"></script>
+</body>
+</html>
