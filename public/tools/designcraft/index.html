@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nolvya Editorial</title>
+  <link rel="icon" type="image/svg+xml" href="./nolvya-icon.svg">
+  
+<script type="module">
+import init, * as bindings from './designcraft-web-de87ac8da96d719a.js';
+const wasm = await init({ module_or_path: './designcraft-web-de87ac8da96d719a_bg.wasm' });
+
+
+window.wasmBindings = bindings;
+
+
+dispatchEvent(new CustomEvent("TrunkApplicationStarted", {detail: {wasm}}));
+
+</script>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #262626; }
+    #designcraft_canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    #designcraft_loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #b8b8b8; font: 14px system-ui, sans-serif; pointer-events: none; }
+  </style>
+<link rel="modulepreload" href="./designcraft-web-de87ac8da96d719a.js" crossorigin="anonymous" integrity="sha384-nmiqGpWQC9l5pQnwyXqViI7nbwsTGqJ4bbTqdYLeR7wnjGtH+JfYydYFXBYjSM7y"><link rel="modulepreload" href="./snippets/eframe-d31a8450ea12dfc1/inline0.js" crossorigin="anonymous" integrity="sha384-uPZQ72BwgZ4v7Km6+UIFbkDDlt7ShGEsAVEHVN/+wZSGFhItJZB83iKMFQXauTSs"><link rel="preload" href="./designcraft-web-de87ac8da96d719a_bg.wasm" crossorigin="anonymous" integrity="sha384-qxvoEbPQv4WzJxY/TiA1CVMBBHkxEr/BSkZXVLaOM46SfnRInI0vhl26+rmTD8j3" as="fetch" type="application/wasm">  <script src="/assets/tool-cloud-bridge.js?v=20261126" defer></script>
+</head>
+<body>
+  <canvas id="designcraft_canvas"></canvas>
+  <div id="designcraft_loading">Abrindo Nolvya Editorial&hellip;</div>
+</body>
+</html>

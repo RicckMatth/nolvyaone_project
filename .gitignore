@@ -1,5 +1,7 @@
 .env
 .env.*
+/env
+app_programs/
 !.env.example
 !.env.*.example
 *.pem

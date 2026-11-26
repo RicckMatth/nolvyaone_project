@@ -6,7 +6,10 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="description" content="Nolvya One Next — protótipo local de conhecimento conectado.">
 <title>Nolvya One Next — Conhecimento em movimento</title>
-<link rel="stylesheet" href="/assets/app.css?v=coverfix-20261110b">
+<link rel="icon" type="image/svg+xml" href="/assets/one-app-icon.svg">
+<link rel="icon" type="image/png" href="/assets/one-icon-192.png">
+<link rel="apple-touch-icon" href="/assets/one-icon-192.png">
+<link rel="stylesheet" href="/assets/app.css?v=tools-20261126d">
 <link rel="stylesheet" href="/assets/enterprise.css?v=phase2-20261110">
 <link rel="stylesheet" href="/assets/schedules.css?v=phase3-20261110">
 <link rel="stylesheet" href="/assets/quality.css?v=phase4-20261110">
@@ -56,7 +59,7 @@
  <div class="brand"><div class="logo-mark" aria-hidden="true"></div><div><div class="brand-title">NOLVYA <span style="font-weight:450;color:#c9baff">ONE</span></div><div class="brand-sub">Next · Workspace</div></div><button class="small-icon-btn only-mobile" data-action="toggleSidebar" aria-label="Fechar menu" style="margin-left:auto"><svg class="icon"><use href="#i-close"/></svg></button></div>
  <button class="workspace-button" data-action="workspaces" id="workspaceButton"><div class="workspace-avatar" id="workspaceAvatar">P</div><div class="workspace-info"><div class="workspace-name" id="workspaceName">Espaço pessoal</div><div class="workspace-caption">Alterar espaço de trabalho</div></div><svg class="icon sm" style="color:#9ba9c0"><use href="#i-down"/></svg></button>
  <button class="sidebar-search" data-action="search"><svg class="icon sm"><use href="#i-search"/></svg><span>Buscar conteúdo...</span><span class="kbd">⌘ K</span></button>
- <nav class="side-nav"><button class="nav-button" data-view="home"><svg class="icon"><use href="#i-home"/></svg>Início</button><button class="nav-button" data-view="galaxy"><svg class="icon"><use href="#i-galaxy"/></svg>Galáxia de ideias</button><button class="nav-button" data-view="favorites"><svg class="icon"><use href="#i-star"/></svg>Favoritos</button></nav>
+ <nav class="side-nav"><button class="nav-button" data-view="home"><svg class="icon"><use href="#i-home"/></svg>Início</button><button class="nav-button" data-view="galaxy"><svg class="icon"><use href="#i-galaxy"/></svg>Galáxia de ideias</button><button class="nav-button" data-view="favorites"><svg class="icon"><use href="#i-star"/></svg>Favoritos</button><button class="nav-button" data-view="tools"><svg class="icon"><use href="#i-grid"/></svg>Ferramentas</button></nav>
  <div class="sidebar-sep"></div>
  <div class="section-title"><span>Seus projetos</span><span class="section-actions"><button class="small-icon-btn" title="Criar projeto" aria-label="Criar projeto" data-action="newProject"><svg class="icon sm"><use href="#i-plus"/></svg></button></span></div>
  <div class="tree-scroll" id="treeScroll"><div class="tree-empty">Carregando projetos...</div></div>
@@ -65,12 +68,12 @@
 <main class="main">
  <header class="topbar"><button class="top-icon-btn mobile-menu" data-action="toggleSidebar" aria-label="Abrir menu"><svg class="icon"><use href="#i-menu"/></svg></button><div id="breadcrumb" class="breadcrumb">Espaço pessoal <span class="crumb-sep">/</span> <strong>Início</strong></div><div class="topbar-actions"><div id="savePill" class="save-pill" title="Aguardando sincronização do servidor"><span class="save-dot"></span><span id="saveText">Sincronizado com a nuvem</span></div><button class="top-icon-btn" data-action="search" aria-label="Buscar (Ctrl+K)" title="Buscar"><svg class="icon"><use href="#i-search"/></svg></button><button class="top-icon-btn desktop-only" data-action="export" aria-label="Exportar dados" title="Exportar dados"><svg class="icon"><use href="#i-export"/></svg></button><button class="primary-btn" data-action="newPage"><svg class="icon sm"><use href="#i-plus"/></svg><span class="desktop-only">Nova página</span><span class="only-mobile">Nova</span></button></div></header>
  <section class="view" id="view" aria-live="polite"></section>
- <nav class="mobile-nav" aria-label="Navegação para celular"><button data-view="home" id="mobileHome"><svg class="icon"><use href="#i-home"/></svg>Início</button><button data-action="toggleSidebar"><svg class="icon"><use href="#i-folder"/></svg>Projetos</button><button data-view="galaxy" id="mobileGalaxy"><svg class="icon"><use href="#i-galaxy"/></svg>Galáxia</button></nav>
+ <nav class="mobile-nav" aria-label="Navegação para celular"><button data-view="home" id="mobileHome"><svg class="icon"><use href="#i-home"/></svg>Início</button><button data-action="toggleSidebar"><svg class="icon"><use href="#i-folder"/></svg>Projetos</button><button data-view="galaxy" id="mobileGalaxy"><svg class="icon"><use href="#i-galaxy"/></svg>Galáxia</button><button data-view="tools" id="mobileTools"><svg class="icon"><use href="#i-grid"/></svg>Apps</button></nav>
 </main>
 </div>
 <div id="floatingRoot"></div>
 <script src="/assets/home-galaxy.js" defer></script>
-<script src="/assets/app.js?v=coverfix-20261110b-settings-glass-20261111" defer></script>
+<script src="/assets/app.js?v=tools-20261126e" defer></script>
 <script src="/assets/code-highlight.js?v=phase2-20261110" defer></script>
 <script src="/assets/helpdesk.js?v=phase2-20261110" defer></script>
 <script src="/assets/schedules.js?v=phase3-20261110" defer></script>

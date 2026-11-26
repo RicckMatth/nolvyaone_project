@@ -287,3 +287,35 @@
 
 /* Keep image framing after the legacy background shorthand rules. */
 .doc-cover{background-size:cover;background-position:center;background-repeat:no-repeat}
+
+/* Suíte de ferramentas WebAssembly integrada */
+.tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tool-card{display:flex;flex-direction:column;gap:12px;padding:20px;background:#111b2df5;border:1px solid #2b3851;border-radius:16px;transition:transform var(--ease),border-color var(--ease),background var(--ease)}
+.tool-card:hover{transform:translateY(-2px);border-color:#7368b7;background:#16243c}
+.tool-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tool-brand{display:flex;align-items:center;gap:11px;min-width:0}
+.tool-icon-img{width:38px;height:38px;border-radius:10px;flex:none;box-shadow:0 6px 18px #0006}
+.tool-card-head strong{font-size:15px;font-weight:760;color:#f3f6ff}
+.tool-badge{font-size:10px;font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:#a8f0e8;background:#173a3b;border:1px solid #357577;border-radius:99px;padding:4px 9px}
+.tool-card p{margin:0;font-size:12px;line-height:1.55;color:#93a6c5;flex:1}
+.tool-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+.tool-actions .primary-btn,.tool-actions .subtle-btn{min-height:36px;padding:0 12px;font-size:12px}
+.tool-workspace{height:100%;display:flex;flex-direction:column;min-height:0}
+.tool-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--outline-soft);background:#0c1423;flex-wrap:wrap}
+.tool-switcher{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-x:auto}
+.tool-pill{border:1px solid #2c3d5b;background:#142035;color:#b8c7e0;border-radius:99px;padding:6px 11px;font-size:11.5px;font-weight:650;white-space:nowrap}
+.tool-pill:hover{background:#1c2d49;color:#fff}
+.tool-pill.active{border-color:#9c8bff;background:#9c8bff26;color:#f2eeff}
+.tool-ext{min-height:34px;padding:0 12px;font-size:11.5px;white-space:nowrap}
+.tool-frame{flex:1;width:100%;height:100%;min-height:420px;border:0;background:#1c1c1e;display:block}
+@media(max-width:1020px){.tools-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.tools-grid{grid-template-columns:1fr}.tool-bar{padding:8px 10px}}
+.tool-cloud-row{flex-wrap:wrap}.tool-row-btn{min-height:32px;padding:0 11px;font-size:11.5px}.danger-btn{color:var(--danger);border-color:#5b2f43}.danger-btn:hover{background:#51283b;color:#fff}
+.tool-quota-card{border:1px solid #2c3c5a;border-radius:16px;background:linear-gradient(135deg,#121d31,#0e1828);padding:18px 20px;margin-bottom:16px;display:flex;flex-direction:column;gap:12px}
+.tool-quota-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.tool-quota-top strong{display:block;font-size:15px;color:#f3f6ff}
+.tool-quota-sub{display:block;font-size:12px;color:#8fa3c4;margin-top:4px}
+.tool-quota-bar{height:8px;border-radius:999px;background:#1b2942;overflow:hidden}
+.tool-quota-fill{height:100%;background:linear-gradient(90deg,#48cbd0,#9c8bff);border-radius:999px;transition:width .25s ease}
+.tool-quota-fill.warn{background:linear-gradient(90deg,#e8bb74,#ff829d)}
+.tool-quota-note{margin:0;font-size:12px;line-height:1.55;color:#9eb1cf}

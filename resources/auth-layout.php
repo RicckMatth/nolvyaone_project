@@ -13,6 +13,9 @@ $isRegister = $mode === 'register';
   <meta name="theme-color" content="#07091d">
   <meta name="description" content="Nolvya One — seu universo para criar, organizar e conectar conhecimento.">
   <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?> · Nolvya One</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/one-app-icon.svg">
+  <link rel="icon" type="image/png" href="/assets/one-icon-192.png">
+  <link rel="apple-touch-icon" href="/assets/one-icon-192.png">
   <link rel="stylesheet" href="/assets/auth.css?v=cosmos-20261110">
   <script src="/assets/auth-cosmos.js?v=cosmos-20261110" defer></script>
 </head>

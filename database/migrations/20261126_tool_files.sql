@@ -1,0 +1,20 @@
+CREATE TABLE IF NOT EXISTS tool_files (
+  id VARCHAR(64) NOT NULL PRIMARY KEY,
+  user_id BIGINT UNSIGNED NOT NULL,
+  tool_slug VARCHAR(32) NOT NULL,
+  filename VARCHAR(180) NOT NULL,
+  mime VARCHAR(120) NOT NULL DEFAULT 'application/octet-stream',
+  byte_size INT UNSIGNED NOT NULL,
+  payload LONGBLOB NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_tool_files_user_tool (user_id, tool_slug, updated_at),
+  CONSTRAINT fk_tool_files_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS tool_storage_cycles (
+  user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  cycle_started_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  last_reset_at TIMESTAMP NULL DEFAULT NULL,
+  CONSTRAINT fk_tool_cycle_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

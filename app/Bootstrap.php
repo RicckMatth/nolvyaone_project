@@ -46,7 +46,7 @@ function secureHeaders(bool $isHtml = true): void {
     header('Cache-Control: no-store, private');
     if ($isHtml) {
         $nonce = $GLOBALS['next_csp_nonce'] ?? '';
-        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-" . $nonce . "'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-" . $nonce . "'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; frame-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
         header('Content-Type: text/html; charset=UTF-8');
     } else {
         header('Content-Type: application/json; charset=UTF-8');
