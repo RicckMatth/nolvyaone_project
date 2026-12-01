@@ -16,10 +16,10 @@ $isRegister = $mode === 'register';
   <link rel="icon" type="image/svg+xml" href="/assets/one-app-icon.svg">
   <link rel="icon" type="image/png" href="/assets/one-icon-192.png">
   <link rel="apple-touch-icon" href="/assets/one-icon-192.png">
-  <link rel="stylesheet" href="/assets/auth.css?v=login-refresh-20261201">
+  <link rel="stylesheet" href="/assets/auth.css?v=login-v2-20261201">
   <script src="/assets/auth-cosmos.js?v=cosmos-20261110-login-refresh" defer></script>
 </head>
-<body class="auth-page <?= $isRegister ? 'auth-page--register' : 'auth-page--login' ?>">
+<body class="auth-page auth-page--v2 <?= $isRegister ? 'auth-page--register' : 'auth-page--login' ?>">
   <div class="cosmos-scene" aria-hidden="true">
     <canvas id="cosmosCanvas" class="cosmos-canvas"></canvas>
     <div class="cosmos-nebula nebula-left"></div>
