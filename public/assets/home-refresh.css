@@ -59,10 +59,9 @@
 .home-preview{
   width:min(100%,510px);position:relative;padding:10px;border:1px solid #75d9c833;
   border-radius:19px;background:#0a151e9e;box-shadow:0 26px 70px #02080db0,0 0 55px #4ecbb914;
-  transform:perspective(1400px) rotateY(-5deg) rotateX(1deg);
-  transition:transform 300ms ease,border-color 300ms ease,box-shadow 300ms ease
+  transition:border-color 300ms ease,box-shadow 300ms ease
 }
-.home-preview:hover{transform:perspective(1400px) rotateY(0) rotateX(0);border-color:#6edbcd66;box-shadow:0 30px 78px #02080dc9,0 0 64px #4ecbb91c}
+.home-preview:hover{border-color:#6edbcd66;box-shadow:0 30px 78px #02080dc9,0 0 64px #4ecbb91c}
 .home-preview-window{overflow:hidden;border:1px solid #38525b;border-radius:12px;background:#0c1720}
 .home-preview-bar{height:37px;display:flex;align-items:center;gap:10px;padding:0 12px;border-bottom:1px solid #243941;background:#111f28}
 .home-preview-lights{display:flex;gap:5px}
@@ -75,7 +74,8 @@
 .home-preview-body{min-height:265px;display:grid;grid-template-columns:126px minmax(0,1fr)}
 .home-preview-sidebar{padding:15px 9px;border-right:1px solid #20343d;background:#0d1921}
 .home-preview-workspace{display:flex;align-items:center;gap:7px;margin:0 0 14px;padding:7px;border:1px solid #29414a;border-radius:8px;background:#13252d;color:#d4e5e5;font-size:9px;font-weight:700}
-.home-preview-workspace-mark{width:21px;height:21px;display:grid;place-items:center;border-radius:6px;background:#1c706e;color:#c5fff1;font-size:9px}
+.home-preview-workspace-mark{width:21px;height:21px;display:grid;place-items:center;border-radius:6px;background:#1c706e;color:#c5fff1;font-size:9px;flex:none}
+.home-preview-workspace span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .home-preview-nav-label{padding:8px 6px 5px;color:#718d93;font-size:8px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
 .home-preview-project{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 6px;border-radius:6px;color:#a9bec1;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-preview-project.active{background:#183b3c;color:#d6f5eb}
