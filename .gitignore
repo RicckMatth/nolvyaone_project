@@ -21,3 +21,5 @@ storage/cache/*
 !storage/cache/.gitkeep
 .DS_Store
 database/*.sqlite
+
+/public/tools/scan/ocr-v1/

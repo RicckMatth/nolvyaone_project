@@ -87,6 +87,13 @@ jobs:
           grep -q 'user_states' database/schema.sql
           grep -q 'password_hash' database/migration_reset_to_next_preserve_logins.sql
           grep -q 'nolvya_login_backup' database/migration_reset_to_next_preserve_logins.sql
+      - name: Validar Nolvya Scan e preparar motor OCR local
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check public/tools/scan/scan.js
+          node --test tests/scan_core.test.cjs
+          bash scripts/prepare-scan-assets.sh
       - name: Gerar pacote unico de release (sem segredos e sem deploy)
         shell: bash
         run: |

@@ -34,6 +34,13 @@ jobs:
           find app public -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
           echo "Estrutura e sintaxe verificadas."
 
+      - name: Validar Nolvya Scan e preparar motor OCR local
+        run: |
+          set -euo pipefail
+          node --check public/tools/scan/scan.js
+          node --test tests/scan_core.test.cjs
+          bash scripts/prepare-scan-assets.sh
+
       - name: Preparar pacote sem arquivos privados
         run: |
           set -euo pipefail

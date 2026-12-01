@@ -1,0 +1,4 @@
+const test=require("node:test");const assert=require("node:assert/strict");const {rowsFromOCR,cellValue,safeCsv}=require("../public/tools/scan/scan-core.js");
+test("OCR: texto e tabulações",()=>assert.deepEqual(rowsFromOCR({text:"Produto\tValor\nCafé\t12,50"}),[["Produto","Valor"],["Café","12,50"]]));
+test("OCR: coordenadas e células vazias",()=>{const w=(text,x,y,len=40)=>({text,bbox:{x0:x,x1:x+len,y0:y,y1:y+12}});assert.deepEqual(rowsFromOCR({words:[w("Produto",10,10),w("Qtd",180,10),w("Valor",300,10),w("Café",10,45),w("12,50",300,45)]}),[["Produto","Qtd","Valor"],["Café","","12,50"]])});
+test("números brasileiros, códigos e fórmulas",()=>{assert.equal(cellValue("R$ 1.234,56",true),1234.56);assert.equal(cellValue("00123",true),"00123");assert.equal(cellValue("12345678901234567890",true),"12345678901234567890");assert.equal(cellValue("=1+1",true),"=1+1");assert.equal(safeCsv("=1+1"),"\"'=1+1\"")});
