@@ -2,7 +2,14 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/Auth.php';
 require_once dirname(__DIR__) . '/app/Team.php';
-$uid = requireUser();
+$uid = currentUserId();
+if ($uid === null) {
+    secureHeaders();
+    $nonce = (string)$GLOBALS['next_csp_nonce'];
+    $allowRegistration = true; // matches the existing public registration route
+    require dirname(__DIR__) . '/resources/welcome.php';
+    exit;
+}
 try {
     $saved = getVisibleState($uid);
     $name = currentDisplayName($uid);

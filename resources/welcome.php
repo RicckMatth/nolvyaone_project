@@ -16,9 +16,10 @@ declare(strict_types=1);
   <title>Nolvya One — Tudo que importa, conectado</title>
   <style nonce="<?= htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') ?>"><?php include dirname(__DIR__) . '/public/assets/welcome.css'; ?></style>
   <link rel="stylesheet" href="/assets/mobile-public.css?v=20261022-b">
+  <link rel="stylesheet" href="/assets/studio-public.css?v=20261201-3">
   <script defer src="/assets/one-pwa-public.js?v=20261027-b"></script>
 </head>
-<body>
+<body class="studio-public">
 <a class="skip" href="#principal">Ir para o conteúdo principal</a>
 <div class="site-shell">
   <header class="topbar">
@@ -34,20 +35,20 @@ declare(strict_types=1);
       <a href="#sobre">Sobre</a>
       <a href="#planos">Planos</a>
     </nav>
-    <a class="nav-enter" href="/login.php">Entrar <span aria-hidden="true">↗</span></a>
+    <div class="nav-actions"><a class="nav-enter" href="/login.php">Entrar</a><?php if ($allowRegistration): ?><a class="nav-create" href="/register.php">Criar conta <span aria-hidden="true">↗</span></a><?php endif; ?></div>
   </header>
 
   <main id="principal">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-content">
-        <div class="eyebrow"><span class="live-point" aria-hidden="true"></span> UMA NOVA FORMA DE ORGANIZAR SEU UNIVERSO</div>
+        <div class="eyebrow"><span class="live-point" aria-hidden="true"></span> NOLVYA ONE / WORKSPACE</div>
         <h1 id="hero-title">Tudo que importa.<br><em>Finalmente conectado.</em></h1>
-        <p class="hero-lead">Ideias, projetos, metas e tarefas não precisam viver em lugares diferentes. Descubra um espaço para transformar o que está na sua mente em algo que você pode acompanhar, conectar e construir.</p>
+        <p class="hero-lead">Organize projetos, tarefas, metas e ideias em um único espaço. Transforme conhecimento em ação e descubra novas conexões.</p>
         <div class="hero-actions" aria-label="Escolha como acessar o Nolvya One">
-          <a class="btn btn-primary" href="/login.php">Entrar com e-mail <span aria-hidden="true">↗</span></a>
+          <?php if ($allowRegistration): ?><a class="btn btn-primary" href="/register.php">Começar gratuitamente <span aria-hidden="true">↗</span></a><?php else: ?><a class="btn btn-primary" href="/login.php">Acessar Nolvya One <span aria-hidden="true">↗</span></a><?php endif; ?><a class="btn btn-secondary" href="#recursos">Explorar recursos <span aria-hidden="true">↓</span></a>
           </div>
         <?php if ($allowRegistration): ?>
-          <p class="register-line">Primeira vez por aqui? <a href="/register.php">Crie sua conta gratuitamente <span aria-hidden="true">→</span></a></p>
+          <p class="register-line">Já tem uma conta? <a href="/login.php">Entre no seu espaço <span aria-hidden="true">→</span></a></p>
         <?php else: ?>
           <p class="register-line"><span aria-hidden="true">✦</span> Seu espaço de trabalho, do seu jeito.</p>
         <?php endif; ?>
@@ -56,14 +57,15 @@ declare(strict_types=1);
 
       <div class="visual-wrap" aria-label="Prévia ilustrativa das funcionalidades do Nolvya One">
         <div class="visual-glow" aria-hidden="true"></div>
+        <div class="preview-chrome" aria-hidden="true"><div class="window-dots"><i></i><i></i><i></i></div><span>Nolvya One / Workspace</span><span class="window-caption">Prévia do produto</span></div>
         <div class="preview">
           <aside class="preview-side" aria-hidden="true">
-            <div class="mini-logo">✧</div>
-            <div class="mini-side active">⌂</div>
-            <div class="mini-side">◇</div>
-            <div class="mini-side">≡</div>
-            <div class="mini-side">◷</div>
-            <div class="mini-side">⚙</div>
+            <div class="mini-logo">✧ <span>Nolvya One</span></div><span class="mini-group">Workspace</span>
+            <div class="mini-side active">⌂ <span>Visão geral</span></div>
+            <div class="mini-side">◇ <span>Projetos</span></div>
+            <div class="mini-side">≡ <span>Conhecimento</span></div>
+            <div class="mini-side">◷ <span>Linha do tempo</span></div>
+            <div class="mini-side">⚙ <span>Configurações</span></div>
             <div class="mini-avatar">N</div>
           </aside>
           <div class="preview-body">
@@ -103,18 +105,17 @@ declare(strict_types=1);
             <div class="preview-status"><span><b aria-hidden="true"></b> NOLVYA CORE</span><span>PRÉVIA ILUSTRATIVA</span></div>
           </div>
         </div>
-        <div class="float-card float-one"><span class="float-glyph">✦</span><span><strong>Suas ideias</strong><small>em movimento</small></span></div>
-        <div class="float-card float-two"><span class="float-glyph">◎</span><span><strong>Suas metas</strong><small>com direção</small></span></div>
+        <div class="preview-caption"><span>01 — Visão geral do workspace</span><span>Exemplo ilustrativo, sem dados reais.</span></div>
       </div>
     </section>
 
     <section id="recursos" class="features" aria-labelledby="features-title">
       <div class="section-intro"><div class="eyebrow">TUDO EM UM SÓ LUGAR</div><h2 id="features-title">Menos dispersão.<br><span>Mais possibilidades.</span></h2><p>Organize a rotina e tenha uma visão mais clara do que realmente importa.</p></div>
       <div class="feature-grid">
-        <article class="feature-card"><span class="feature-icon">◇</span><span class="feature-number">01 / ORGANIZAR</span><h3>Projetos e tarefas</h3><p>Transforme planos em ações, organize suas prioridades e acompanhe seu andamento.</p><span class="feature-arrow" aria-hidden="true">↗</span></article>
-        <article class="feature-card"><span class="feature-icon">◎</span><span class="feature-number">02 / EVOLUIR</span><h3>Metas e progresso</h3><p>Dê direção aos seus objetivos e acompanhe cada etapa da sua evolução.</p><span class="feature-arrow" aria-hidden="true">↗</span></article>
-        <article class="feature-card"><span class="feature-icon">✧</span><span class="feature-number">03 / CONECTAR</span><h3>Ideias e conexões</h3><p>Encontre relações entre pessoas, decisões, projetos e tudo o que faz parte do seu mundo.</p><span class="feature-arrow" aria-hidden="true">↗</span></article>
-        <article class="feature-card"><span class="feature-icon">◷</span><span class="feature-number">04 / VISUALIZAR</span><h3>Seu tempo, sua história</h3><p>Use a linha do tempo e as diferentes visualizações para entender sua jornada.</p><span class="feature-arrow" aria-hidden="true">↗</span></article>
+        <article class="feature-card"><span class="feature-icon">◇</span><span class="feature-number">01 / ORGANIZAR</span><h3>Projetos e tarefas</h3><p>Transforme planos em ações, organize suas prioridades e acompanhe seu andamento.</p></article>
+        <article class="feature-card"><span class="feature-icon">◎</span><span class="feature-number">02 / EVOLUIR</span><h3>Metas e progresso</h3><p>Dê direção aos seus objetivos e acompanhe cada etapa da sua evolução.</p></article>
+        <article class="feature-card"><span class="feature-icon">✧</span><span class="feature-number">03 / CONECTAR</span><h3>Ideias e conexões</h3><p>Encontre relações entre pessoas, decisões, projetos e tudo o que faz parte do seu mundo.</p></article>
+        <article class="feature-card"><span class="feature-icon">◷</span><span class="feature-number">04 / VISUALIZAR</span><h3>Seu tempo, sua história</h3><p>Use a linha do tempo e as diferentes visualizações para entender sua jornada.</p></article>
       </div>
     </section>
 
