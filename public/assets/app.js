@@ -100,7 +100,6 @@ function renderHome(){
   const connected=edges().length;
   const projectList=projects();
   const currentProject=last?pageProject(last):projectList[0]||null;
-  const currentProjectPages=currentProject?cur.filter(pg=>pg.projectId===currentProject.id):[];
   const excerpt=last?(last.blocks.map(textOf).join(' ').trim().slice(0,110)||'Esta página ainda não tem conteúdo.'):'Crie uma página para registrar o primeiro conteúdo do seu espaço.';
   const pageConnections=last?last.blocks.filter(b=>b.type==='reference'&&findPage(b.targetId)).length:0;
   const projectNav=projectList.length?projectList.slice(0,3).map(proj=>`<div class="home-preview-project ${currentProject?.id===proj.id?'active':''}"><i class="home-preview-project-dot" style="--project-color:${esc(proj.color)}"></i><span>${esc(proj.name)}</span></div>`).join(''):'<div class="home-preview-project">Nenhum projeto</div>';
