@@ -189,29 +189,86 @@
     }
   }
 
-  function replaceTrailing(target, removeLen, replacement) {
-    for (let i = 0; i < removeLen; i++) sendKey(target, 'Backspace', 'Backspace', 8);
-    for (const ch of replacement) {
-      const kc = ch.charCodeAt(0);
-      sendKey(target, ch, ch === '(' ? 'Digit9' : ch === ',' ? 'Comma' : '', kc);
+  function sendPaste(target, text) {
+    try {
+      const dt = new DataTransfer();
+      dt.setData('text/plain', text);
+      dispatchingSynthetic = true;
+      target.dispatchEvent(new ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+        clipboardData: dt
+      }));
+    } catch (_) {
+      for (const ch of text) {
+        sendKey(target, ch, ch === '(' ? 'Digit9' : ch === ',' ? 'Comma' : '', ch.charCodeAt(0));
+      }
+    } finally {
+      dispatchingSynthetic = false;
     }
   }
 
-  window.addEventListener('pointerdown', () => { inFormula = false; formulaBuf = ''; }, true);
+  function replaceTrailing(target, removeLen, replacement) {
+    for (let i = 0; i < removeLen; i++) sendKey(target, 'Backspace', 'Backspace', 8);
+    sendPaste(target, replacement);
+  }
+
+  function updateLiveHint() {
+    const el = document.getElementById('nolvyaPtLiveHint');
+    if (!el) return;
+    if (!inFormula || isInsideQuotes(formulaBuf)) { el.hidden = true; return; }
+    const m = /([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ_.0-9]*)$/.exec(formulaBuf);
+    if (!m) { el.hidden = true; return; }
+    const typed = m[1].toUpperCase();
+    if (PT_TO_EN[typed]) {
+      el.textContent = `${typed} → ${PT_TO_EN[typed]}(  · pressione ( ou Tab`;
+      el.hidden = false;
+      return;
+    }
+    const matches = Object.keys(PT_TO_EN).filter(k => k.startsWith(typed)).slice(0, 4);
+    if (matches.length && typed.length >= 2) {
+      el.textContent = matches.map(k => `${k}→${PT_TO_EN[k]}`).join(' · ');
+      el.hidden = false;
+    } else {
+      el.hidden = true;
+    }
+  }
+
+  window.addEventListener('pointerdown', () => { inFormula = false; formulaBuf = ''; updateLiveHint(); }, true);
 
   window.addEventListener('keydown', (e) => {
     if (dispatchingKey || dispatchingSynthetic) return;
     if (e.target && e.target.closest && e.target.closest('#nolvyaPtFormulaBridge')) return;
     if (e.ctrlKey || e.metaKey || e.altKey) {
-      if (e.key.toLowerCase() === 'v') { inFormula = false; formulaBuf = ''; }
+      if (e.key.toLowerCase() === 'v') { inFormula = false; formulaBuf = ''; updateLiveHint(); }
       return;
     }
 
     const target = e.target || document.body;
 
-    if (e.key === 'Escape' || e.key === 'Tab') {
+    if (e.key === 'Escape') {
       inFormula = false;
       formulaBuf = '';
+      updateLiveHint();
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      if (inFormula && !isInsideQuotes(formulaBuf)) {
+        const m = /([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ_.0-9]*)$/.exec(formulaBuf);
+        if (m && PT_TO_EN[m[1].toUpperCase()]) {
+          const en = PT_TO_EN[m[1].toUpperCase()];
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          replaceTrailing(target, m[1].length, en + '(');
+          formulaBuf = formulaBuf.slice(0, -m[1].length) + en + '(';
+          updateLiveHint();
+          return;
+        }
+      }
+      inFormula = false;
+      formulaBuf = '';
+      updateLiveHint();
       return;
     }
 
@@ -230,6 +287,7 @@
       }
       inFormula = false;
       formulaBuf = '';
+      updateLiveHint();
       return;
     }
 
@@ -237,6 +295,7 @@
       if (inFormula) {
         formulaBuf = formulaBuf.slice(0, -1);
         if (!formulaBuf.startsWith('=')) { inFormula = false; formulaBuf = ''; }
+        updateLiveHint();
       }
       return;
     }
@@ -247,6 +306,7 @@
       if (e.key === '=') {
         inFormula = true;
         formulaBuf = '=';
+        updateLiveHint();
       }
       return;
     }
@@ -262,6 +322,7 @@
             e.stopImmediatePropagation();
             replaceTrailing(target, m[1].length, en + '(');
             formulaBuf = formulaBuf.slice(0, -m[1].length) + en + '(';
+            updateLiveHint();
             return;
           }
         }
@@ -274,9 +335,10 @@
           replaceTrailing(target, m[1].length, b + ',');
           formulaBuf = formulaBuf.slice(0, -m[1].length) + b + ',';
         } else {
-          sendKey(target, ',', 'Comma', 188);
+          sendPaste(target, ',');
           formulaBuf += ',';
         }
+        updateLiveHint();
         return;
       } else if (e.key === ')') {
         const m = /([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ_.0-9]*)$/.exec(formulaBuf);
@@ -286,12 +348,14 @@
           const b = m[1].toUpperCase() === 'VERDADEIRO' ? 'TRUE' : 'FALSE';
           replaceTrailing(target, m[1].length, b + ')');
           formulaBuf = formulaBuf.slice(0, -m[1].length) + b + ')';
+          updateLiveHint();
           return;
         }
       }
     }
 
     formulaBuf += e.key;
+    updateLiveHint();
   }, true);
 
   // Intercept paste events so Portuguese formulas pasted into Nolvya Sheets are automatically converted to EN
@@ -343,6 +407,7 @@
         #nolvyaPtFormulaBridge .pt-copy{height:26px;padding:0 10px;border:1px solid #b4df53;border-radius:5px;background:#c8f169;color:#182016;font:600 11px/1 system-ui,sans-serif;cursor:pointer;flex:none}
         #nolvyaPtFormulaBridge .pt-hint{font-size:10px;color:#687269}
       </style>
+      <div id="nolvyaPtLiveHint" hidden style="margin-bottom:6px;padding:5px 9px;border:1px solid #b4df53;border-radius:6px;background:#f5f9ed;color:#182016;font:600 11px ui-monospace,monospace;box-shadow:0 2px 8px rgba(0,0,0,.08)"></div>
       <button type="button" class="pt-toggle" title="Tradutor de fórmulas PT → EN">Fórmulas PT</button>
       <div class="pt-box" role="dialog" aria-label="Tradutor de fórmulas PT para EN">
         <div class="pt-head">
