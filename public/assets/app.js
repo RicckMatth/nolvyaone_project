@@ -18,7 +18,8 @@ if(isServer){
   try{const data=JSON.parse(localStorage.getItem(KEY)||'null');state=validData(data)?data:seed();}
   catch(_){state=seed();}
 }
-if(!state.personal)state.personal={tasks:[],projects:[],notes:[],goals:[],transactions:[],reminders:[]};\nlet serverVersion=isServer?Number(bootstrap.version):0;
+if(!state.personal)state.personal={tasks:[],projects:[],notes:[],goals:[],transactions:[],reminders:[]};
+let serverVersion=isServer?Number(bootstrap.version):0;
 let sharedVersions=isServer?(bootstrap.shareVersions||{}):{};
 let remoteSaving=false,remoteDirty=false,remoteConflict=false;
 let currentView='home',currentPageId=null,sidebarOpen=false,expanded=new Set(),slash=null,modal=null,saveTimer=null,settingsOpen=false,galaxyView={scale:1,dx:0,dy:0,selected:null,filter:'all'},toastTimer=null;
