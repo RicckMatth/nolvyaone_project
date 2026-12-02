@@ -44,6 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           node --check public/assets/app.js
+          node --check public/assets/nolvya-life.js
           node --check public/assets/enterprise.js
           node --test tests/enterprise_phase1.test.cjs
           node --test tests/ti_admin_rbac.test.cjs
