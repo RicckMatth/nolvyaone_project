@@ -38,11 +38,11 @@ function paint(){
   });
 }
 function validSize(rows){return rows.length<=300&&rows.every(r=>r.length<=30&&r.every(v=>String(v??"").length<=2000))}
-async function canvas(p){const img=new Image();img.src=p.url;await img.decode();const s=Math.min(1,2600/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*s)),h=Math.max(1,Math.round(img.naturalHeight*s)),c=document.createElement("canvas");c.width=p.rotation%180?h:w;c.height=p.rotation%180?w:h;const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.translate(c.width/2,c.height/2);ctx.rotate(p.rotation*Math.PI/180);if(p.contrast)ctx.filter="grayscale(1) contrast(1.35)";ctx.drawImage(img,-w/2,-h/2,w,h);return c}
+async function canvas(p){const img=new Image();img.src=p.url;await img.decode();const maxDim=Math.max(img.naturalWidth,img.naturalHeight);const s=maxDim<1800?Math.min(2.5,2000/maxDim):Math.min(1,2600/maxDim);const w=Math.max(1,Math.round(img.naturalWidth*s)),h=Math.max(1,Math.round(img.naturalHeight*s)),c=document.createElement("canvas");c.width=p.rotation%180?h:w;c.height=p.rotation%180?w:h;const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,c.width,c.height);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";ctx.translate(c.width/2,c.height/2);ctx.rotate(p.rotation*Math.PI/180);if(p.contrast)ctx.filter="grayscale(1) contrast(1.45) brightness(1.05)";ctx.drawImage(img,-w/2,-h/2,w,h);return c}
 async function read(p){lock(true);msg("Preparando reconhecimento…",0);let worker;try{
   const image=await canvas(p),T=await loadScript("tesseract.min.js","Tesseract");
   worker=await T.createWorker("por+eng",1,{workerPath:new URL("worker.min.js",assets).href,corePath:assets.href.replace(/\/$/,""),langPath:assets.href.replace(/\/$/,""),workerBlobURL:false,logger:m=>msg(m.status==="recognizing text"?"Reconhecendo texto…":"Carregando motor OCR…",m.progress||0)});
-  await worker.setParameters({tessedit_pageseg_mode:"3",preserve_interword_spaces:"1"});
+  await worker.setParameters({tessedit_pageseg_mode:"6",preserve_interword_spaces:"1",user_defined_dpi:"300"});
   const {data}=await worker.recognize(image);const rows=rowsFromOCR(data);
   if(!rows.some(r=>r.some(v=>String(v??"").trim())))throw Error("Nenhum texto encontrado. Tente outra foto ou desative o contraste.");
   if(!validSize(rows))throw Error("Documento excede 300 linhas, 30 colunas ou 2.000 caracteres por célula. Fotografe em partes.");

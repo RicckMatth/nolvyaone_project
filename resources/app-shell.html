@@ -16,10 +16,10 @@
 <link rel="stylesheet" href="/assets/workspace-content.css?v=bento-ui-fix-20261111">
 <link rel="stylesheet" href="/assets/helpdesk.css?v=phase2-20261110">
 <link rel="stylesheet" href="/assets/enterprise.css?v=phase2-20261110">
-<link rel="stylesheet" href="/assets/enterprise-polish.css?v=ti-admin-rbac-20261111">
+<link rel="stylesheet" href="/assets/enterprise-polish.css?v=ti-admin-rbac-20261202">
 
 <link rel="stylesheet" href="/assets/nolvya-taste.css?v=20261202">
-<link rel="stylesheet" href="/assets/nolvya-life.css?v=20261202-toolsfix1">
+<link rel="stylesheet" href="/assets/nolvya-life.css?v=20261202-topbar1">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -67,7 +67,7 @@
 <nav class="side-nav life-nav-secondary" aria-label="Gestão pessoal"><button class="nav-button" data-view="finance"><svg class="icon"><use href="#i-table"/></svg>Finanças</button><button class="nav-button" data-view="reminders"><svg class="icon"><use href="#i-clock"/></svg>Lembretes<span class="life-count" data-count="reminders"></span></button><button class="nav-button" data-view="tools"><svg class="icon"><use href="#i-grid"/></svg>Ferramentas</button></nav>
 <div class="life-upgrade"><b>Seu espaço, do seu jeito.</b><p>Conecte suas ideias e transforme planos em progresso.</p><button data-view="tools">Explorar recursos ↗</button></div>
 <div class="tree-scroll" id="treeScroll" aria-hidden="true"></div>
-<div class="sidebar-footer"><div class="profile-line"><span class="profile-avatar">EM</span><span class="profile-name"><b>__USER_DISPLAY__</b><small>Plano pessoal</small></span><button class="life-profile-more" type="button" data-life-profile-toggle aria-label="Opções da conta">•••</button></div><form class="logout-form" method="post" action="/logout.php"><input type="hidden" name="csrf" value="__CSRF_INPUT__"><button class="logout-button" type="submit">Sair da conta</button></form></div></aside>
+<div class="sidebar-footer"><div class="profile-line"><span class="profile-avatar">EM</span><span class="profile-name"><b>__USER_DISPLAY__</b><small>Plano pessoal</small></span><button class="life-profile-more" type="button" data-life-profile-toggle aria-label="Opções da conta">•••</button></div><div class="logout-form"><button class="logout-button" type="button" data-action="settings" style="margin-bottom:6px">Configurações do espaço</button><form method="post" action="/logout.php"><input type="hidden" name="csrf" value="__CSRF_INPUT__"><button class="logout-button" type="submit">Sair da conta</button></form></div></div></aside>
 <main class="main">
  <header class="topbar"><button class="top-icon-btn mobile-menu" data-action="toggleSidebar" aria-label="Abrir menu"><svg class="icon"><use href="#i-menu"/></svg></button><div id="breadcrumb" class="breadcrumb">Meu universo <span class="crumb-sep">/</span><strong>Minha rotina</strong></div><div class="topbar-actions"><label class="life-search-top"><span>⌕</span><input type="search" data-life-search placeholder="Buscar em tudo..." aria-label="Buscar em tudo"><kbd>⌘ K</kbd></label><button class="top-icon-btn life-notify" type="button" data-life-notify aria-label="Notificações">♧<i></i></button><div id="savePill" class="save-pill"><span class="save-dot"></span><span id="saveText">Sincronizado com a nuvem</span></div><button class="primary-btn" data-life-add="task">＋ Nova tarefa</button></div></header>
  <section class="view" id="view" aria-live="polite"></section>
@@ -75,7 +75,7 @@
 </main>
 </div>
 <div id="floatingRoot"></div>
-<script src="/assets/app.js?v=coverfix-20261110-life-20261202" defer></script>
+<script src="/assets/app.js?v=coverfix-20261110-life-20261202-wsdel1" defer></script>
 <script src="/assets/enterprise.js?v=ti-admin-rbac-20261111" defer></script>
 <script src="/assets/home-galaxy.js" defer></script>
 <script src="/assets/code-highlight.js?v=phase2-20261110" defer></script>
@@ -85,7 +85,7 @@
 <script src="/assets/workspace-content.js?v=bento-ui-fix-20261111" defer></script>
 <script src="/assets/operations.js?v=ti-admin-rbac-20261111" defer></script>
 <script src="/assets/nolvya-taste.js?v=20261202" defer></script>
-<script src="/assets/nolvya-life.js?v=20261202-projects2" defer></script>
+<script src="/assets/nolvya-life.js?v=20261202-fixstore1" defer></script>
 </body>
 </html>
 
