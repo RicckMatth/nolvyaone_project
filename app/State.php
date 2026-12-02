@@ -4,7 +4,61 @@ require_once __DIR__ . '/Bootstrap.php';
 
 function initialState(): array {
     $id = bin2hex(random_bytes(16));
-    return ['schema' => 1, 'workspaces' => [['id' => $id, 'name' => 'Espaço pessoal', 'type' => 'personal']], 'activeWorkspaceId' => $id, 'projects' => [], 'pages' => [], 'recents' => [], 'lastPageId' => null];
+    return ['schema' => 1, 'workspaces' => [['id' => $id, 'name' => 'Espaço pessoal', 'type' => 'personal']], 'activeWorkspaceId' => $id, 'projects' => [], 'pages' => [], 'recents' => [], 'lastPageId' => null, 'personal' => emptyPersonalData()];
+}
+
+function emptyPersonalData(): array { return ['tasks'=>[], 'projects'=>[], 'notes'=>[], 'goals'=>[], 'transactions'=>[], 'reminders'=>[]]; }
+
+function validatePersonalData(mixed $raw): array {
+    $empty = emptyPersonalData();
+    if (!is_array($raw)) return $empty;
+    $spec = [
+        'tasks'=>['title'=>240,'description'=>4000,'projectId'=>90,'dueDate'=>10,'time'=>5,'priority'=>16,'category'=>80],
+        'projects'=>['name'=>160,'description'=>2000,'dueDate'=>10,'status'=>20,'color'=>7,'icon'=>12],
+        'notes'=>['title'=>200,'content'=>12000],
+        'goals'=>['name'=>200,'type'=>20,'unit'=>40,'dueDate'=>10],
+        'transactions'=>['description'=>240,'type'=>12,'category'=>80,'date'=>10,'note'=>1500],
+        'reminders'=>['title'=>240,'date'=>10,'time'=>5,'repeat'=>20,'category'=>80],
+    ];
+    foreach ($spec as $collection=>$fields) {
+        $items = $raw[$collection] ?? [];
+        if (!is_array($items) || !array_is_list($items) || count($items)>1500) throw new InvalidArgumentException('Dados pessoais inválidos.');
+        $ids=[];
+        foreach ($items as $item) {
+            if (!is_array($item)) throw new InvalidArgumentException('Item pessoal inválido.');
+            $id=validId($item['id']??null);
+            if(isset($ids[$id])) throw new InvalidArgumentException('Item pessoal duplicado.');
+            $ids[$id]=true;
+            $next=['id'=>$id,'createdAt'=>(int)($item['createdAt']??time()*1000),'updatedAt'=>(int)($item['updatedAt']??time()*1000)];
+            foreach($fields as $key=>$limit) $next[$key]=checkedText($item[$key]??'', $limit);
+            if(isset($fields['target'])) {}
+            if($collection==='tasks') {
+                if(trim($next['title'])==='') throw new InvalidArgumentException('A tarefa precisa de título.');
+                $next['priority']=in_array($next['priority'],['Baixa','Média','Alta'],true)?$next['priority']:'Média';
+                $next['completed']=($item['completed']??false)===true;
+            } elseif($collection==='projects') {
+                if(trim($next['name'])==='') throw new InvalidArgumentException('O projeto precisa de nome.');
+                $next['status']=in_array($next['status'],['Ativo','Pausado','Concluído'],true)?$next['status']:'Ativo';
+            } elseif($collection==='notes') {
+                if(trim($next['title'])==='') throw new InvalidArgumentException('A anotação precisa de título.');
+                $next['pinned']=($item['pinned']??false)===true;
+            } elseif($collection==='goals') {
+                if(trim($next['name'])==='') throw new InvalidArgumentException('O objetivo precisa de nome.');
+                $next['target']=max(0.0,(float)($item['target']??0)); $next['current']=max(0.0,(float)($item['current']??0));
+                $next['type']=in_array($next['type'],['Pessoal','Financeiro','Hábito'],true)?$next['type']:'Pessoal';
+            } elseif($collection==='transactions') {
+                if(trim($next['description'])==='') throw new InvalidArgumentException('O lançamento precisa de descrição.');
+                $next['amount']=max(0.0,(float)($item['amount']??0));
+                $next['type']=in_array($next['type'],['Receita','Despesa'],true)?$next['type']:'Despesa';
+            } elseif($collection==='reminders') {
+                if(trim($next['title'])==='') throw new InvalidArgumentException('O lembrete precisa de título.');
+                $next['repeat']=in_array($next['repeat'],['Não repetir','Diário','Semanal','Mensal'],true)?$next['repeat']:'Não repetir';
+                $next['completed']=($item['completed']??false)===true;
+            }
+            $empty[$collection][]=$next;
+        }
+    }
+    return $empty;
 }
 
 // Só tags de texto sem atributos; dados enviados à API não são confiáveis.
@@ -143,7 +197,7 @@ function validateState(mixed $data): array {
     }
     $data['recents'] = array_values(array_filter(array_unique(array_map(fn($id) => validId($id), $data['recents'])), fn($id)=>isset($pageIds[$id])));
     $data['lastPageId'] = isset($pageIds[$data['lastPageId'] ?? '']) ? $data['lastPageId'] : null;
-    return array_intersect_key($data, array_flip(['schema', 'workspaces', 'activeWorkspaceId', 'projects','pages','recents','lastPageId']));
+    $data['personal'] = validatePersonalData($data['personal'] ?? null);\n    return array_intersect_key($data, array_flip(['schema', 'workspaces', 'activeWorkspaceId', 'projects','pages','recents','lastPageId','personal']));
 }
 
 function getStoredState(int $userId): array {
