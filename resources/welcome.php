@@ -17,6 +17,7 @@ declare(strict_types=1);
   <style nonce="<?= htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') ?>"><?php include dirname(__DIR__) . '/public/assets/welcome.css'; ?></style>
   <link rel="stylesheet" href="/assets/mobile-public.css?v=20261022-b">
   <link rel="stylesheet" href="/assets/studio-public.css?v=20261201-3">
+  <link rel="stylesheet" href="/assets/nolvya-taste.css?v=20261202">
   <script defer src="/assets/one-pwa-public.js?v=20261027-b"></script>
 </head>
 <body class="studio-public">

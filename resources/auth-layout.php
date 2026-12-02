@@ -17,6 +17,7 @@ $isRegister = $mode === 'register';
   <link rel="icon" type="image/png" href="/assets/one-icon-192.png">
   <link rel="apple-touch-icon" href="/assets/one-icon-192.png">
   <link rel="stylesheet" href="/assets/auth.css?v=studio-v3-20261201">
+  <link rel="stylesheet" href="/assets/nolvya-taste.css?v=20261202">
   <script src="/assets/auth-cosmos.js?v=cosmos-20261110-login-refresh" defer></script>
 </head>
 <body class="auth-page auth-page--v3 <?= $isRegister ? 'auth-page--register' : 'auth-page--login' ?>">
