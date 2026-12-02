@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="/assets/enterprise-polish.css?v=ti-admin-rbac-20261111">
 
 <link rel="stylesheet" href="/assets/nolvya-taste.css?v=20261202">
-<link rel="stylesheet" href="/assets/nolvya-life.css?v=20261202">
+<link rel="stylesheet" href="/assets/nolvya-life.css?v=20261202-polished3">
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
@@ -59,16 +59,19 @@
 <div class="app" id="app">
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 <aside class="sidebar" id="sidebar" aria-label="Navegação principal">
-<div class="brand"><div class="logo-mark"></div><div><div class="brand-title">NOLVYA <span style="font-weight:450;color:#c9baff">ONE</span></div><div class="brand-sub">Seu espaço pessoal</div></div><button class="small-icon-btn only-mobile" data-action="toggleSidebar" aria-label="Fechar menu" style="margin-left:auto"><svg class="icon"><use href="#i-close"/></svg></button></div>
-<button class="workspace-button" id="workspaceButton"><div class="workspace-avatar" id="workspaceAvatar">P</div><div class="workspace-info"><div class="workspace-name" id="workspaceName">Espaço pessoal</div><div class="workspace-caption">Seu organizador pessoal</div></div></button>
-<button class="sidebar-search" data-view="search"><svg class="icon sm"><use href="#i-search"/></svg><span>Buscar...</span><span class="kbd">⌘ K</span></button>
-<nav class="side-nav" aria-label="Seções pessoais"><button class="nav-button active" data-view="home"><svg class="icon"><use href="#i-home"/></svg>Visão geral</button><button class="nav-button" data-view="routine"><svg class="icon"><use href="#i-check"/></svg>Minha rotina</button><button class="nav-button" data-view="projects"><svg class="icon"><use href="#i-folder"/></svg>Projetos</button><button class="nav-button" data-view="notes"><svg class="icon"><use href="#i-file"/></svg>Anotações</button><button class="nav-button" data-view="goals"><svg class="icon"><use href="#i-flag"/></svg>Objetivos</button><button class="nav-button" data-view="finance"><svg class="icon"><use href="#i-table"/></svg>Finanças</button><button class="nav-button" data-view="reminders"><svg class="icon"><use href="#i-clock"/></svg>Lembretes</button><button class="nav-button" data-view="tools"><svg class="icon"><use href="#i-grid"/></svg>Ferramentas</button></nav>
+<div class="brand"><div class="life-brand-mark">N.</div><div class="life-brand-name">nolvya <span>one</span></div><button class="small-icon-btn only-mobile" data-action="toggleSidebar" aria-label="Fechar menu"><svg class="icon"><use href="#i-close"/></svg></button></div>
+<button class="workspace-button" data-action="workspaces" id="workspaceButton"><span class="workspace-avatar" id="workspaceAvatar">N</span><span class="workspace-info"><small class="workspace-caption">ESPAÇO DE TRABALHO</small><strong class="workspace-name" id="workspaceName">Meu universo</strong></span><svg class="icon sm"><use href="#i-down"/></svg></button>
+<p class="life-nav-label">Seu espaço</p>
+<nav class="side-nav life-nav-main" aria-label="Seu espaço"><button class="nav-button" data-view="home"><svg class="icon"><use href="#i-home"/></svg>Visão geral</button><button class="nav-button" data-view="routine"><svg class="icon"><use href="#i-clock"/></svg>Minha rotina<span class="life-count" data-count="tasks"></span></button><button class="nav-button" data-view="projects"><svg class="icon"><use href="#i-folder"/></svg>Projetos<span class="life-count" data-count="projects"></span></button><button class="nav-button" data-view="notes"><svg class="icon"><use href="#i-file"/></svg>Anotações</button><button class="nav-button" data-view="goals"><svg class="icon"><use href="#i-flag"/></svg>Objetivos</button></nav>
+<p class="life-nav-label life-management-label">Gestão pessoal</p>
+<nav class="side-nav life-nav-secondary" aria-label="Gestão pessoal"><button class="nav-button" data-view="finance"><svg class="icon"><use href="#i-table"/></svg>Finanças</button><button class="nav-button" data-view="reminders"><svg class="icon"><use href="#i-clock"/></svg>Lembretes<span class="life-count" data-count="reminders"></span></button><button class="nav-button" data-view="tools"><svg class="icon"><use href="#i-grid"/></svg>Ferramentas</button></nav>
+<div class="life-upgrade"><b>Seu espaço, do seu jeito.</b><p>Conecte suas ideias e transforme planos em progresso.</p><button data-view="tools">Explorar recursos ↗</button></div>
 <div class="tree-scroll" id="treeScroll" aria-hidden="true"></div>
-<div class="sidebar-footer"><div class="profile-line"><div class="profile-avatar">NX</div><div class="profile-name"><b>__USER_DISPLAY__</b><small>Salvo com sua conta na nuvem</small></div><svg class="icon sm" style="color:var(--aqua)"><use href="#i-check"/></svg></div><form class="logout-form" method="post" action="/logout.php"><input type="hidden" name="csrf" value="__CSRF_INPUT__"><button class="logout-button" type="submit">Sair da conta</button></form></div></aside>
+<div class="sidebar-footer"><div class="profile-line"><span class="profile-avatar">EM</span><span class="profile-name"><b>__USER_DISPLAY__</b><small>Plano pessoal</small></span><button class="life-profile-more" type="button" data-life-profile-toggle aria-label="Opções da conta">•••</button></div><form class="logout-form" method="post" action="/logout.php"><input type="hidden" name="csrf" value="__CSRF_INPUT__"><button class="logout-button" type="submit">Sair da conta</button></form></div></aside>
 <main class="main">
- <header class="topbar"><button class="top-icon-btn mobile-menu" data-action="toggleSidebar" aria-label="Abrir menu"><svg class="icon"><use href="#i-menu"/></svg></button><div id="breadcrumb" class="breadcrumb">Espaço pessoal <span class="crumb-sep">/</span><strong>Visão geral</strong></div><div class="topbar-actions"><div id="savePill" class="save-pill"><span class="save-dot"></span><span id="saveText">Sincronizado com a nuvem</span></div><button class="top-icon-btn" data-view="search" aria-label="Buscar"><svg class="icon"><use href="#i-search"/></svg></button><button class="primary-btn" data-life-add="task">＋ Nova tarefa</button></div></header>
+ <header class="topbar"><button class="top-icon-btn mobile-menu" data-action="toggleSidebar" aria-label="Abrir menu"><svg class="icon"><use href="#i-menu"/></svg></button><div id="breadcrumb" class="breadcrumb">Meu universo <span class="crumb-sep">/</span><strong>Minha rotina</strong></div><div class="topbar-actions"><label class="life-search-top"><span>⌕</span><input type="search" data-life-search placeholder="Buscar em tudo..." aria-label="Buscar em tudo"><kbd>⌘ K</kbd></label><button class="top-icon-btn life-notify" type="button" data-life-notify aria-label="Notificações">♧<i></i></button><div id="savePill" class="save-pill"><span class="save-dot"></span><span id="saveText">Sincronizado com a nuvem</span></div><button class="primary-btn" data-life-add="task">＋ Nova tarefa</button></div></header>
  <section class="view" id="view" aria-live="polite"></section>
- <nav class="life-mobile-nav" aria-label="Navegação móvel"><button data-view="home" id="mobileHome"><svg class="icon"><use href="#i-home"/></svg>Visão geral</button><button data-view="routine"><svg class="icon"><use href="#i-check"/></svg>Rotina</button><button data-view="finance"><svg class="icon"><use href="#i-table"/></svg>Finanças</button><button data-view="reminders"><svg class="icon"><use href="#i-clock"/></svg>Lembretes</button><button data-view="tools" id="mobileTools"><svg class="icon"><use href="#i-grid"/></svg>Apps</button></nav>
+ <nav class="life-mobile-nav" aria-label="Navegação móvel"><button data-view="home" id="mobileHome"><svg class="icon"><use href="#i-home"/></svg>Visão geral</button><button data-view="routine"><svg class="icon"><use href="#i-clock"/></svg>Rotina</button><button data-view="projects"><svg class="icon"><use href="#i-folder"/></svg>Projetos</button><button data-view="finance"><svg class="icon"><use href="#i-table"/></svg>Finanças</button><button data-view="tools" id="mobileTools"><svg class="icon"><use href="#i-grid"/></svg>Apps</button></nav>
 </main>
 </div>
 <div id="floatingRoot"></div>
@@ -82,7 +85,7 @@
 <script src="/assets/workspace-content.js?v=bento-ui-fix-20261111" defer></script>
 <script src="/assets/operations.js?v=ti-admin-rbac-20261111" defer></script>
 <script src="/assets/nolvya-taste.js?v=20261202" defer></script>
-<script src="/assets/nolvya-life.js?v=20261202" defer></script>
+<script src="/assets/nolvya-life.js?v=20261202-polished3" defer></script>
 </body>
 </html>
 

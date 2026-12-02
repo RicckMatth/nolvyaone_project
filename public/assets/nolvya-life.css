@@ -13,3 +13,141 @@ body.nolvya-life{background:var(--life-paper);color:var(--life-ink);font-family:
 @media(max-width:1050px){.life-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.life-columns{grid-template-columns:1fr}.life-projects,.life-note-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.nolvya-life #view{padding:24px 16px 90px}.life-heading{align-items:flex-start;flex-direction:column}.life-heading h1{font-size:31px}.life-heading p{font-size:12px}.life-actions{width:100%}.life-actions .life-btn{flex:1}.life-stats{gap:10px}.life-stat{min-height:108px;padding:15px}.life-stat strong{font-size:25px}.life-card{padding:16px;border-radius:15px}.life-projects,.life-note-grid,.life-goal-grid{grid-template-columns:1fr}.life-finance-hero{grid-template-columns:1fr}.life-menu{width:100%}.life-search{width:100%;flex:1}.nolvya-life .mobile-nav{display:none!important}.life-mobile-nav{position:fixed;z-index:50;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--life-line);box-shadow:0 -6px 24px #18231b0b}.life-mobile-nav button{display:grid;justify-items:center;gap:4px;border:0;background:none;color:#829087;font-size:9px;cursor:pointer}.life-mobile-nav button.active{color:#54852b}.life-mobile-nav svg{width:18px;height:18px}.life-fields{grid-template-columns:1fr}.life-field.full{grid-column:auto}.nolvya-life .topbar{height:60px;padding-inline:12px}.nolvya-life .breadcrumb{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.life-page,.life-modal{animation:none}.life-btn{transition:none}}
+
+/* Stable full-width app layout and high-density page treatment */
+body.nolvya-life{background:#f3f4ef;color:#171b18;font-family:Manrope,"Segoe UI",Arial,sans-serif}
+body.nolvya-life .app{display:grid!important;grid-template-columns:248px minmax(0,1fr)!important;min-height:100vh;background:#f3f4ef}
+body.nolvya-life .sidebar{position:sticky!important;top:0;height:100dvh;min-height:620px;width:auto;background:#111512;color:#f6f8f2;padding:24px 17px 18px;border:0;display:flex;flex-direction:column;overflow-y:auto}
+body.nolvya-life .brand{display:flex;align-items:center;gap:11px;padding:0 10px 25px;min-height:58px}
+.life-brand-mark{width:33px;height:33px;border-radius:10px;background:#c8f169;color:#172016;display:grid;place-items:center;font-size:17px;font-weight:800;letter-spacing:-2px;flex:none}
+.life-brand-name{font-size:16px;font-weight:800;letter-spacing:-.7px;color:#f6f8f2}.life-brand-name span{color:#a9b1aa;font-weight:500}
+body.nolvya-life .workspace-button{display:flex!important;width:calc(100% - 6px);margin:0 3px 26px;padding:11px 12px;align-items:center;gap:10px;border:1px solid #2b302d;border-radius:12px;background:#191e1b;color:#f6f8f2;text-align:left}
+body.nolvya-life .workspace-avatar{width:27px;height:27px;display:grid;place-items:center;border-radius:8px;background:#344d39;color:#d7f4b0;font-size:11px;font-weight:800}
+body.nolvya-life .workspace-info{display:flex;flex:1;flex-direction:column;align-items:flex-start;gap:2px}
+body.nolvya-life .workspace-caption{order:-1;color:#9aa39c;font-size:9px;letter-spacing:.04em}
+body.nolvya-life .workspace-name{color:#f6f8f2;font-size:12px;font-weight:700}
+body.nolvya-life .workspace-button>svg{color:#858e87}
+body.nolvya-life .sidebar-search,body.nolvya-life .tree-scroll,body.nolvya-life .sidebar-sep,body.nolvya-life .section-title{display:none!important}
+.life-nav-label{padding:0 12px;margin:0 0 9px;color:#6e7770;font:10px ui-monospace,SFMono-Regular,monospace;letter-spacing:1.2px;text-transform:uppercase}
+.life-management-label{margin-top:22px!important}
+body.nolvya-life .side-nav{display:grid;grid-template-columns:1fr;gap:4px;margin:0}
+body.nolvya-life .side-nav .nav-button{width:100%;min-height:40px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#aab1ab;text-align:left;font-size:12px;font-weight:600;box-shadow:none}
+body.nolvya-life .side-nav .nav-button svg{width:16px;height:16px;flex:none;color:#818b83}
+body.nolvya-life .side-nav .nav-button:hover{background:#1c221e;color:#fff;transform:translateX(2px)}
+body.nolvya-life .side-nav .nav-button.active{background:#262e28;color:#f8faf5;box-shadow:inset 2px 0 #c8f169}
+body.nolvya-life .side-nav .nav-button.active svg{color:#c8f169}
+.life-count{margin-left:auto;color:#b8c0b9;font:10px ui-monospace,monospace}
+.life-upgrade{position:relative;overflow:hidden;margin:auto 3px 17px;padding:16px 14px;border:1px solid #2c342e;border-radius:14px;background:#1b211d}
+.life-upgrade:after{content:"";position:absolute;width:90px;height:90px;border:1px solid #465043;border-radius:50%;right:-30px;top:-35px;box-shadow:0 0 0 13px #222923,0 0 0 26px #1e251f}
+.life-upgrade b,.life-upgrade p,.life-upgrade button{position:relative;z-index:1}
+.life-upgrade b{display:block;margin-bottom:6px;color:#fff;font-size:12px}
+.life-upgrade p{max-width:150px;margin:0 0 12px;color:#a2aaa3;font-size:10px;line-height:1.6}
+.life-upgrade button{border:0;border-radius:8px;background:#c8f169;color:#20291b;padding:8px 11px;font-size:10px;font-weight:800}
+body.nolvya-life .sidebar-footer{margin-top:0;border-top:1px solid #2b302d;padding:15px 5px 0}
+body.nolvya-life .profile-line{display:flex;align-items:center;gap:10px;padding:0}
+body.nolvya-life .profile-avatar{width:31px;height:31px;border-radius:50%;background:#e2bca4;color:#503c31;font-size:10px;font-weight:800}
+body.nolvya-life .profile-name{min-width:0;flex:1}
+body.nolvya-life .profile-name b{font-size:11px}
+body.nolvya-life .profile-name small{font-size:9px;color:#909991}
+.life-profile-more{margin-left:auto;border:0;background:transparent;color:#949c95;letter-spacing:2px}
+body.nolvya-life .logout-form{display:none;margin-top:8px}body.nolvya-life .logout-form.is-open{display:block}
+body.nolvya-life .logout-button{width:100%;padding:8px 10px;border:1px solid #2c342e;border-radius:8px;background:#191e1b;color:#bdc8bd;font-size:10px;text-align:left}
+body.nolvya-life .main{display:flex;min-width:0;min-height:100vh;flex-direction:column;background:#f3f4ef}
+body.nolvya-life .topbar{position:sticky;top:0;z-index:20;height:62px;min-height:62px;display:flex;align-items:center;gap:16px;padding:0 clamp(22px,3vw,52px);background:rgba(248,249,245,.96);border-bottom:1px solid #e1e6dd;backdrop-filter:blur(12px)}
+body.nolvya-life .breadcrumb{display:flex;align-items:center;gap:8px;flex:1;min-width:180px;color:#7d857f;font-size:11px}
+body.nolvya-life .breadcrumb strong{color:#333c35}
+body.nolvya-life .topbar-actions{display:flex;align-items:center;gap:10px;min-width:0}
+.life-search-top{height:37px;width:min(250px,24vw);display:flex;align-items:center;gap:8px;padding:0 10px;border:1px solid #e2e6de;border-radius:10px;background:#fafbf8;color:#88918a}
+.life-search-top input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#171b18;font:11px Manrope,"Segoe UI",Arial,sans-serif}
+.life-search-top input::placeholder{color:#929a93}.life-search-top kbd{font:9px ui-monospace,monospace;border:1px solid #e2e6de;padding:3px 5px;border-radius:5px;color:#8d958e}
+.life-notify{position:relative;width:37px;height:37px;border:1px solid #e2e6de;border-radius:10px;background:#fafbf8;color:#566058;font-size:15px}.life-notify i{position:absolute;right:8px;top:7px;width:5px;height:5px;background:#d87556;border:1px solid white;border-radius:50%}
+body.nolvya-life .save-pill{display:flex;align-items:center;gap:7px;color:#607067;font-size:10px;white-space:nowrap}
+body.nolvya-life .topbar .primary-btn{display:none!important}
+body.nolvya-life #view.view{display:block!important;position:relative;width:100%!important;max-width:none!important;min-width:0!important;min-height:calc(100vh - 62px);margin:0!important;padding:30px clamp(22px,3vw,52px) 56px!important;box-sizing:border-box;justify-self:stretch!important;align-self:stretch!important;place-items:initial!important;grid-template-columns:minmax(0,1fr)!important;overflow:visible}
+body.nolvya-life #view.view>.life-page{display:block;width:100%;max-width:1536px;margin:0 auto;min-width:0}
+body.nolvya-life .life-page{width:100%;max-width:1536px;margin:0 auto;min-width:0;animation:life-in .28s ease both}
+body.nolvya-life .life-heading{width:100%;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:5px 0 26px}
+body.nolvya-life .life-heading h1{font-size:clamp(32px,3.1vw,44px);line-height:1.08;letter-spacing:-.055em}
+body.nolvya-life .life-heading p{font-size:13px;line-height:1.6}
+body.nolvya-life .life-actions{display:flex;align-items:center;gap:9px}
+body.nolvya-life .life-grid{width:100%;display:grid;gap:16px}
+body.nolvya-life .life-columns{grid-template-columns:minmax(0,1.4fr) minmax(300px,.85fr)}
+body.nolvya-life .life-card{min-width:0;border:1px solid #e4e9e1;border-radius:17px;background:#fff;padding:22px;box-shadow:0 10px 28px rgba(27,43,33,.045)}
+body.nolvya-life .life-card-head h2{font-size:16px}
+body.nolvya-life .life-empty{min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:28px 18px;color:#829087;text-align:center;font-size:12px}
+body.nolvya-life .life-empty b{font-size:14px;color:#38463d}
+body.nolvya-life .life-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.nolvya-life .life-projects{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.nolvya-life .life-note-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.nolvya-life .life-goal-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+body.nolvya-life .life-finance-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(300px,.8fr);gap:16px;margin-bottom:16px}
+body.nolvya-life .life-chart{height:132px}
+body.nolvya-life .life-table{width:100%;table-layout:auto}
+body.nolvya-life .life-reminder{width:100%}
+.life-home{display:block;width:100%;max-width:1536px;margin:0 auto}
+.life-home-welcome{display:flex;width:100%;align-items:flex-end;justify-content:space-between;gap:20px;margin:11px 0 26px}
+.life-home-eyebrow{margin:0 0 10px;color:#7d877e;font:10px ui-monospace,SFMono-Regular,monospace;letter-spacing:1.4px}
+.life-home-welcome h1{margin:0;color:#171b18;font-size:clamp(34px,3.5vw,48px);font-weight:700;letter-spacing:-2.3px;line-height:1.08}
+.life-home-welcome h1 span{color:#82927d;font-weight:500}
+.life-home-welcome p:last-child{margin:11px 0 0;color:#7c857d;font-size:13px}
+.life-home-date{display:flex;align-items:center;gap:9px;padding:10px 13px;border:1px solid #dfe4dc;border-radius:10px;background:#f8faf6;color:#59635b;font:10px ui-monospace,monospace;white-space:nowrap}
+.life-home-date b{color:#273029}
+.life-home-overview{display:grid;width:100%;grid-template-columns:minmax(0,1.55fr) minmax(270px,.8fr);gap:16px;margin-bottom:22px}
+.life-home-focus{position:relative;display:flex;min-height:229px;flex-direction:column;justify-content:space-between;overflow:hidden;padding:24px 27px;border-radius:17px;background:#17211a;color:#fff}
+.life-home-focus:before{content:"";position:absolute;top:-110px;right:-53px;width:315px;height:315px;border:1px solid rgba(200,241,105,.18);border-radius:50%;box-shadow:0 0 0 18px rgba(200,241,105,.035),0 0 0 38px rgba(200,241,105,.025),0 0 0 59px rgba(200,241,105,.02)}
+.life-home-focus>div{position:relative;z-index:1}.life-home-focus-label{display:flex;align-items:center;gap:8px;color:#a4b2a4;font:10px ui-monospace,monospace;letter-spacing:1.1px}
+.life-home-focus-label i{width:7px;height:7px;border-radius:50%;background:#c8f169;box-shadow:0 0 0 4px rgba(200,241,105,.12)}
+.life-home-focus h2{max-width:360px;margin:22px 0 7px;color:#fff;font-size:clamp(24px,2vw,30px);line-height:1.18;letter-spacing:-1.1px}
+.life-home-focus p{margin:0;color:#aab4aa;font-size:12px}
+.life-home-focus-bottom{display:flex!important;align-items:center;gap:16px}.life-home-progress{width:min(146px,18vw);height:4px;overflow:hidden;border-radius:10px;background:#36443a}
+.life-home-progress i{display:block;height:100%;border-radius:10px;background:#c8f169}
+.life-home-focus-bottom>span{color:#aab4aa;font:10px ui-monospace,monospace}
+.life-home-focus-bottom .life-link{margin-left:auto;color:#c8f169;background:transparent}
+.life-home-focus-bottom .life-link b{display:inline-grid;width:25px;height:25px;margin-left:7px;place-items:center;border-radius:50%;background:#2b392d}
+.life-home-week{display:flex;min-height:229px;flex-direction:column;justify-content:space-between;padding:20px 22px;border:1px solid #e8ebe5;border-radius:17px;background:#fff}
+.life-home-week-head,.life-home-panel-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.life-home-week-head{color:#7d877f;font-size:11px;font-weight:700}.life-home-week-head small,.life-home-panel-title small{color:#959d96;font:9px ui-monospace,monospace}
+.life-home-week-number{margin:12px 0 6px;font-size:44px;line-height:1;font-weight:700;letter-spacing:-2.4px}
+.life-home-week-number span{color:#8b958c;font-size:20px}.life-home-week p{margin:0;color:#889189;font-size:11px}.life-home-week p b{color:#436c4a}
+.life-home-spark{height:46px;display:flex;align-items:flex-end;gap:6px;padding-top:4px}.life-home-spark i{display:block;flex:1;min-height:8px;border-radius:3px 3px 0 0;background:#e2eadc}.life-home-spark i:nth-child(3n){background:#c8f169}.life-home-spark i:last-child{background:#8cad68}
+.life-home-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 12px}
+.life-home-section-head h2{margin:0;font-size:15px;font-weight:800;letter-spacing:-.3px}.life-home-section-head small{color:#8a938b;font:9px ui-monospace,monospace}
+.life-home-section-head button,.life-link{border:0;background:transparent;color:#637064;font-size:11px;font-weight:700;padding:5px;cursor:pointer}
+.life-home-work-grid{display:grid;width:100%;grid-template-columns:minmax(0,1.23fr) minmax(300px,.77fr);gap:16px}
+.life-home-panel{min-width:0;overflow:hidden;border:1px solid #e8ebe5;border-radius:17px;background:#fff}
+.life-home-task-panel{padding:7px 19px 12px}
+.life-home-task{display:flex;min-height:59px;align-items:center;gap:12px;border-bottom:1px solid #eff1ed}
+.life-home-task.is-done .life-home-task-copy b{color:#9ca49c;text-decoration:line-through}
+.life-home-check{width:18px;height:18px;flex:none;border:1.5px solid #cbd2ca;border-radius:5px;background:#fff;color:#23442a;cursor:pointer}
+.life-home-task.is-done .life-home-check{border-color:#c8f169;background:#c8f169}
+.life-home-task-copy{min-width:0;flex:1}.life-home-task-copy b{display:block;overflow:hidden;color:#202720;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.life-home-task-copy small{display:block;margin-top:4px;color:#929a93;font-size:10px}
+.life-home-tag{padding:5px 7px;border-radius:5px;background:#f8eee8;color:#a66e50;font:8px ui-monospace,monospace;white-space:nowrap}.life-home-tag.is-project{background:#eef3e8;color:#52684b}
+.life-home-time{color:#8e978f;font:9px ui-monospace,monospace;white-space:nowrap}
+.life-home-add-task{display:flex;justify-content:center;padding:10px 0 3px}.life-home-add-task button{border:0;background:transparent;color:#657365;font-size:11px;font-weight:700;cursor:pointer}
+.life-home-side-stack{display:grid;grid-template-rows:1fr 1fr;gap:12px}
+.life-home-calendar,.life-home-note{padding:17px 18px}
+.life-home-panel-title b{font-size:12px}
+.life-home-event{display:flex;align-items:center;gap:11px;margin-top:12px}
+.life-home-event-time{width:44px;flex:none;color:#8a938a;font:9px ui-monospace,monospace}
+.life-home-event-bar{width:3px;height:35px;flex:none;border-radius:3px;background:#a6c475}.life-home-event-bar.event-1{background:#d69d7c}
+.life-home-event>div b{display:block;font-size:11px}.life-home-event>div small{display:block;margin-top:3px;color:#8d968e;font-size:10px}
+.life-home-note{background:#edf1e8;border-color:#e5eae0}
+.life-home-note-kicker{color:#71806c;font:9px ui-monospace,monospace;letter-spacing:1px}
+.life-home-note blockquote{max-width:320px;margin:11px 0 0;color:#263128;font-size:14px;font-weight:600;line-height:1.55}
+.life-home-note>div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;color:#829080;font-size:10px}
+.life-home-note .life-link{color:#526750}
+.life-home-bottom{display:grid;width:100%;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.life-home-project-panel,.life-home-goal-panel{padding:17px 19px}
+.life-home-project{display:flex;align-items:center;gap:11px;margin-top:14px}
+.life-home-project-icon{width:32px;height:32px;flex:none;display:grid;place-items:center;border-radius:9px;background:#e9f0e2;color:#4c6746;font-size:10px;font-weight:800}
+.life-home-project-copy{min-width:0;flex:1}.life-home-project-copy b{display:block;overflow:hidden;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.life-home-project-copy small{display:block;margin-top:3px;overflow:hidden;color:#89928a;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.life-home-mini-progress{width:62px;height:4px;overflow:hidden;border-radius:5px;background:#e8ece5}.life-home-mini-progress i{display:block;height:100%;border-radius:5px;background:#8eaf72}
+.life-home-pct{width:25px;color:#7f8980;text-align:right;font:9px ui-monospace,monospace}
+.life-home-goal-amount{display:flex;align-items:baseline;gap:7px;margin:16px 0 8px}.life-home-goal-amount strong{font-size:25px;letter-spacing:-1px}.life-home-goal-amount span{color:#929b92;font:10px ui-monospace,monospace}
+.life-home-goal-line{height:6px;overflow:hidden;border-radius:8px;background:#e9ede5}.life-home-goal-line i{display:block;height:100%;border-radius:8px;background:#a5c47a}
+.life-home-goal-foot{display:flex;justify-content:space-between;gap:12px;margin-top:8px;color:#818b82;font-size:10px}.life-home-goal-foot b{color:#576451}
+.life-home-empty{padding:23px 16px;color:#89928b;text-align:center;font-size:12px}.life-home-empty.compact{padding:18px 10px}
+.life-home-empty .life-link{margin-left:5px}
+@media(max-width:1100px){.life-home-overview{grid-template-columns:minmax(0,1.2fr) minmax(250px,.8fr)}.life-home-work-grid{grid-template-columns:minmax(0,1fr)}.life-home-side-stack{grid-template-columns:1fr 1fr;grid-template-rows:auto}.life-home-bottom{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){body.nolvya-life .app{display:block!important}body.nolvya-life .sidebar{position:fixed!important;inset:0 auto 0 0;width:260px;min-height:100dvh;transform:translateX(-105%);transition:transform .3s ease;box-shadow:20px 0 50px #0003}body.nolvya-life .sidebar.open{transform:translateX(0)}body.nolvya-life .main{min-height:100vh}body.nolvya-life #view.view{padding:22px 16px 92px!important}.life-home-welcome{align-items:flex-start;flex-direction:column;margin:8px 0 22px}.life-home-welcome h1{font-size:36px}.life-home-date{align-self:flex-start}.life-home-overview{grid-template-columns:1fr}.life-home-focus{min-height:215px;padding:22px}.life-home-week{min-height:180px}.life-home-work-grid{grid-template-columns:minmax(0,1fr)}.life-home-side-stack{grid-template-columns:1fr;grid-template-rows:auto}.life-home-bottom{grid-template-columns:1fr}.life-home-task-panel{padding-inline:13px}.life-home-task{gap:8px}.life-home-time{display:none}.life-home-tag{font-size:7px}.life-mobile-nav{position:fixed;z-index:60;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 4px calc(8px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e8ebe5}.life-mobile-nav button{display:grid;justify-items:center;gap:4px;border:0;background:transparent;color:#829087;font-size:9px}.life-mobile-nav button.active{color:#54852b}.life-mobile-nav svg{width:18px;height:18px}}
+@media(max-width:500px){body.nolvya-life .breadcrumb{display:none}.life-search-top{width:min(50vw,210px)}.life-search-top kbd{display:none}.life-home-week-head small{font-size:8px}.life-home-section-head{align-items:flex-start;flex-wrap:wrap}.life-home-section-head button{margin-left:auto}}
