@@ -9,6 +9,7 @@ const types={task:{title:'Tarefa',plural:'tarefas',fields:[['title','Título','t
 let bridge=()=>window.NolvyaBridge;let data=()=>{let b=bridge();let st=b?.state?.();if(!st)return null;if(!st.personal)st.personal={tasks:[],projects:[],notes:[],goals:[],transactions:[],reminders:[]};for(const k of Object.values(types).map(x=>x.plural))if(!Array.isArray(st.personal[k]))st.personal[k]=[];return st.personal;};
 let active='home',query='',working=false;
 const routineState={date:today(),tab:'day',priority:'Todas'};
+const projectState={status:'Todos',sort:'recent',layout:'grid',selectedId:null,detailTab:'tasks',taskFilter:'open'};
 const timerState={minutes:25,seconds:25*60,running:false,taskId:null,interval:null};
 function parseDate(s){return new Date((s||today())+'T12:00:00');}
 function fmtDate(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -239,7 +240,209 @@ function routineView(){
   '</div>'+
  '</div>';
 }
-function projectsView(){let p=data().projects.filter(x=>!query||[x.name,x.description].join(' ').toLowerCase().includes(query));return '<div class="life-page">'+head('PLANOS EM MOVIMENTO','Projetos','Reúna etapas, prazos e ideias em um só lugar.',addButton('project','Novo projeto'))+(p.length?projectCards(p):empty('projetos','project'))+'</div>'}
+function projectStats(proj,tasks){
+ const linked=tasks.filter(t=>t.projectId===proj.id);
+ const done=linked.filter(t=>t.completed).length;
+ const open=linked.length-done;
+ const highOpen=linked.filter(t=>!t.completed&&t.priority==='Alta').length;
+ const pct=linked.length?Math.round(done/linked.length*100):(proj.status==='Concluído'?100:0);
+ return {linked,done,open,highOpen,pct};
+}
+function projectDetailView(proj){
+ const p=data(),tasks=p.tasks||[],todayKey=today();
+ const st=projectStats(proj,tasks);
+ const overdueProject=proj.dueDate&&proj.dueDate<todayKey&&proj.status!=='Concluído';
+ const unlinkedTasks=tasks.filter(t=>!t.completed&&t.projectId!==proj.id);
+ const q=query;
+ const filtered=st.linked.filter(t=>!q||[t.title,t.description,t.category].join(' ').toLowerCase().includes(q));
+ const shown=filtered.filter(t=>projectState.taskFilter==='all'?true:projectState.taskFilter==='done'?t.completed:!t.completed).sort((a,b)=>{
+  const c=Number(!!a.completed)-Number(!!b.completed);if(c)return c;
+  const pa={Alta:0,Média:1,Baixa:2};const pd=(pa[a.priority||'Média']??1)-(pa[b.priority||'Média']??1);if(pd)return pd;
+  return (a.dueDate||'9999-99-99').localeCompare(b.dueDate||'9999-99-99');
+ });
+ const colGroups=[
+  {title:'Prioridade Alta',key:'Alta',items:filtered.filter(t=>!t.completed&&t.priority==='Alta')},
+  {title:'Prioridade Média',key:'Média',items:filtered.filter(t=>!t.completed&&(t.priority||'Média')==='Média')},
+  {title:'Prioridade Baixa',key:'Baixa',items:filtered.filter(t=>!t.completed&&t.priority==='Baixa')},
+  {title:'Concluídas',key:'done',items:filtered.filter(t=>t.completed)}
+ ];
+ const nextDue=st.linked.filter(t=>!t.completed&&t.dueDate).sort((a,b)=>a.dueDate.localeCompare(b.dueDate))[0];
+ const statusBadgeCls=proj.status==='Concluído'?'is-done':proj.status==='Pausado'?'is-paused':'is-active';
+
+ return '<div class="life-page pj-page">'+
+  '<div class="pj-breadcrumb"><button type="button" class="rt-btn" data-pj-back>← Todos os projetos</button><span class="pj-crumb-sep">/</span><span>'+esc(proj.name)+'</span></div>'+
+  '<header class="pj-detail-head" style="--pj-color:'+esc(proj.color||'#6b9637')+'">'+
+   '<div class="pj-detail-title">'+
+    '<span class="pj-swatch" style="background:'+esc(proj.color||'#6b9637')+'">'+esc((proj.icon||proj.name.slice(0,2)).slice(0,2))+'</span>'+
+    '<div>'+
+     '<div class="pj-title-row"><h1>'+esc(proj.name)+'</h1><span class="pj-status '+statusBadgeCls+'">'+esc(proj.status||'Ativo')+'</span></div>'+
+     (proj.description?'<p class="pj-detail-desc">'+esc(proj.description)+'</p>':'<p class="pj-detail-desc muted">Sem descrição cadastrada.</p>')+
+    '</div>'+
+   '</div>'+
+   '<div class="pj-detail-actions">'+
+    '<select class="rt-select" data-pj-set-status="'+esc(proj.id)+'" aria-label="Alterar status">'+['Ativo','Pausado','Concluído'].map(s=>'<option value="'+s+'"'+(proj.status===s?' selected':'')+'>'+s+'</option>').join('')+'</select>'+
+    '<button type="button" class="rt-btn" data-pj-duplicate="'+esc(proj.id)+'">Duplicar</button>'+
+    '<button type="button" class="rt-btn" data-life-edit="project" data-id="'+esc(proj.id)+'">Editar</button>'+
+    (proj.status!=='Concluído'?'<button type="button" class="rt-btn primary" data-pj-complete="'+esc(proj.id)+'">Concluir projeto</button>':'')+
+   '</div>'+
+  '</header>'+
+
+  '<section class="pj-metrics-strip">'+
+   '<div class="pj-metric"><span>Progresso</span><strong>'+st.pct+'%</strong><div class="pj-bar"><i style="width:'+st.pct+'%;background:'+esc(proj.color||'#6b9637')+'"></i></div></div>'+
+   '<div class="pj-metric"><span>Tarefas abertas</span><strong>'+st.open+'</strong><small>'+st.done+' concluída(s) de '+st.linked.length+'</small></div>'+
+   '<div class="pj-metric"><span>Prioridade alta</span><strong>'+st.highOpen+'</strong><small>'+(st.highOpen?'Requerem atenção':'Nenhuma crítica')+'</small></div>'+
+   '<div class="pj-metric'+(overdueProject?' is-overdue':'')+'"><span>Prazo do projeto</span><strong>'+(proj.dueDate?esc(brDate(proj.dueDate)):'Sem prazo')+'</strong><small>'+(overdueProject?'Atrasado':nextDue?'Próx. tarefa: '+brDate(nextDue.dueDate):'Sem entregas próximas')+'</small></div>'+
+  '</section>'+
+
+  '<div class="pj-detail-grid">'+
+   '<div class="pj-detail-main">'+
+    '<form class="rt-quick-add" data-pj-quick-task="'+esc(proj.id)+'">'+
+     '<div class="rt-quick-top">'+
+      '<input type="text" name="title" placeholder="Adicionar tarefa em '+esc(proj.name)+' (Enter para salvar)…" autocomplete="off" required>'+
+      '<button type="submit" class="rt-btn primary">Adicionar</button>'+
+     '</div>'+
+     '<div class="rt-quick-opts">'+
+      '<label><span>Prazo</span><input type="date" name="dueDate"></label>'+
+      '<label><span>Prioridade</span><select name="priority"><option value="Média" selected>Média</option><option value="Alta">Alta</option><option value="Baixa">Baixa</option></select></label>'+
+      '<label><span>Etapa</span><input type="text" name="category" placeholder="Ex: Planejamento, Entrega…" maxlength="80"></label>'+
+     '</div>'+
+    '</form>'+
+
+    '<section class="rt-panel">'+
+     '<div class="rt-toolbar">'+
+      '<div class="rt-tabs">'+
+       '<button type="button" class="rt-tab'+(projectState.detailTab==='tasks'?' is-active':'')+'" data-pj-detail-tab="tasks">Lista<span>'+st.linked.length+'</span></button>'+
+       '<button type="button" class="rt-tab'+(projectState.detailTab==='board'?' is-active':'')+'" data-pj-detail-tab="board">Quadro<span>'+st.open+'</span></button>'+
+      '</div>'+
+      '<div class="rt-filters">'+
+       (projectState.detailTab==='tasks'?'<select class="rt-select" data-pj-task-filter aria-label="Filtrar tarefas"><option value="open"'+(projectState.taskFilter==='open'?' selected':'')+'>Abertas ('+st.open+')</option><option value="done"'+(projectState.taskFilter==='done'?' selected':'')+'>Concluídas ('+st.done+')</option><option value="all"'+(projectState.taskFilter==='all'?' selected':'')+'>Todas ('+st.linked.length+')</option></select>':'')+
+       '<input class="rt-search" data-life-search placeholder="Filtrar tarefas…" value="'+esc(q)+'">'+
+      '</div>'+
+     '</div>'+
+     (projectState.detailTab==='tasks'?
+      '<div class="rt-task-list">'+(shown.length?shown.map(t=>{
+       const prio=t.priority||'Média',prioCls=prio==='Alta'?'is-high':prio==='Baixa'?'is-low':'is-mid';
+       return '<div class="rt-task '+prioCls+(t.completed?' is-done':'')+'">'+
+        '<input class="rt-check" type="checkbox" data-life-toggle="task" data-id="'+esc(t.id)+'" '+(t.completed?'checked':'')+'>'+
+        '<div class="rt-task-body"><div class="rt-task-title-row"><strong>'+esc(t.title)+'</strong><span class="rt-prio '+prioCls+'">'+esc(prio)+'</span></div>'+(t.description?'<p class="rt-task-desc">'+esc(t.description)+'</p>':'')+'<div class="rt-task-meta">'+(t.dueDate?brDate(t.dueDate):'Sem prazo')+(t.category?' · '+esc(t.category):'')+'</div></div>'+
+        '<div class="rt-task-actions"><button type="button" class="rt-act-btn" data-pj-focus-routine="'+esc(t.id)+'">Focar</button><button type="button" class="rt-act-btn" data-pj-unlink-task="'+esc(t.id)+'" title="Desvincular do projeto">Desvincular</button><button type="button" class="rt-act-btn" data-life-edit="task" data-id="'+esc(t.id)+'">Editar</button></div>'+
+       '</div>';
+      }).join(''):'<div class="rt-empty"><strong>Nenhuma tarefa encontrada.</strong><span>Adicione acima ou vincule uma tarefa existente ao lado.</span></div>')+'</div>'
+     :
+      '<div class="pj-board">'+colGroups.map(col=>'<div class="pj-col"><div class="pj-col-head"><strong>'+col.title+'</strong><span>'+col.items.length+'</span></div><div class="pj-col-body">'+(col.items.length?col.items.map(t=>'<div class="pj-board-card'+(t.completed?' is-done':'')+'"><div class="pj-board-top"><input class="rt-check sm" type="checkbox" data-life-toggle="task" data-id="'+esc(t.id)+'" '+(t.completed?'checked':'')+'><strong>'+esc(t.title)+'</strong></div><div class="pj-board-meta">'+(t.dueDate?brDate(t.dueDate):'Sem prazo')+(t.category?' · '+esc(t.category):'')+'</div><div class="pj-board-foot">'+(!t.completed?(['Alta','Média','Baixa'].filter(pr=>pr!==(t.priority||'Média')).map(pr=>'<button type="button" class="rt-act-link" data-pj-task-prio="'+pr+'" data-id="'+esc(t.id)+'">'+pr+'</button>').join('')):'')+'<button type="button" class="rt-act-link" data-life-edit="task" data-id="'+esc(t.id)+'">Editar</button></div></div>').join(''):'<div class="pj-col-empty">Vazio</div>')+'</div></div>').join('')+'</div>'
+     )+
+    '</section>'+
+   '</div>'+
+
+   '<aside class="pj-detail-side">'+
+    '<section class="rt-panel rt-side-panel">'+
+     '<div class="rt-side-head"><div><h2>Vincular tarefa existente</h2><p>Traga tarefas soltas para este projeto</p></div></div>'+
+     (unlinkedTasks.length?
+      '<form class="pj-link-form" data-pj-link-existing="'+esc(proj.id)+'"><select class="rt-select" name="taskId" required><option value="">Selecione uma tarefa…</option>'+unlinkedTasks.slice(0,40).map(t=>'<option value="'+esc(t.id)+'">'+esc(t.title)+(t.dueDate?' ('+brDate(t.dueDate)+')':'')+'</option>').join('')+'</select><button type="submit" class="rt-btn primary">Vincular</button></form>'
+     :'<div class="rt-empty compact"><span>Todas as tarefas abertas já estão vinculadas a este projeto.</span></div>')+
+    '</section>'+
+   '</aside>'+
+  '</div>'+
+ '</div>';
+}
+function projectsView(){
+ const p=data(),all=p.projects||[],tasks=p.tasks||[],todayKey=today();
+ if(projectState.selectedId){
+  const found=all.find(x=>x.id===projectState.selectedId);
+  if(found)return projectDetailView(found);
+  projectState.selectedId=null;
+ }
+ const counts={
+  Todos:all.length,
+  Ativo:all.filter(x=>(x.status||'Ativo')==='Ativo').length,
+  Pausado:all.filter(x=>x.status==='Pausado').length,
+  Concluído:all.filter(x=>x.status==='Concluído').length
+ };
+ const openTasksCount=tasks.filter(t=>!t.completed&&t.projectId&&all.some(pr=>pr.id===t.projectId)).length;
+ const overdueCount=all.filter(x=>x.dueDate&&x.dueDate<todayKey&&x.status!=='Concluído').length;
+ const q=query;
+ let list=all.filter(x=>{
+  if(projectState.status!=='Todos'&&(x.status||'Ativo')!==projectState.status)return false;
+  if(!q)return true;
+  const linkedTitles=tasks.filter(t=>t.projectId===x.id).map(t=>t.title).join(' ');
+  return [x.name,x.description,x.status,linkedTitles].join(' ').toLowerCase().includes(q);
+ });
+ list=list.slice().sort((a,b)=>{
+  if(projectState.sort==='name')return (a.name||'').localeCompare(b.name||'','pt-BR');
+  if(projectState.sort==='due')return (a.dueDate||'9999-99-99').localeCompare(b.dueDate||'9999-99-99');
+  if(projectState.sort==='progress')return projectStats(b,tasks).pct-projectStats(a,tasks).pct;
+  return (b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0);
+ });
+
+ const cardsHtml=list.map(x=>{
+  const st=projectStats(x,tasks);
+  const status=x.status||'Ativo';
+  const statusCls=status==='Concluído'?'is-done':status==='Pausado'?'is-paused':'is-active';
+  const isOverdue=x.dueDate&&x.dueDate<todayKey&&status!=='Concluído';
+  const color=x.color||'#6b9637';
+  if(projectState.layout==='list'){
+   return '<tr class="pj-row">'+
+    '<td><button type="button" class="pj-row-name" data-pj-open="'+esc(x.id)+'"><span class="pj-swatch sm" style="background:'+esc(color)+'">'+esc((x.icon||x.name.slice(0,2)).slice(0,2))+'</span><span><strong>'+esc(x.name)+'</strong>'+(x.description?'<small>'+esc(x.description)+'</small>':'')+'</span></button></td>'+
+    '<td><span class="pj-status '+statusCls+'">'+esc(status)+'</span></td>'+
+    '<td><div class="pj-table-prog"><div class="pj-bar"><i style="width:'+st.pct+'%;background:'+esc(color)+'"></i></div><span>'+st.done+'/'+st.linked.length+' ('+st.pct+'%)</span></div></td>'+
+    '<td class="'+(isOverdue?'is-overdue':'')+'">'+(x.dueDate?brDate(x.dueDate):'—')+'</td>'+
+    '<td class="pj-row-acts"><button type="button" class="rt-act-btn" data-pj-open="'+esc(x.id)+'">Abrir</button><button type="button" class="rt-act-btn" data-pj-add-task="'+esc(x.id)+'">＋ Tarefa</button><button type="button" class="rt-act-btn" data-life-edit="project" data-id="'+esc(x.id)+'">Editar</button></td>'+
+   '</tr>';
+  }
+  return '<article class="pj-card" style="--pj-color:'+esc(color)+'">'+
+   '<div class="pj-card-top">'+
+    '<span class="pj-swatch" style="background:'+esc(color)+'">'+esc((x.icon||x.name.slice(0,2)).slice(0,2))+'</span>'+
+    '<div class="pj-card-head-meta">'+
+     '<span class="pj-status '+statusCls+'">'+esc(status)+'</span>'+
+     (x.dueDate?'<span class="pj-due'+(isOverdue?' is-overdue':'')+'">'+(isOverdue?'Atrasado · ':'')+brDate(x.dueDate)+'</span>':'<span class="pj-due">Sem prazo</span>')+
+    '</div>'+
+   '</div>'+
+   '<button type="button" class="pj-card-link" data-pj-open="'+esc(x.id)+'">'+
+    '<h3>'+esc(x.name)+'</h3>'+
+    '<p>'+esc(x.description||'Sem descrição. Clique para abrir e gerenciar tarefas.')+'</p>'+
+   '</button>'+
+   '<div class="pj-card-prog">'+
+    '<div class="pj-prog-meta"><span>'+st.done+' de '+st.linked.length+' tarefas</span><strong>'+st.pct+'%</strong></div>'+
+    '<div class="pj-bar"><i style="width:'+st.pct+'%;background:'+esc(color)+'"></i></div>'+
+   '</div>'+
+   '<div class="pj-card-foot">'+
+    '<button type="button" class="rt-act-btn" data-pj-open="'+esc(x.id)+'">Abrir</button>'+
+    '<button type="button" class="rt-act-btn" data-pj-add-task="'+esc(x.id)+'">＋ Tarefa</button>'+
+    '<button type="button" class="rt-act-btn" data-pj-duplicate="'+esc(x.id)+'">Duplicar</button>'+
+    '<button type="button" class="rt-act-btn" data-life-edit="project" data-id="'+esc(x.id)+'">Editar</button>'+
+   '</div>'+
+  '</article>';
+ }).join('');
+
+ return '<div class="life-page pj-page">'+
+  '<header class="rt-header">'+
+   '<div class="rt-title-block"><span class="rt-kicker">PORTFÓLIO</span><h1>Projetos</h1><p class="rt-date-sub">Organize entregas, acompanhe progresso real por tarefas e controle prazos.</p></div>'+
+   '<div class="rt-header-actions"><button type="button" class="rt-btn primary" data-life-add="project">＋ Novo projeto</button></div>'+
+  '</header>'+
+  '<section class="pj-summary">'+
+   '<div class="pj-stat"><span>Total</span><strong>'+counts.Todos+'</strong></div>'+
+   '<div class="pj-stat"><span>Ativos</span><strong>'+counts.Ativo+'</strong></div>'+
+   '<div class="pj-stat"><span>Concluídos</span><strong>'+counts.Concluído+'</strong></div>'+
+   '<div class="pj-stat"><span>Tarefas abertas</span><strong>'+openTasksCount+'</strong></div>'+
+   '<div class="pj-stat'+(overdueCount?' is-overdue':'')+'"><span>Prazos vencidos</span><strong>'+overdueCount+'</strong></div>'+
+  '</section>'+
+  '<section class="rt-panel">'+
+   '<div class="rt-toolbar">'+
+    '<div class="rt-tabs">'+[['Todos','Todos',counts.Todos],['Ativo','Ativos',counts.Ativo],['Pausado','Pausados',counts.Pausado],['Concluído','Concluídos',counts.Concluído]].map(([k,lbl,cnt])=>'<button type="button" class="rt-tab'+(projectState.status===k?' is-active':'')+'" data-pj-status="'+k+'">'+lbl+'<span>'+cnt+'</span></button>').join('')+'</div>'+
+    '<div class="rt-filters">'+
+     '<select class="rt-select" data-pj-sort aria-label="Ordenar projetos"><option value="recent"'+(projectState.sort==='recent'?' selected':'')+'>Mais recentes</option><option value="due"'+(projectState.sort==='due'?' selected':'')+'>Prazo próximo</option><option value="progress"'+(projectState.sort==='progress'?' selected':'')+'>Maior progresso</option><option value="name"'+(projectState.sort==='name'?' selected':'')+'>Nome (A–Z)</option></select>'+
+     '<div class="pj-layout-switch"><button type="button" class="'+(projectState.layout==='grid'?'is-active':'')+'" data-pj-layout="grid" aria-label="Grade">Grade</button><button type="button" class="'+(projectState.layout==='list'?'is-active':'')+'" data-pj-layout="list" aria-label="Lista">Lista</button></div>'+
+     '<input class="rt-search" data-life-search placeholder="Buscar projetos…" value="'+esc(q)+'">'+
+    '</div>'+
+   '</div>'+
+   (list.length?
+    (projectState.layout==='list'?
+     '<div class="pj-table-wrap"><table class="pj-table"><thead><tr><th>Projeto</th><th>Status</th><th>Progresso</th><th>Prazo</th><th>Ações</th></tr></thead><tbody>'+cardsHtml+'</tbody></table></div>'
+    :'<div class="pj-grid">'+cardsHtml+'</div>')
+   :'<div class="rt-empty"><strong>Nenhum projeto encontrado.</strong><span>Crie seu primeiro projeto para agrupar tarefas e acompanhar entregas.</span><button type="button" class="rt-btn primary" data-life-add="project">＋ Criar projeto</button></div>')+
+  '</section>'+
+ '</div>';
+}
 function notesView(){let p=data().notes.filter(x=>!query||[x.title,x.content].join(' ').toLowerCase().includes(query));return '<div class="life-page">'+head('CAPTURE O QUE IMPORTA','Anotações','Pensamentos rápidos, decisões e referências pessoais.',addButton('note','Nova anotação'))+(p.length?'<div class="life-grid life-note-grid">'+p.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)).map(x=>'<article class="life-card life-note"><h3>'+esc(x.pinned?'✦ ':'')+esc(x.title)+'</h3><p>'+esc(x.content||'')+'</p><div class="life-note-foot"><span>'+new Date(x.updatedAt||Date.now()).toLocaleDateString('pt-BR')+'</span><button class="life-link" data-life-edit="note" data-id="'+esc(x.id)+'">Editar · Excluir</button></div></article>').join('')+'</div>':empty('anotações','note'))+'</div>'}
 function goalsView(){let p=data().goals.filter(x=>!query||x.name.toLowerCase().includes(query));return '<div class="life-page">'+head('DIREÇÃO COM INTENÇÃO','Objetivos','Defina uma meta e acompanhe cada avanço.',addButton('goal','Novo objetivo'))+(p.length?'<div class="life-grid life-goal-grid">'+p.map(x=>{let ratio=Math.max(0,Math.min(100,Number(x.target)?Number(x.current||0)/Number(x.target)*100:0));return '<article class="life-card life-goal"><div class="life-card-head"><div><span class="life-badge">'+esc(x.type||'Pessoal')+'</span></div><button class="life-link" data-life-edit="goal" data-id="'+esc(x.id)+'">Editar</button></div><strong>'+esc(x.name)+'</strong><div class="life-progress"><i style="width:'+ratio+'%"></i></div><div class="life-goal-line"><span>'+esc(x.current||0)+' / '+esc(x.target||0)+' '+esc(x.unit||'')+'</span><span>'+Math.round(ratio)+'%'+(x.dueDate?' · '+brDate(x.dueDate):'')+'</span></div></article>'}).join('')+'</div>':empty('objetivos','goal'))+'</div>'}
 function financeView(){const p=data(),tx=p.transactions.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')),income=tx.filter(x=>x.type==='Receita').reduce((n,x)=>n+Number(x.amount||0),0),out=tx.filter(x=>x.type!=='Receita').reduce((n,x)=>n+Number(x.amount||0),0),balance=income-out;
@@ -279,10 +482,26 @@ document.addEventListener('click',e=>{
  if(e.target.closest('[data-rt-timer-reset]')){stopTimer();timerState.seconds=timerState.minutes*60;render();return}
  const rtHabit=e.target.closest('[data-rt-habit-step]');
  if(rtHabit){const g=rows('goal').find(x=>x.id===rtHabit.dataset.id);if(g){const step=Number(rtHabit.dataset.rtHabitStep)||0;g.current=Math.max(0,Number(g.current||0)+step);g.updatedAt=Date.now();save();render();}return}
+ const pjOpen=e.target.closest('[data-pj-open]');if(pjOpen){projectState.selectedId=pjOpen.dataset.pjOpen;query='';render();return}
+ if(e.target.closest('[data-pj-back]')){projectState.selectedId=null;query='';render();return}
+ const pjStatus=e.target.closest('[data-pj-status]');if(pjStatus){projectState.status=pjStatus.dataset.pjStatus;render();return}
+ const pjLayout=e.target.closest('[data-pj-layout]');if(pjLayout){projectState.layout=pjLayout.dataset.pjLayout;render();return}
+ const pjDTab=e.target.closest('[data-pj-detail-tab]');if(pjDTab){projectState.detailTab=pjDTab.dataset.pjDetailTab;render();return}
+ const pjAddTask=e.target.closest('[data-pj-add-task]');if(pjAddTask){openForm('task',null,{projectId:pjAddTask.dataset.pjAddTask});return}
+ const pjDup=e.target.closest('[data-pj-duplicate]');
+ if(pjDup){const orig=rows('project').find(x=>x.id===pjDup.dataset.pjDuplicate);if(orig){const copy={...orig,id:uid(),name:(orig.name+' (cópia)').slice(0,160),status:'Ativo',createdAt:Date.now(),updatedAt:Date.now()};rows('project').unshift(copy);rows('task').filter(t=>t.projectId===orig.id).forEach(t=>{rows('task').unshift({...t,id:uid(),projectId:copy.id,completed:false,createdAt:Date.now(),updatedAt:Date.now()});});save();projectState.selectedId=copy.id;render();bridge()?.notify?.('Projeto duplicado com suas tarefas.');}return}
+ const pjComp=e.target.closest('[data-pj-complete]');
+ if(pjComp){const pr=rows('project').find(x=>x.id===pjComp.dataset.pjComplete);if(pr){pr.status='Concluído';pr.updatedAt=Date.now();save();render();bridge()?.notify?.('Projeto marcado como concluído.');}return}
+ const pjUnlink=e.target.closest('[data-pj-unlink-task]');
+ if(pjUnlink){const t=rows('task').find(x=>x.id===pjUnlink.dataset.pjUnlinkTask);if(t){t.projectId='';t.updatedAt=Date.now();save();render();bridge()?.notify?.('Tarefa desvinculada do projeto.');}return}
+ const pjPrio=e.target.closest('[data-pj-task-prio]');
+ if(pjPrio){const t=rows('task').find(x=>x.id===pjPrio.dataset.id);if(t){t.priority=pjPrio.dataset.pjTaskPrio;t.updatedAt=Date.now();save();render();}return}
+ const pjFocus=e.target.closest('[data-pj-focus-routine]');
+ if(pjFocus){timerState.taskId=pjFocus.dataset.pjFocusRoutine;active='routine';bridge()?.setCurrentView?.('routine');render();return}
  const add=e.target.closest('[data-life-add]');if(add){openForm(add.dataset.lifeAdd);return}
  const edit=e.target.closest('[data-life-edit]');if(edit){openForm(edit.dataset.lifeEdit,edit.dataset.id);return}
  const close=e.target.closest('[data-life-close]');if(close){closeModal(close);return}
- const del=e.target.closest('[data-life-delete]');if(del){if(confirm('Excluir este item?')){const p=data(),arr=types[del.dataset.lifeDelete].plural;p[arr]=p[arr].filter(x=>x.id!==del.dataset.id);save();closeModal(del);render()}return}
+ const del=e.target.closest('[data-life-delete]');if(del){if(confirm('Excluir este item?')){const p=data(),kind=del.dataset.lifeDelete,arr=types[kind].plural;p[arr]=p[arr].filter(x=>x.id!==del.dataset.id);if(kind==='project'){p.tasks.forEach(t=>{if(t.projectId===del.dataset.id)t.projectId='';});if(projectState.selectedId===del.dataset.id)projectState.selectedId=null;}save();closeModal(del);render()}return}
  const toggle=e.target.closest('[data-life-toggle]');
  if(toggle){
   const kind=toggle.dataset.lifeToggle,row=rows(kind).find(x=>x.id===toggle.dataset.id);
@@ -295,8 +514,34 @@ document.addEventListener('click',e=>{
   }
  }
 });
-document.addEventListener('change',e=>{if(e.target.matches('[data-rt-prio-filter]')){routineState.priority=e.target.value;render();}});
+document.addEventListener('change',e=>{
+ if(e.target.matches('[data-rt-prio-filter]')){routineState.priority=e.target.value;render();return}
+ if(e.target.matches('[data-pj-sort]')){projectState.sort=e.target.value;render();return}
+ if(e.target.matches('[data-pj-task-filter]')){projectState.taskFilter=e.target.value;render();return}
+ if(e.target.matches('[data-pj-set-status]')){const pr=rows('project').find(x=>x.id===e.target.dataset.pjSetStatus);if(pr){pr.status=e.target.value;pr.updatedAt=Date.now();save();render();bridge()?.notify?.('Status atualizado.');}return}
+});
 document.addEventListener('submit',e=>{
+ const pqf=e.target.closest('[data-pj-quick-task]');
+ if(pqf){
+  e.preventDefault();
+  const titleVal=(pqf.elements.title?.value||'').trim();
+  if(!titleVal)return;
+  const item={id:uid(),title:titleVal.slice(0,240),description:'',dueDate:(pqf.elements.dueDate?.value||'').slice(0,10),time:'',priority:pqf.elements.priority?.value||'Média',category:(pqf.elements.category?.value||'').slice(0,80),projectId:pqf.dataset.pjQuickTask,completed:false,createdAt:Date.now(),updatedAt:Date.now()};
+  rows('task').unshift(item);
+  save();
+  render();
+  $('.pj-detail-main .rt-quick-add input[name="title"]')?.focus();
+  bridge()?.notify?.('Tarefa adicionada ao projeto.');
+  return;
+ }
+ const plf=e.target.closest('[data-pj-link-existing]');
+ if(plf){
+  e.preventDefault();
+  const tid=plf.elements.taskId?.value;
+  const t=rows('task').find(x=>x.id===tid);
+  if(t){t.projectId=plf.dataset.pjLinkExisting;t.updatedAt=Date.now();save();render();bridge()?.notify?.('Tarefa vinculada ao projeto.');}
+  return;
+ }
  const qf=e.target.closest('[data-rt-quick-form]');
  if(qf){
   e.preventDefault();
