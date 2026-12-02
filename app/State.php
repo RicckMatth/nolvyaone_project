@@ -197,7 +197,8 @@ function validateState(mixed $data): array {
     }
     $data['recents'] = array_values(array_filter(array_unique(array_map(fn($id) => validId($id), $data['recents'])), fn($id)=>isset($pageIds[$id])));
     $data['lastPageId'] = isset($pageIds[$data['lastPageId'] ?? '']) ? $data['lastPageId'] : null;
-    $data['personal'] = validatePersonalData($data['personal'] ?? null);\n    return array_intersect_key($data, array_flip(['schema', 'workspaces', 'activeWorkspaceId', 'projects','pages','recents','lastPageId','personal']));
+    $data['personal'] = validatePersonalData($data['personal'] ?? null);
+    return array_intersect_key($data, array_flip(['schema', 'workspaces', 'activeWorkspaceId', 'projects','pages','recents','lastPageId','personal']));
 }
 
 function getStoredState(int $userId): array {
