@@ -167,6 +167,133 @@
     return out;
   }
 
+  // Live keystroke translation when typing formulas directly in Nolvya Sheets cells
+  let inFormula = false;
+  let formulaBuf = '';
+  let dispatchingKey = false;
+
+  function isInsideQuotes(s) {
+    let q = 0;
+    for (let i = 0; i < s.length; i++) if (s[i] === '"') q++;
+    return q % 2 === 1;
+  }
+
+  function sendKey(target, key, code, keyCode) {
+    dispatchingKey = true;
+    try {
+      const opts = { key, code: code || key, keyCode: keyCode || key.charCodeAt(0), which: keyCode || key.charCodeAt(0), bubbles: true, cancelable: true };
+      target.dispatchEvent(new KeyboardEvent('keydown', opts));
+      target.dispatchEvent(new KeyboardEvent('keyup', opts));
+    } finally {
+      dispatchingKey = false;
+    }
+  }
+
+  function replaceTrailing(target, removeLen, replacement) {
+    for (let i = 0; i < removeLen; i++) sendKey(target, 'Backspace', 'Backspace', 8);
+    for (const ch of replacement) {
+      const kc = ch.charCodeAt(0);
+      sendKey(target, ch, ch === '(' ? 'Digit9' : ch === ',' ? 'Comma' : '', kc);
+    }
+  }
+
+  window.addEventListener('pointerdown', () => { inFormula = false; formulaBuf = ''; }, true);
+
+  window.addEventListener('keydown', (e) => {
+    if (dispatchingKey || dispatchingSynthetic) return;
+    if (e.target && e.target.closest && e.target.closest('#nolvyaPtFormulaBridge')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (e.key.toLowerCase() === 'v') { inFormula = false; formulaBuf = ''; }
+      return;
+    }
+
+    const target = e.target || document.body;
+
+    if (e.key === 'Escape' || e.key === 'Tab') {
+      inFormula = false;
+      formulaBuf = '';
+      return;
+    }
+
+    if (e.key === 'Enter') {
+      if (inFormula && !isInsideQuotes(formulaBuf)) {
+        const m = /([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ_.0-9]*)$/.exec(formulaBuf);
+        if (m) {
+          const u = m[1].toUpperCase();
+          if (u === 'VERDADEIRO' || u === 'FALSO') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            replaceTrailing(target, m[1].length, u === 'VERDADEIRO' ? 'TRUE' : 'FALSE');
+            sendKey(target, 'Enter', 'Enter', 13);
+          }
+        }
+      }
+      inFormula = false;
+      formulaBuf = '';
+      return;
+    }
+
+    if (e.key === 'Backspace') {
+      if (inFormula) {
+        formulaBuf = formulaBuf.slice(0, -1);
+        if (!formulaBuf.startsWith('=')) { inFormula = false; formulaBuf = ''; }
+      }
+      return;
+    }
+
+    if (e.key.length !== 1) return;
+
+    if (!inFormula) {
+      if (e.key === '=') {
+        inFormula = true;
+        formulaBuf = '=';
+      }
+      return;
+    }
+
+    const inQuotes = isInsideQuotes(formulaBuf);
+    if (!inQuotes) {
+      if (e.key === '(') {
+        const m = /([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ_.0-9]*)$/.exec(formulaBuf);
+        if (m) {
+          const en = PT_TO_EN[m[1].toUpperCase()];
+          if (en) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            replaceTrailing(target, m[1].length, en + '(');
+            formulaBuf = formulaBuf.slice(0, -m[1].length) + en + '(';
+            return;
+          }
+        }
+      } else if (e.key === ';') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const m = /([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ_.0-9]*)$/.exec(formulaBuf);
+        if (m && (m[1].toUpperCase() === 'VERDADEIRO' || m[1].toUpperCase() === 'FALSO')) {
+          const b = m[1].toUpperCase() === 'VERDADEIRO' ? 'TRUE' : 'FALSE';
+          replaceTrailing(target, m[1].length, b + ',');
+          formulaBuf = formulaBuf.slice(0, -m[1].length) + b + ',';
+        } else {
+          sendKey(target, ',', 'Comma', 188);
+          formulaBuf += ',';
+        }
+        return;
+      } else if (e.key === ')') {
+        const m = /([A-Za-zÀ-ÿ_][A-Za-zÀ-ÿ_.0-9]*)$/.exec(formulaBuf);
+        if (m && (m[1].toUpperCase() === 'VERDADEIRO' || m[1].toUpperCase() === 'FALSO')) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          const b = m[1].toUpperCase() === 'VERDADEIRO' ? 'TRUE' : 'FALSE';
+          replaceTrailing(target, m[1].length, b + ')');
+          formulaBuf = formulaBuf.slice(0, -m[1].length) + b + ')';
+          return;
+        }
+      }
+    }
+
+    formulaBuf += e.key;
+  }, true);
+
   // Intercept paste events so Portuguese formulas pasted into Nolvya Sheets are automatically converted to EN
   let dispatchingSynthetic = false;
   window.addEventListener('paste', (e) => {
