@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [master]
   push:
-    branches: [master, migration/next-preserve-landing-galaxies]
+    branches: [master, migration/next-preserve-landing-galaxies, ci/hosted-runner-no-storage]
   workflow_dispatch:
 
 permissions:
@@ -12,17 +12,45 @@ permissions:
 
 jobs:
   verify:
-    runs-on: [self-hosted, Linux, X64, nolvyaone]
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      release_sha256: ${{ steps.package.outputs.sha256 }}
+    services:
+      database:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: disposable-ci-root
+          MARIADB_DATABASE: nolvya_test
+          MARIADB_USER: nolvya_ci
+          MARIADB_PASSWORD: testpass
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v4
-      - name: Verificar PHP 8.3 e banco de teste
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar PHP 8.3 e banco de teste descartavel
         shell: bash
+        env:
+          MYSQL_PWD: testpass
+          TEST_DB_PORT: ${{ job.services.database.ports[3306] }}
         run: |
           set -euo pipefail
+          sudo update-alternatives --set php /usr/bin/php8.3
           php -v
+          php -r 'exit(PHP_MAJOR_VERSION === 8 && PHP_MINOR_VERSION === 3 && extension_loaded("pdo_mysql") && extension_loaded("mbstring") ? 0 : 1);'
           node -v
-          mariadb -h 127.0.0.1 -unolvya_ci -ptestpass -e "DROP DATABASE IF EXISTS nolvya_test; CREATE DATABASE nolvya_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+          mysql --protocol=TCP -h 127.0.0.1 -P "$TEST_DB_PORT" -unolvya_ci nolvya_test -e 'SELECT 1;'
       - name: Validar arquivos Next
         shell: bash
         run: |
@@ -72,7 +100,7 @@ jobs:
       - name: Permissões reais de equipe no MySQL
         env:
           DB_HOST: 127.0.0.1
-          DB_PORT: '3306'
+          DB_PORT: ${{ job.services.database.ports[3306] }}
           DB_DATABASE: nolvya_test
           DB_USERNAME: nolvya_ci
           DB_PASSWORD: testpass
@@ -95,25 +123,68 @@ jobs:
           node --check public/tools/scan/scan.js
           node --test tests/scan_core.test.cjs
           bash scripts/prepare-scan-assets.sh
-      - name: Gerar pacote unico de release (sem segredos e sem deploy)
+      - name: Gerar pacote de release e registrar somente o hash
+        id: package
         shell: bash
         run: |
           set -euo pipefail
-          RELEASE_ROOT="$HOME/.nolvya-releases"
-          RELEASE_DIR="$RELEASE_ROOT/nolvya-release-${GITHUB_SHA}"
-          mkdir -p "$RELEASE_ROOT"
-          rm -rf "$RELEASE_DIR"
-          mkdir -p "$RELEASE_DIR"
-          printf "%s\n" "$GITHUB_SHA" > "$RELEASE_DIR/COMMIT.txt"
-          tar -czf "$RELEASE_DIR/nolvya-release.tar.gz" \
-            --exclude='*.log' --exclude='*.sql.gz' --exclude='*.bak' \
-            app public resources database scripts .env.example
-          if tar -tzf "$RELEASE_DIR/nolvya-release.tar.gz" | grep -E '(^|/)\.env$|(^|/)(\.git|node_modules|vendor)/|(^|/).+\.(pem|p12|pfx|key)$'; then
-            echo "::error::Possivel arquivo privado no pacote"
-            exit 1
-          fi
-          tar -tzf "$RELEASE_DIR/nolvya-release.tar.gz" | grep '^public/\.htaccess$' > /dev/null
-          (cd "$RELEASE_DIR" && sha256sum nolvya-release.tar.gz > SHA256SUMS.txt)
-          ls -1dt "$RELEASE_ROOT"/nolvya-release-* | tail -n +3 | xargs -r rm -rf --
+          package="$RUNNER_TEMP/nolvya-release"
+          bash scripts/build-hostgator-release.sh "$GITHUB_SHA" "$package"
+          (cd "$package" && sha256sum --check --strict SHA256SUMS.txt)
+          digest="$(cut -d ' ' -f 1 "$package/SHA256SUMS.txt")"
+          printf 'sha256=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          printf 'SHA-256 do pacote validado: `%s`\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
 
+  verify-portable-package:
+    if: github.ref == 'refs/heads/ci/hosted-runner-no-storage'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar e reconstruir o pacote aprovado pelo CI
+        shell: bash
+        env:
+          EXPECTED_RELEASE_SHA256: ${{ needs.verify.outputs.release_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_RELEASE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          bash scripts/prepare-scan-assets.sh
+          bash scripts/build-hostgator-release.sh "$GITHUB_SHA" "$PWD/release"
+          printf '%s  %s\n' "$EXPECTED_RELEASE_SHA256" nolvya-release.tar.gz | (cd release && sha256sum --check --strict -)
+          cd release
+          python3 - <<'PY'
+          import tarfile
+          from pathlib import PurePosixPath
+          with tarfile.open('nolvya-release.tar.gz') as t:
+              members=t.getmembers()
+              assert members, 'Pacote vazio'
+              for m in members:
+                  p=PurePosixPath(m.name)
+                  assert not p.is_absolute() and '..' not in p.parts
+                  assert p.parts[0] in {'app','public','resources','database','scripts','.env.example'}
+                  assert '.env' not in p.parts and not m.issym() and not m.islnk()
+                  assert m.isdir() or m.isfile()
+              t.extractall('package', filter='data')
+          PY
+          test -f package/public/index.php
+          test -f package/app/Bootstrap.php
+          test -f package/resources/app-shell.html
+          test -f package/public/assets/app.css
 
+  deploy-production:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'RicckMatth/nolvyaone_project'
+    needs: verify
+    uses: ./.github/workflows/deploy-hostgator.yml
+    with:
+      release_sha256: ${{ needs.verify.outputs.release_sha256 }}
+    secrets:
+      FTP_PROD_SERVER: ${{ secrets.FTP_PROD_SERVER }}
+      FTP_PROD_USERNAME: ${{ secrets.FTP_PROD_USERNAME }}
+      FTP_PROD_PASSWORD: ${{ secrets.FTP_PROD_PASSWORD }}

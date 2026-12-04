@@ -384,3 +384,50 @@ body.nolvya-life .enterprise-top .top-icon-btn:hover{background:#eef1ea;color:#1
 .workspace-delete-btn:hover{background:#fbe9e4;border-color:#d9a99e}
 .nv-settings-delete-ws{border-color:#ebd4cf!important;background:#fdf6f4!important}
 .nv-settings-delete-ws strong{color:#a8442a!important}
+
+/* Keep the overview aligned to the workspace edge, without widening the other views. */
+body.nolvya-life #view.view>.life-home.life-page{max-width:none}
+
+@media(min-width:1200px) and (min-height:950px){
+  .life-home .life-home-focus,.life-home .life-home-week{
+    min-height:clamp(229px,24dvh,336px);
+  }
+  .life-home .life-home-work-grid{
+    min-height:clamp(300px,31dvh,420px);
+  }
+  .life-home .life-home-bottom>.life-home-panel{
+    min-height:clamp(112px,13dvh,176px);
+  }
+}
+
+/* Center the empty-state action in the task panel; populated lists keep their normal flow. */
+.life-home .life-home-task-panel:has(>.life-home-empty){
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.life-home .life-home-task-panel>.life-home-empty{padding-bottom:8px}
+.life-home .life-home-focus-bottom{flex-wrap:wrap}
+.life-home .life-home-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:760px){
+  .life-home .life-home-bottom{grid-template-columns:minmax(0,1fr)}
+}
+
+/* Match the desktop grid track to the legacy sidebar's actual width. */
+@media(min-width:851px){
+  body.nolvya-life .app:has(.life-home.life-page){
+    grid-template-columns:292px minmax(0,1fr)!important;
+  }
+}
+@media(min-width:761px) and (max-width:1060px){
+  body.nolvya-life .main:has(.life-home.life-page) .breadcrumb{min-width:0}
+  body.nolvya-life .main:has(.life-home.life-page) .breadcrumb .hide-small{display:none}
+  body.nolvya-life .main:has(.life-home.life-page) .life-search-top{width:clamp(105px,15vw,160px)}
+  body.nolvya-life .main:has(.life-home.life-page) #saveText{
+    position:absolute;
+    width:1px;
+    height:1px;
+    overflow:hidden;
+    clip-path:inset(50%);
+  }
+}

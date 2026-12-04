@@ -1,20 +1,21 @@
 name: Publicar na HostGator
 
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
-      run_id:
-        description: 'ID da execução aprovada de Nolvya - Verificações antes da produção'
+      release_sha256:
         required: true
         type: string
-  workflow_run:
-    workflows: ["Nolvya Next - verificacoes antes da producao"]
-    types: [completed]
-    branches: [master]
+    secrets:
+      FTP_PROD_SERVER:
+        required: false
+      FTP_PROD_USERNAME:
+        required: false
+      FTP_PROD_PASSWORD:
+        required: false
 
 permissions:
   contents: read
-  actions: read
 
 concurrency:
   group: hostgator-production
@@ -22,51 +23,40 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: [self-hosted, Linux, X64, nolvyaone]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'RicckMatth/nolvyaone_project'
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment: production
-    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master') || (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'master' && github.event.workflow_run.head_repository.full_name == github.repository)
     steps:
-      - name: Checkout para validação
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
-      - name: Validar projeto PHP
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f app/Bootstrap.php
-          test -f app/State.php
-          test -f public/index.php
-          test -f public/.htaccess
-          test ! -e .env
-          find app public resources -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
-          if test -f scripts/check-release-files.php; then php scripts/check-release-files.php || true; fi
-
-      - name: Baixar pacote aprovado e verificar integridade
+      - name: Confirmar que o commit aprovado ainda e a master
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || inputs.run_id }}
           GH_REPO: ${{ github.repository }}
-          TRIGGER: ${{ github.event_name }}
         run: |
           set -euo pipefail
-          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || { echo 'run_id inválido'; exit 1; }
-          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > "$RUNNER_TEMP/nolvya-ci-run.json"
-          # A manual run ID must never deploy a stale PR artifact, even if CI is green.
           MASTER_SHA="$(gh api "repos/$GH_REPO/branches/master" --jq '.commit.sha')"
-          test -n "$MASTER_SHA"
-          python3 scripts/verify_deploy_candidate.py \
-            "$RUNNER_TEMP/nolvya-ci-run.json" "$MASTER_SHA" "$GH_REPO" \
-            > "$RUNNER_TEMP/nolvya-artifact-name"
-          rm -rf release
-          mkdir -p release
-          ARTIFACT_NAME="$(cat "$RUNNER_TEMP/nolvya-artifact-name")"
-          RELEASE_DIR="$HOME/.nolvya-releases/$ARTIFACT_NAME"
-          test -d "$RELEASE_DIR"
-          cp -a "$RELEASE_DIR/." release/
+          test "$MASTER_SHA" = "$GITHUB_SHA"
+
+      - name: Validar e reconstruir o pacote aprovado pelo CI
+        shell: bash
+        env:
+          EXPECTED_RELEASE_SHA256: ${{ inputs.release_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_RELEASE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          bash scripts/prepare-scan-assets.sh
+          bash scripts/build-hostgator-release.sh "$GITHUB_SHA" "$PWD/release"
+          printf '%s  %s\n' "$EXPECTED_RELEASE_SHA256" nolvya-release.tar.gz | (cd release && sha256sum --check --strict -)
           cd release
-          sha256sum -c SHA256SUMS.txt
           python3 - <<'PY'
           import tarfile
           from pathlib import PurePosixPath
