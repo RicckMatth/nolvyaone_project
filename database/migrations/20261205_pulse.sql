@@ -1,0 +1,36 @@
+-- Executar no banco existente do Nolvya One. Não modifica tabelas anteriores.
+CREATE TABLE IF NOT EXISTS pulse_spaces (
+ id VARCHAR(90) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ owner_id BIGINT UNSIGNED NOT NULL,
+ kind ENUM('personal','shared') NOT NULL,
+ revision INT UNSIGNED NOT NULL DEFAULT 1,
+ payload LONGTEXT NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ INDEX(owner_id), FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS pulse_preferences (
+ user_id BIGINT UNSIGNED PRIMARY KEY, active_id VARCHAR(90) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS pulse_members (
+ space_id VARCHAR(90) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ user_id BIGINT UNSIGNED NOT NULL, role ENUM('Administrador','Editor','Leitor') NOT NULL,
+ PRIMARY KEY(space_id,user_id), INDEX(user_id),
+ FOREIGN KEY(space_id) REFERENCES pulse_spaces(id) ON DELETE CASCADE,
+ FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS pulse_invites (
+ token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ space_id VARCHAR(90) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ email VARCHAR(190) NOT NULL, role ENUM('Administrador','Editor','Leitor') NOT NULL,
+ expires_at DATETIME NOT NULL, INDEX(space_id,email),
+ FOREIGN KEY(space_id) REFERENCES pulse_spaces(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+CREATE TABLE IF NOT EXISTS pulse_files (
+ space_id VARCHAR(90) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ id VARCHAR(90) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ filename VARCHAR(255) NOT NULL, size_bytes INT UNSIGNED NOT NULL, content LONGBLOB NOT NULL,
+ created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+ PRIMARY KEY(space_id,id), FOREIGN KEY(space_id) REFERENCES pulse_spaces(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
