@@ -166,7 +166,7 @@ jobs:
           set -euo pipefail
           base=https://nolvyaone.com.br
           curl --fail --silent --show-error --retry 2 --max-time 30 -D "$RUNNER_TEMP/pwa-headers" "$base/manifest.webmanifest?v=4" -o "$RUNNER_TEMP/pwa-manifest.json"
-          grep -Eiq '^content-type: *application/(manifest\\+json|json)' "$RUNNER_TEMP/pwa-headers"
+          grep -Eiq '^content-type: *application/(manifest[+]json|json)' "$RUNNER_TEMP/pwa-headers"
           cmp "$RUNNER_TEMP/pwa-manifest.json" public/manifest.webmanifest
           for size in 192 512; do
             curl --fail --silent --show-error --retry 2 --max-time 30 "$base/assets/pulse-icon-$size.png" -o "$RUNNER_TEMP/pwa-$size.png"
