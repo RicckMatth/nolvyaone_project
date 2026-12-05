@@ -73,6 +73,8 @@ jobs:
           set -euo pipefail
           node --check public/assets/app.js
           node --check public/assets/nolvya-life.js
+          node --check public/assets/pulse.js
+          php tests/pulse_validation.php
           node --check public/assets/enterprise.js
           node --test tests/enterprise_phase1.test.cjs
           node --test tests/ti_admin_rbac.test.cjs
@@ -107,6 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           php tests/enterprise_mysql_test.php
+          php tests/pulse_mysql_test.php
           bash tests/enterprise_http_smoke.sh
       - name: Contrato do banco e login
         shell: bash
