@@ -74,6 +74,7 @@ jobs:
           node --check public/assets/app.js
           node --check public/assets/nolvya-life.js
           node --check public/assets/pulse.js
+          node --test tests/pulse_mobile_contract.test.cjs
           php tests/pulse_validation.php
           node --check public/assets/enterprise.js
           node --test tests/enterprise_phase1.test.cjs
