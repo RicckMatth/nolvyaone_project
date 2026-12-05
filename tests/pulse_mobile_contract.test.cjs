@@ -18,7 +18,7 @@ test('mobile menu, workspace selector and sheets preserve existing actions',()=>
 });
 test('all table rows retain labels, cells and existing actions',()=>{
  assert.match(js,/mobileTables\(root\)/);
- assert.match(js,/row\.cells\.length!==headers\.length/);
+ assert.match(js,/r\.cells\.length!==headers\.length/);
  assert.match(js,/cell\.dataset\.mobileLabel=headers\[i\]/);
  assert.match(css,/content:attr\(data-mobile-label\)/);
  for(const slug of ['wordcraft','gridcraft','deckcraft','pdfcraft','figcraft','vectorcraft','lightcraft','designcraft','materialcraft','grapesjs','scan'])assert.ok(js.includes(slug),slug);
