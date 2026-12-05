@@ -13,9 +13,9 @@ $isRegister = $mode === 'register';
   <meta name="theme-color" content="#101412">
   <meta name="description" content="Nolvya One — seu universo para criar, organizar e conectar conhecimento.">
   <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?> · Nolvya One</title>
-  <link rel="icon" type="image/svg+xml" href="/assets/one-app-icon.svg">
-  <link rel="icon" type="image/png" href="/assets/one-icon-192.png">
-  <link rel="apple-touch-icon" href="/assets/one-icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/pulse-icon.svg?v=3">
+  <link rel="icon" type="image/png" href="/assets/pulse-icon-192.png?v=3">
+  <link rel="apple-touch-icon" href="/assets/pulse-icon-192.png?v=3">
   <link rel="stylesheet" href="/assets/auth.css?v=studio-v3-20261201">
   <link rel="stylesheet" href="/assets/nolvya-taste.css?v=20261202">
   <script src="/assets/auth-cosmos.js?v=cosmos-20261110-login-refresh" defer></script>
@@ -24,7 +24,7 @@ $isRegister = $mode === 'register';
   <main class="auth-layout">
     <section class="auth-brand" aria-labelledby="authHeroTitle">
       <div class="brand-signature">
-        <div class="brand-mark" aria-hidden="true"><span></span></div>
+        <div class="brand-mark" aria-hidden="true"><img src="/assets/pulse-icon.svg?v=3" alt="" width="36" height="36" style="display:block;border-radius:8px"></div>
         <div class="brand-identity">
           <span class="brand-name">NOLVYA</span>
           <span class="brand-edition">ONE <i aria-hidden="true"></i></span>

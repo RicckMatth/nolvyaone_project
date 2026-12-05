@@ -6,8 +6,8 @@
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#08121b",
-  "theme_color": "#10372e",
+  "background_color": "#f6f7f3",
+  "theme_color": "#263b2d",
   "lang": "pt-BR",
   "orientation": "any",
   "categories": [
@@ -17,19 +17,19 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/assets/one-app-icon.svg",
+      "src": "/assets/pulse-icon.svg?v=3",
       "type": "image/svg+xml",
       "sizes": "any",
       "purpose": "any"
     },
     {
-      "src": "/assets/one-icon-192.png",
+      "src": "/assets/pulse-icon-192.png?v=3",
       "type": "image/png",
       "sizes": "192x192",
       "purpose": "any maskable"
     },
     {
-      "src": "/assets/one-icon-512.png",
+      "src": "/assets/pulse-icon-512.png?v=3",
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "any maskable"

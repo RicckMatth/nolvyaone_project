@@ -10,8 +10,10 @@ declare(strict_types=1);
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script src="/assets/mobile-detect.js?v=20261022-b"></script>
   <meta name="theme-color" content="#070a0b">
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="icon" type="image/png" href="/assets/one-icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest?v=3">
+  <link rel="icon" type="image/svg+xml" href="/assets/pulse-icon.svg?v=3">
+  <link rel="apple-touch-icon" href="/assets/pulse-icon-192.png?v=3">
+  <link rel="icon" type="image/png" href="/assets/pulse-icon-192.png?v=3">
   <meta name="description" content="Conheça o Nolvya One: organize seus projetos, tarefas, metas, ideias e conexões em um só universo digital.">
   <title>Nolvya One — Tudo que importa, conectado</title>
   <style nonce="<?= htmlspecialchars($nonce, ENT_QUOTES, 'UTF-8') ?>"><?php include dirname(__DIR__) . '/public/assets/welcome.css'; ?></style>
@@ -25,9 +27,7 @@ declare(strict_types=1);
 <div class="site-shell">
   <header class="topbar">
     <a class="wordmark" href="/" aria-label="Nolvya One — início">
-      <span class="mark" aria-hidden="true">
-        <svg viewBox="0 0 40 40" fill="none"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17L20 3Z" stroke="currentColor" stroke-width="1.7"/><path d="m12 26 8-13 8 13M15.3 21h9.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </span>
+      <span class="mark" aria-hidden="true"><img src="/assets/pulse-icon.svg?v=3" alt="" width="36" height="36" style="display:block;border-radius:9px"></span>
       <span>NOLVYA <strong>ONE</strong></span>
     </a>
     <nav class="nav-links" aria-label="Navegação principal">
