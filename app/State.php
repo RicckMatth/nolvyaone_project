@@ -11,7 +11,8 @@ function emptyPersonalData(): array { return ['tasks'=>[], 'projects'=>[], 'note
 
 function validatePersonalData(mixed $raw): array {
     $empty = emptyPersonalData();
-    if (!is_array($raw)) return $empty;
+    if ($raw === null) return $empty; // Compatibilidade com estados anteriores ao módulo pessoal.
+    if (!is_array($raw)) throw new InvalidArgumentException('Dados pessoais inválidos.');
     $spec = [
         'tasks'=>['title'=>240,'description'=>4000,'projectId'=>90,'dueDate'=>10,'time'=>5,'priority'=>16,'category'=>80],
         'projects'=>['name'=>160,'description'=>2000,'dueDate'=>10,'status'=>20,'color'=>7,'icon'=>12],
