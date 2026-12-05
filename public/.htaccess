@@ -4,6 +4,8 @@ DirectoryIndex index.php index.html
 <IfModule mod_mime.c>
 AddType application/wasm .wasm
 AddType application/javascript .js .mjs
+AddType application/manifest+json .webmanifest
+AddType image/png .png
 </IfModule>
 
 <IfModule mod_rewrite.c>
@@ -16,6 +18,9 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 <IfModule mod_headers.c>
 Header always set X-Content-Type-Options nosniff
 Header always set Referrer-Policy strict-origin-when-cross-origin
+<FilesMatch "^(manifest\.webmanifest|service-worker\.js)$">
+Header always set Cache-Control "no-cache, must-revalidate"
+</FilesMatch>
 </IfModule>
 
 

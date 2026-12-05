@@ -160,6 +160,23 @@ jobs:
           grep -qi '<form' "$RUNNER_TEMP/login.html"
           echo 'Homepage e login responderam.'
 
+      - name: Validar arquivos de instalacao PWA publicados
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=https://nolvyaone.com.br
+          curl --fail --silent --show-error --retry 2 --max-time 30 -D "$RUNNER_TEMP/pwa-headers" "$base/manifest.webmanifest?v=4" -o "$RUNNER_TEMP/pwa-manifest.json"
+          grep -Eiq '^content-type: *application/(manifest\\+json|json)' "$RUNNER_TEMP/pwa-headers"
+          cmp "$RUNNER_TEMP/pwa-manifest.json" public/manifest.webmanifest
+          for size in 192 512; do
+            curl --fail --silent --show-error --retry 2 --max-time 30 "$base/assets/pulse-icon-$size.png" -o "$RUNNER_TEMP/pwa-$size.png"
+            cmp "$RUNNER_TEMP/pwa-$size.png" "public/assets/pulse-icon-$size.png"
+          done
+          curl --fail --silent --show-error --retry 2 --max-time 30 "$base/service-worker.js" -o "$RUNNER_TEMP/pwa-worker.js"
+          cmp "$RUNNER_TEMP/pwa-worker.js" public/service-worker.js
+          curl --fail --silent --show-error --retry 2 --max-time 30 "$base/assets/pwa-install.js?v=4" -o "$RUNNER_TEMP/pwa-install.js"
+          cmp "$RUNNER_TEMP/pwa-install.js" public/assets/pwa-install.js
+
       - name: Resumo
         if: success()
         shell: bash

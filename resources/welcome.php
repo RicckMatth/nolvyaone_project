@@ -10,7 +10,8 @@ declare(strict_types=1);
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <script src="/assets/mobile-detect.js?v=20261022-b"></script>
   <meta name="theme-color" content="#070a0b">
-  <link rel="manifest" href="/manifest.webmanifest?v=3">
+  <script src="/assets/pwa-install.js?v=4"></script>
+<link rel="manifest" href="/manifest.webmanifest?v=4">
   <link rel="icon" type="image/svg+xml" href="/assets/pulse-icon.svg?v=3">
   <link rel="apple-touch-icon" href="/assets/pulse-icon-192.png?v=3">
   <link rel="icon" type="image/png" href="/assets/pulse-icon-192.png?v=3">
@@ -20,7 +21,7 @@ declare(strict_types=1);
   <link rel="stylesheet" href="/assets/mobile-public.css?v=20261022-b">
   <link rel="stylesheet" href="/assets/studio-public.css?v=20261201-3">
   <link rel="stylesheet" href="/assets/nolvya-taste.css?v=20261202">
-  <script defer src="/assets/one-pwa-public.js?v=20261027-b"></script>
+  <script defer src="/assets/one-pwa-public.js?v=20261205-4"></script>
 </head>
 <body class="studio-public">
 <a class="skip" href="#principal">Ir para o conteúdo principal</a>

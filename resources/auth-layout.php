@@ -13,6 +13,8 @@ $isRegister = $mode === 'register';
   <meta name="theme-color" content="#101412">
   <meta name="description" content="Nolvya One — seu universo para criar, organizar e conectar conhecimento.">
   <title><?= htmlspecialchars($title, ENT_QUOTES, 'UTF-8') ?> · Nolvya One</title>
+  <script src="/assets/pwa-install.js?v=4"></script>
+<link rel="manifest" href="/manifest.webmanifest?v=4">
   <link rel="icon" type="image/svg+xml" href="/assets/pulse-icon.svg?v=3">
   <link rel="icon" type="image/png" href="/assets/pulse-icon-192.png?v=3">
   <link rel="apple-touch-icon" href="/assets/pulse-icon-192.png?v=3">
