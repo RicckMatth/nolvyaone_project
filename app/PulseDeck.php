@@ -70,5 +70,12 @@ function deckLayout(mixed $layout): array
         }
         $profiles[] = ['id'=>$pid, 'name'=>deckString($p['name'] ?? null, 160), 'pages'=>$pages];
     }
-    return ['pinned'=>$layout['pinned'], 'profiles'=>$profiles];
+    $result = ['pinned'=>$layout['pinned'], 'profiles'=>$profiles];
+    if (array_key_exists('theme', $layout)) {
+        if (!in_array($layout['theme'], ['graphite', 'paper', 'ocean'], true)) {
+            throw new InvalidArgumentException('Tema inválido.');
+        }
+        $result['theme'] = $layout['theme'];
+    }
+    return $result;
 }

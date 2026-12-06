@@ -9,7 +9,11 @@ $input = ['pinned'=>true,'profiles'=>[['id'=>'work','name'=>'Foco','pages'=>[
     ['id'=>'secondary','name'=>'Segunda','keys'=>[]],
 ]]]];
 if (deckLayout($input) !== $input) throw new RuntimeException('Layout válido mudou.');
+foreach (['graphite', 'paper', 'ocean'] as $theme) {
+    if (deckLayout($input + ['theme'=>$theme])['theme'] !== $theme) throw new RuntimeException('Tema perdido.');
+}
 $invalid = [
+    function ($x) {$x['theme']='invalid';return $x;},
     function ($x) {$x['profiles'][0]['pages'][0]['keys'][0]['target']='javascript:alert(1)';return $x;},
     function ($x) {$x['profiles'][0]['pages'][0]['keys'][0]['target']='https://user:secret@example.org/';return $x;},
     function ($x) {$x['profiles'][0]['pages'][0]['keys'][1]['target']='missing';return $x;},
