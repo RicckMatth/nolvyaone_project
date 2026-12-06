@@ -66,7 +66,6 @@ jobs:
           printf '%s\n' 'Compilacao concluida. O motor atual permanece em producao ate a validacao do novo pacote.' >> "$GITHUB_STEP_SUMMARY"
       - name: Disponibilizar motor compilado para validacao
         uses: actions/upload-artifact@v4
-        continue-on-error: true
         with:
           name: nolvya-docs-engine
           path: upstream-wordcraft/dist/web/

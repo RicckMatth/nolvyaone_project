@@ -80,6 +80,7 @@ jobs:
           node --check public/assets/app.js
           node --check public/assets/nolvya-life.js
           node --check public/assets/pulse.js
+          node --check public/assets/nolvya-docs-cloud.js
           node --test tests/pulse_mobile_contract.test.cjs
           php tests/pulse_validation.php
           node --check public/assets/enterprise.js
@@ -117,6 +118,7 @@ jobs:
           set -euo pipefail
           php tests/enterprise_mysql_test.php
           php tests/pulse_mysql_test.php
+          php tests/docs_files_mysql_test.php
           bash tests/enterprise_http_smoke.sh
       - name: Contrato do banco e login
         shell: bash
@@ -137,7 +139,7 @@ jobs:
         id: docs
         run: |
           set -euo pipefail
-          if [ -f public/tools/wordcraft/docs-engine.json ]; then
+          if [ -f public/tools/wordcraft/docs-engine.json ] && [ "$(python3 -c 'import json; print(json.load(open("public/tools/wordcraft/docs-engine.json"))["patch_sha256"])')" = "$(sha256sum scripts/nolvya_docs_theme.py | cut -d ' ' -f1)" ]; then
             python3 scripts/import-nolvya-docs-engine.py --verify
             echo 'ready=true' >> "$GITHUB_OUTPUT"
           else

@@ -160,6 +160,85 @@ s = once(s, '            ui.hyperlink_to(tl!("Join us on Discord: discord.gg/art
 s = once(s, 'tl!("WordCraft")).font(semibold(22.0))', 'tl!("Nolvya Docs")).font(semibold(22.0))')
 save(p, s)
 
+
+# Nolvya: hand native Save and AutoSave to the asynchronous MySQL-backed page.
+p = "crates/ui-egui/src/services.rs"
+s = read(p)
+s = once(s, "    pub host_save: Option<HostSaveFn>,", """    pub host_save: Option<HostSaveFn>,
+    /// Nolvya's authenticated cloud save, with stable engine document identity.
+    pub cloud_save: Option<Box<dyn Fn(&str, &[u8], bool, u64) -> Result<(), String>>>,""")
+save(p, s)
+
+p = "crates/ui-egui/src/app/commands.rs"
+s = read(p)
+s = once(s, "            let delivered = match (&self.services.host_save, &self.services.download) {", """            let delivered = if let Some(cloud) = self.services.cloud_save.as_ref().filter(|_| marked_saved) {
+                cloud(&name, &bytes, new_file, self.session.document_id())
+            } else { match (&self.services.host_save, &self.services.download) {""")
+s = once(s, "                (None, None) => Ok(()),\n            };", "                (None, None) => Ok(()),\n            }};")
+save(p, s)
+
+p = "crates/ui-egui/src/app/files.rs"
+s = read(p)
+s = once(s, '            && !self.legacy_word_path()\n            && let Some(name)', '            && !self.legacy_word_path()\n            && (self.services.cloud_save.is_none() || self.session.path.as_ref().is_some_and(|p| keeps_everything(&p.to_string_lossy())))\n            && let Some(name)')
+s = once(s, "    pub fn autosave_block(&self) -> Option<AutoSaveBlock> {\n", "    pub fn autosave_block(&self) -> Option<AutoSaveBlock> {\n        if self.services.cloud_save.is_some() && self.has_document() { return None; }\n")
+s = once(s, '            if let Err(e) = self.session.run("file.save", &json!({})) {', """            if self.services.cloud_save.is_some() && self.save_unconfirmed() { return; }
+            let result = if self.services.cloud_save.is_some() {
+                self.execute("file.save", json!({}))
+            } else {
+                self.session.run("file.save", &json!({})).map_err(|e| e.to_string())
+            };
+            if let Err(e) = result {
+                if self.services.cloud_save.is_some() {
+                    self.autosave = false;
+                    self.session.autosave = false;
+                }""")
+s = once(s, "                        if save.marked_saved && save.document == current {\n                            self.session.dirty = true;", """                        if save.marked_saved && save.document == current {
+                            self.session.dirty = true;
+                            if self.services.cloud_save.is_some() {
+                                self.autosave = false;
+                                self.session.autosave = false;
+                            }""")
+save(p, s)
+
+p = "apps/wordcraft-web/src/web.rs"
+s = read(p)
+s = once(s, "                        bridge.connect(&mut services, inbox.clone(), cc.egui_ctx.clone());", """                        bridge.connect(&mut services, inbox.clone(), cc.egui_ctx.clone());
+                        if let Some(window) = web_sys::window() {
+                            if let Ok(handler) = js_sys::Reflect::get(&window, &wasm_bindgen::JsValue::from_str("NolvyaDocsSave")) {
+                                if handler.is_function() {
+                                    let handler = js_sys::Function::from(handler);
+                                    let tickets = saves.clone();
+                                    let ctx = cc.egui_ctx.clone();
+                                    services.async_saves = Some(saves.clone());
+                                    services.cloud_save = Some(Box::new(move |name, bytes, new_file, document| {
+                                        use wasm_bindgen::JsValue;
+                                        let bytes = js_sys::Uint8Array::from(bytes);
+                                        let promise = handler.call4(&JsValue::UNDEFINED, &JsValue::from_str(name),
+                                            bytes.as_ref(), &JsValue::from_bool(new_file), &JsValue::from_f64(document as f64))
+                                            .map_err(|e| format!("{e:?}"))?;
+                                        let promise = promise.dyn_into::<js_sys::Promise>().map_err(|_| "Cloud save must return a Promise".to_string())?;
+                                        let ticket = tickets.start();
+                                        let tickets = tickets.clone();
+                                        let ctx = ctx.clone();
+                                        wasm_bindgen_futures::spawn_local(async move {
+                                            let outcome = match wasm_bindgen_futures::JsFuture::from(promise).await {
+                                                Ok(_) => SaveOutcome::Saved,
+                                                Err(e) => SaveOutcome::Failed(e.as_string().or_else(|| {
+                                                    js_sys::Reflect::get(&e, &JsValue::from_str("message")).ok().and_then(|m| m.as_string())
+                                                }).unwrap_or_else(|| "Nolvya: falha ao salvar na nuvem".to_string())),
+                                            };
+                                            tickets.finish(ticket, outcome);
+                                            ctx.request_repaint();
+                                        });
+                                        Ok(())
+                                    }));
+                                }
+                            }
+                        }""")
+save(p, s)
+
+# In page-host mode there is no external picker for document saves; explicit exports remain copies.
+
 # Apply only after every exact-source anchor has validated.
 for path, updated in changes.items():
     (root / path).write_text(updated, encoding="utf-8")

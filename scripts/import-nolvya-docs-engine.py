@@ -24,7 +24,7 @@ def verify():
         assert not p.is_absolute() and ".." not in p.parts
         assert digest(root / folder / p) == sha, name
     html = (root / folder / "index.html").read_text()
-    assert "Nolvya Docs" in html and "tool-cloud-bridge.js" in html
+    assert "Nolvya Docs" in html and "nolvya-docs-cloud.js" in html and 'data-host="page"' in html
     assert "wordcraft-web-cbf2749e5f9ce197" not in html, "Old engine still referenced"
     assert folder in (root / "index.html").read_text()
     print("Nolvya Docs bundle verified:", folder)
@@ -55,29 +55,10 @@ shutil.copytree(source, dest)
 html = re.sub(r'<html\s+lang="[^"]+"', '<html lang="pt-BR"', html, count=1)
 html = re.sub(r'<link\b[^>]*\brel="icon"[^>]*>', '', html, flags=re.I)
 assert "</head>" in html and "</body>" in html
-html = html.replace("</head>", '<link rel="icon" type="image/svg+xml" href="../nolvya-icon.svg">\n<script src="/assets/tool-cloud-bridge.js?v=20261206-engine2" defer></script>\n</head>', 1)
-# The upstream page API is installed as the WebAssembly application starts.
-html = html.replace("</body>", """<script>
-(() => {
-  const options = new URLSearchParams(location.search);
-  const mode = options.get('theme');
-  const isNew = options.get('nolvya') === 'new';
-  if (!['light','dark'].includes(mode) && !isNew) return;
-  const deadline = performance.now() + 60000;
-  async function launch() {
-    if (!window.wordcraft?.execute || document.getElementById('wordcraft_loading')) {
-      if (performance.now() < deadline) setTimeout(launch, 150);
-      return;
-    }
-    try {
-      if (['light','dark'].includes(mode)) await window.wordcraft.execute('ui.theme', {value: mode});
-      if (isNew) await window.wordcraft.execute('file.new', {});
-    } catch (error) { console.warn('Nolvya Docs: use os comandos do editor.', error); }
-  }
-  launch();
-})();
-</script>
-</body>""", 1)
+html = html.replace("</head>", '<link rel="icon" type="image/svg+xml" href="../nolvya-icon.svg">\n</head>', 1)
+# Install the authenticated host before the deferred WebAssembly module runs.
+assert '<canvas id="wordcraft_canvas"></canvas>' in html
+html = html.replace('<canvas id="wordcraft_canvas"></canvas>', '<canvas id="wordcraft_canvas" data-host="page"></canvas>\n<script src="/assets/nolvya-docs-cloud.js?v=20261206-save1"></script>', 1)
 (dest / "index.html").write_text(html)
 # Preserve the stable URL, but route a plain visit to the new workspace.
 # Explicit editor/query/host links still open the compiled editor.
