@@ -1,0 +1,75 @@
+'use strict';
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const http=require('node:http');
+const {chromium}=require('playwright');
+const boot={name:'Conta de teste',csrf:'synthetic',registry:{active:'personal',spaces:[{id:'personal',type:'personal',access:'owner',revision:1,members:[],data:{}}]}};
+const shell=fs.readFileSync('resources/pulse-shell.html','utf8').replace('<!--PULSE_BOOT-->','<script>window.__PULSE__='+JSON.stringify(boot)+'</script>');
+let layout=null, revision=0, reject=false, writes=0, submitted=false;
+const server=http.createServer(async (req,res)=>{
+ const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(shell);}
+ if(path==='/api/pulse-deck.php'){
+  res.setHeader('Content-Type','application/json');
+  if(req.method==='POST'){
+   let raw='';for await(const x of req)raw+=x;
+   const b=JSON.parse(raw);submitted=req.headers['x-csrf-token']==='synthetic';
+   if(reject||b.revision!==revision){res.statusCode=409;return res.end(JSON.stringify({message:'O painel foi alterado em outra sessão.'}));}
+   layout=b.layout;revision++;writes++;
+  }
+  return res.end(JSON.stringify({revision,layout}));
+ }
+ if(path==='/api/pulse.php'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(boot.registry));}
+ if(/^\/(assets\/[a-z\d.-]+|manifest\.webmanifest|service-worker\.js)$/i.test(path)&&fs.existsSync('public'+path)){
+  res.setHeader('Content-Type',path.endsWith('.js')?'application/javascript':path.endsWith('.css')?'text/css':path.endsWith('.svg')?'image/svg+xml':path.endsWith('.png')?'image/png':'application/manifest+json');
+  return fs.createReadStream('public'+path).pipe(res);
+ }
+ res.statusCode=404;res.end();
+});
+(async()=>{
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']});
+ try{
+ const context=await browser.newContext();
+ const p=await context.newPage();
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const base='http://127.0.0.1:'+server.address().port;
+ const tools=()=>p.locator('#sidebar [data-value=tools]');
+ const pin=()=>p.getByLabel('Fixar na barra lateral');
+ const shortcut=()=>p.locator('#sidebar [data-value=deck]');
+ await p.setViewportSize({width:1440,height:900});
+ await p.goto(base);await tools().click();await pin().waitFor();
+ assert.equal(await shortcut().count(),0);
+ await pin().check();await shortcut().waitFor();await p.waitForFunction(()=>document.querySelector('.deck-card-status').textContent==='');
+ await p.reload();await shortcut().waitFor();
+ await tools().click();assert.equal(await pin().isChecked(),true);
+ await p.getByRole('button',{name:'Abrir Stream Deck'}).click();
+ await p.getByRole('button',{name:'Abrir foco'}).click();
+ await p.getByRole('button',{name:'Voltar ao início'}).click();
+ await p.getByRole('button',{name:'Pesquisar'}).click();
+ assert.match(await p.locator('.deck-notice').textContent(),/Nenhum comando foi enviado/);
+ await p.getByRole('button',{name:'Editar painel'}).click();
+ await p.getByRole('button',{name:'Novo botão'}).click();
+ await p.locator('#deckKeyForm input[name=label]').fill('Meu site');
+ await p.locator('#deckKeyForm input[name=target]').fill('https://example.org');
+ await p.getByRole('button',{name:'Salvar botão'}).click();
+ await p.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
+ assert.ok(submitted);assert.equal(writes,2);
+ await p.getByRole('button',{name:'Mover Meu site para trás'}).click();await p.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
+ assert.equal(layout.profiles[0].pages[0].keys[3].label,'Meu site');
+ for(const [width,height] of [[360,800],[390,844],[844,390],[768,1024],[1440,900],[1920,1080]]){
+  await p.setViewportSize({width,height});await p.getByRole('button',{name:'Tela cheia',exact:true}).click();
+  assert.equal(await p.evaluate(()=>{const el=document.querySelector('#nolvyaDeck');return el.scrollWidth<=el.clientWidth&&document.documentElement.scrollWidth<=innerWidth;}),true,'overflow em '+width);
+  await p.keyboard.press('Escape');
+ }
+ await p.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__calledInstall=true};e.userChoice=Promise.resolve({outcome:'accepted'});window.dispatchEvent(e);});
+ await p.getByRole('button',{name:'Instalar app',exact:true}).click();assert.equal(await p.evaluate(()=>window.__calledInstall),true);
+ reject=true;
+ await p.getByRole('button',{name:'Novo botão'}).click();await p.locator('#deckKeyForm input[name=label]').fill('Rascunho');await p.locator('#deckKeyForm input[name=target]').fill('https://example.org');
+ await p.getByRole('button',{name:'Salvar botão'}).click();await p.getByText('O painel foi alterado em outra sessão.').waitFor();await p.getByRole('button',{name:'Rascunho'}).waitFor();
+ reject=false;await p.reload();await tools().click();await pin().uncheck();await p.waitForFunction(()=>document.querySelector('.deck-card-status').textContent==='');assert.equal(await shortcut().count(),0);
+ await p.getByRole('button',{name:'Abrir Stream Deck'}).waitFor();
+ assert.deepEqual(errors,[]);
+ console.log('Deck: integração Pulse, fixar/desafixar, persistência simulada, conflito, instalação simulada e seis dimensões OK.');
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);server.close();process.exitCode=1;});

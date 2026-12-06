@@ -1,0 +1,36 @@
+name: Nolvya Deck - painel e contratos
+on:
+  pull_request:
+    paths:
+      - 'app/PulseDeck.php'
+      - 'public/api/pulse-deck.php'
+      - 'public/assets/pulse*.js'
+      - 'public/assets/pulse*.css'
+      - 'resources/pulse-shell.html'
+      - 'database/migrations/*pulse_deck.sql'
+      - 'tests/pulse_deck_*'
+      - '.github/workflows/pulse-deck-checks.yml'
+permissions:
+  contents: read
+jobs:
+  deck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar PHP e os contratos da interface
+        run: |
+          php -l app/PulseDeck.php
+          php -l public/api/pulse-deck.php
+          php tests/pulse_deck_validation.php
+          node --check public/assets/pulse-deck.js
+          node --test tests/pulse_mobile_contract.test.cjs
+      - name: Instalar navegador de teste
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+      - name: Verificar a aba Stream Deck dentro do Pulse
+        run: node tests/pulse_deck_browser.cjs
