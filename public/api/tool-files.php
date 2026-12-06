@@ -7,10 +7,12 @@ $uid = requireUser();
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     try {
         $pdo = db();
-        $quota = syncToolStorageCycle($pdo, $uid);
+        $tool = isset($_GET['tool']) ? trim((string) $_GET['tool']) : null;
+        $tool = $tool !== null && $tool !== '' ? normalizeToolSlug($tool) : null;
         $action = (string) ($_GET['action'] ?? '');
+        $quota = toolStorageQuota($pdo, $uid, $tool);
         if ($action === 'backup') {
-            $zipBytes = buildToolBackupZip($pdo, $uid);
+            $zipBytes = buildToolBackupZip($pdo, $uid, $tool);
             secureHeaders(false);
             $zipName = 'nolvya-ferramentas-backup-' . gmdate('Y-m-d') . '.zip';
             header('Content-Type: application/zip');
@@ -35,7 +37,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
             exit;
         }
 
-        $tool = isset($_GET['tool']) ? trim((string) $_GET['tool']) : null;
         respondJson([
             'ok' => true,
             'csrf' => csrf(),
@@ -72,7 +73,7 @@ try {
         $filename = (string) ($_POST['filename'] ?? ($upload['name'] ?? 'arquivo'));
         $mime = (string) ($_POST['mime'] ?? ($upload['type'] ?? 'application/octet-stream'));
         $saved = saveToolFile($pdo, $uid, $tool, $filename, $mime, $bytes);
-        respondJson(['ok' => true, 'file' => $saved, 'quota' => syncToolStorageCycle($pdo, $uid)], 201);
+        respondJson(['ok' => true, 'file' => $saved, 'quota' => toolStorageQuota($pdo, $uid, $saved['tool'])], 201);
     }
 
     $contentType = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? ''));
@@ -103,7 +104,7 @@ try {
     $filename = rawurldecode((string) ($_SERVER['HTTP_X_FILENAME'] ?? ($_GET['filename'] ?? 'arquivo')));
     $mime = $contentType !== '' ? $contentType : 'application/octet-stream';
     $saved = saveToolFile($pdo, $uid, $tool, $filename, $mime, $bytes);
-    respondJson(['ok' => true, 'file' => $saved, 'quota' => syncToolStorageCycle($pdo, $uid)], 201);
+    respondJson(['ok' => true, 'file' => $saved, 'quota' => toolStorageQuota($pdo, $uid, $saved['tool'])], 201);
 } catch (DomainException $e) {
     respondJson(['error' => 'FORBIDDEN', 'message' => $e->getMessage()], 403);
 } catch (JsonException | InvalidArgumentException $e) {

@@ -17,6 +17,7 @@
     grapesjs: 'Nolvya Web',
   };
   const toolLabel = TOOL_NAMES[toolSlug] || toolSlug;
+  const permanentDocs = toolSlug === 'wordcraft';
 
   let csrfToken = '';
   let authenticated = true;
@@ -96,7 +97,7 @@
       csrfToken = data.csrf || csrfToken;
       files = Array.isArray(data.files) ? data.files : [];
       if (data.quota) quota = data.quota;
-      if (quota.justReset) {
+      if (!permanentDocs && quota.justReset) {
         setStatus('Armazenamento semanal reiniciado', 'warn');
         return;
       }
@@ -266,11 +267,10 @@
           <a href="/" target="_blank" rel="noopener">Painel Nolvya ↗</a>
         </div>
         ${authenticated ? `<div class="actions">
-          <div class="quota-line"><b>${formatBytes(quota.usedBytes)} / 250 MB</b> · Reinicia em ${daysLeft}d ${hoursLeft}h. Baixe o backup antes do reset semanal.</div>
-          <div class="quota-bar"><div class="quota-fill" style="width:${pct}%"></div></div>
+          ${permanentDocs && quota.persistent ? `<div class="quota-line"><b>${formatBytes(quota.usedBytes)}</b> · Armazenamento permanente, sem cota semanal.</div>` : `<div class="quota-line"><b>${formatBytes(quota.usedBytes)} / 250 MB</b> · Reinicia em ${daysLeft}d ${hoursLeft}h. Baixe o backup antes do reset semanal.</div><div class="quota-bar"><div class="quota-fill" style="width:${pct}%"></div></div>`}
           <div style="display:flex;gap:6px">
             <button class="btn primary" data-act="upload">+ Enviar arquivo</button>
-            <a class="btn" href="/api/tool-files.php?action=backup">⬇ Backup .zip</a>
+            <a class="btn" href="/api/tool-files.php?action=backup${permanentDocs ? '&amp;tool=wordcraft' : ''}">⬇ Backup .zip</a>
           </div>
         </div>` : ''}
         <div class="list">${listHtml}</div>
