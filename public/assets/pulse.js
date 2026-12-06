@@ -41,7 +41,7 @@ function mobileTables(root){
 function mobileDrawer(open){
  const sidebar=$('#sidebar'),scrim=$('#scrim');
  sidebar.classList.toggle('open',open);scrim.classList.toggle('open',open);
- for(const b of $('[data-act="menu"]'))b.setAttribute('aria-expanded',String(open));
+ for(const b of $$('[data-act="menu"]'))b.setAttribute('aria-expanded',String(open));
  document.body.classList.toggle('mobile-drawer-open',open);
  if(!open&&mobileViewport()&&sidebar.contains(document.activeElement))$('#mobileNav [data-act="menu"]')?.focus();
 }

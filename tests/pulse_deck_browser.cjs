@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const http=require('node:http');
 const {chromium}=require('playwright');
-const boot={name:'Conta de teste',csrf:'synthetic',registry:{active:'personal',spaces:[{id:'personal',type:'personal',access:'owner',revision:1,members:[],data:{}}]}};
+const boot={name:'Conta de teste',csrf:'synthetic',registry:{active:'personal',spaces:[{id:'personal',type:'personal',access:'owner',revision:1,members:[],data:{version:2,tasks:[],projects:[],notes:[],goals:[],habits:[],transactions:[],accounts:[],budgets:[],reminders:[],occurrences:[],focus:[],files:[],trash:[],activity:[],favorites:[]}}]}};
 const shell=fs.readFileSync('resources/pulse-shell.html','utf8').replace('<!--PULSE_BOOT-->','<script>window.__PULSE__='+JSON.stringify(boot)+'</script>');
 let layout=null, revision=0, reject=false, writes=0, submitted=false;
 const server=http.createServer(async (req,res)=>{
@@ -32,7 +32,7 @@ const server=http.createServer(async (req,res)=>{
  try{
  const context=await browser.newContext();
  const p=await context.newPage();
- const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ p.setDefaultTimeout(7000);const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
  const base='http://127.0.0.1:'+server.address().port;
  const tools=()=>p.locator('#sidebar [data-value=tools]');
  const pin=()=>p.getByLabel('Fixar na barra lateral');
@@ -62,11 +62,16 @@ const server=http.createServer(async (req,res)=>{
   assert.equal(await p.evaluate(()=>{const el=document.querySelector('#nolvyaDeck');return el.scrollWidth<=el.clientWidth&&document.documentElement.scrollWidth<=innerWidth;}),true,'overflow em '+width);
   await p.keyboard.press('Escape');
  }
+ await p.setViewportSize({width:390,height:844});
+ await p.getByRole('button',{name:'Mais opções'}).click();await shortcut().click();
+ await p.getByRole('heading',{name:'Stream Deck',exact:true}).waitFor();
+ assert.equal(await p.locator('#sidebar').evaluate(el=>el.classList.contains('open')),false);
+ await p.setViewportSize({width:1440,height:900});
  await p.evaluate(()=>{const e=new Event('beforeinstallprompt',{cancelable:true});e.prompt=async()=>{window.__calledInstall=true};e.userChoice=Promise.resolve({outcome:'accepted'});window.dispatchEvent(e);});
  await p.getByRole('button',{name:'Instalar app',exact:true}).click();assert.equal(await p.evaluate(()=>window.__calledInstall),true);
  reject=true;
  await p.getByRole('button',{name:'Novo botão'}).click();await p.locator('#deckKeyForm input[name=label]').fill('Rascunho');await p.locator('#deckKeyForm input[name=target]').fill('https://example.org');
- await p.getByRole('button',{name:'Salvar botão'}).click();await p.getByText('O painel foi alterado em outra sessão.').waitFor();await p.getByRole('button',{name:'Rascunho'}).waitFor();
+ await p.getByRole('button',{name:'Salvar botão'}).click();await p.getByText('O painel foi alterado em outra sessão.').waitFor();await p.getByRole('button',{name:'Rascunho Abrir site no PC',exact:true}).waitFor();
  reject=false;await p.reload();await tools().click();await pin().uncheck();await p.waitForFunction(()=>document.querySelector('.deck-card-status').textContent==='');assert.equal(await shortcut().count(),0);
  await p.getByRole('button',{name:'Abrir Stream Deck'}).waitFor();
  assert.deepEqual(errors,[]);
