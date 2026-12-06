@@ -1,0 +1,74 @@
+name: Nolvya Docs - compilar motor WebAssembly
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'scripts/nolvya_docs_theme.py'
+      - '.github/workflows/nolvya-docs-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: nolvya-docs-build
+  cancel-in-progress: false
+jobs:
+  compile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/wordcraft
+          ref: 5d658dc033f3139926839bffd6ae0eef558c210c
+          path: upstream-wordcraft
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-i18n
+          ref: e56d26244bbac099bfd42e23fb12f78a4be418a7
+          path: upstream-i18n
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: b076417b5880bd4154bd22f00695b1d28c6bea83
+          path: upstream-fonts
+          persist-credentials: false
+      - name: Aplicar identidade Nolvya e remover links promocionais
+        run: python3 scripts/nolvya_docs_theme.py upstream-wordcraft
+      - name: Preparar Rust e Trunk
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95 --profile minimal --target wasm32-unknown-unknown
+          rustup default 1.95
+          cargo install trunk --version 0.21.14 --locked
+      - name: Compilar motor web
+        working-directory: upstream-wordcraft
+        run: |
+          set -euo pipefail
+          export CRAFT_I18N_DIR="$GITHUB_WORKSPACE/upstream-i18n" CRAFT_I18N_REQUIRED=1
+          export CRAFT_FONTS_DIR="$GITHUB_WORKSPACE/upstream-fonts" CRAFT_FONTS_REQUIRED=1
+          cd apps/wordcraft-web
+          trunk build --release --locked
+      - name: Validar arquivos gerados
+        run: |
+          set -euo pipefail
+          test -s upstream-wordcraft/dist/web/index.html
+          find upstream-wordcraft/dist/web -name '*.wasm' -size +1M | grep -q .
+          grep -q 'Nolvya Docs' upstream-wordcraft/dist/web/index.html
+          cp public/tools/wordcraft/nolvya-icon.svg upstream-wordcraft/dist/web/
+          printf '%s\n' 'Compilacao concluida. O motor atual permanece em producao ate a validacao do novo pacote.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Disponibilizar motor compilado para validacao
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: nolvya-docs-engine
+          path: upstream-wordcraft/dist/web/
+          retention-days: 1
+          if-no-files-found: error

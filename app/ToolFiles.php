@@ -18,6 +18,7 @@ const TOOL_FILES_ALLOWED_SLUGS = [
 const TOOL_FILES_MAX_BYTES = 15 * 1024 * 1024;
 const TOOL_STORAGE_QUOTA_BYTES = 250 * 1024 * 1024;
 const TOOL_STORAGE_CYCLE_SECONDS = 7 * 86400;
+const TOOL_STORAGE_PERSISTENT_SLUG = 'wordcraft';
 
 function ensureToolFilesTable(PDO $pdo): void
 {
@@ -67,8 +68,8 @@ function syncToolStorageCycle(PDO $pdo, int $uid): array
     } else {
         $startedTs = (int) $row['started_ts'];
         if ($now >= ($startedTs + TOOL_STORAGE_CYCLE_SECONDS)) {
-            $del = $pdo->prepare('DELETE FROM tool_files WHERE user_id = ?');
-            $del->execute([$uid]);
+            $del = $pdo->prepare('DELETE FROM tool_files WHERE user_id = ? AND tool_slug <> ?');
+            $del->execute([$uid, TOOL_STORAGE_PERSISTENT_SLUG]);
             $upd = $pdo->prepare('UPDATE tool_storage_cycles SET cycle_started_at = FROM_UNIXTIME(?), last_reset_at = FROM_UNIXTIME(?) WHERE user_id = ?');
             $upd->execute([$now, $now, $uid]);
             $startedTs = $now;
@@ -76,8 +77,8 @@ function syncToolStorageCycle(PDO $pdo, int $uid): array
         }
     }
 
-    $usedStmt = $pdo->prepare('SELECT COALESCE(SUM(byte_size), 0) FROM tool_files WHERE user_id = ?');
-    $usedStmt->execute([$uid]);
+    $usedStmt = $pdo->prepare('SELECT COALESCE(SUM(byte_size), 0) FROM tool_files WHERE user_id = ? AND tool_slug <> ?');
+    $usedStmt->execute([$uid, TOOL_STORAGE_PERSISTENT_SLUG]);
     $usedBytes = (int) $usedStmt->fetchColumn();
     $resetsTs = $startedTs + TOOL_STORAGE_CYCLE_SECONDS;
 
@@ -89,6 +90,30 @@ function syncToolStorageCycle(PDO $pdo, int $uid): array
         'resetsAt' => gmdate('c', $resetsTs),
         'secondsRemaining' => max(0, $resetsTs - $now),
         'justReset' => $justReset,
+    ];
+}
+
+/**
+ * Docs use permanent storage and do not count against the temporary tool allowance.
+ * The per-upload safety limit still applies to all tools.
+ */
+function toolStorageQuota(PDO $pdo, int $uid, ?string $toolSlug = null): array
+{
+    if ($toolSlug !== TOOL_STORAGE_PERSISTENT_SLUG) {
+        return syncToolStorageCycle($pdo, $uid);
+    }
+    ensureToolFilesTable($pdo);
+    $st = $pdo->prepare('SELECT COALESCE(SUM(byte_size), 0) FROM tool_files WHERE user_id = ? AND tool_slug = ?');
+    $st->execute([$uid, TOOL_STORAGE_PERSISTENT_SLUG]);
+    return [
+        'usedBytes' => (int) $st->fetchColumn(),
+        'limitBytes' => null,
+        'remainingBytes' => null,
+        'cycleStartedAt' => null,
+        'resetsAt' => null,
+        'secondsRemaining' => null,
+        'justReset' => false,
+        'persistent' => true,
     ];
 }
 
@@ -162,8 +187,9 @@ function listToolFiles(PDO $pdo, int $uid, ?string $toolSlug = null): array
 
 function saveToolFile(PDO $pdo, int $uid, string $toolSlug, string $filename, string $mime, string $bytes): array
 {
-    $quota = syncToolStorageCycle($pdo, $uid);
     $slug = normalizeToolSlug($toolSlug);
+    ensureToolFilesTable($pdo);
+    $quota = $slug === TOOL_STORAGE_PERSISTENT_SLUG ? null : syncToolStorageCycle($pdo, $uid);
     $cleanName = sanitizeToolFilename($filename);
     $cleanMime = sanitizeToolMime($mime);
     $size = strlen($bytes);
@@ -180,8 +206,7 @@ function saveToolFile(PDO $pdo, int $uid, string $toolSlug, string $filename, st
     $existingId = is_array($existing) ? (string) $existing['id'] : '';
     $existingSize = is_array($existing) ? (int) $existing['byte_size'] : 0;
 
-    $projectedUsage = ($quota['usedBytes'] - $existingSize) + $size;
-    if ($projectedUsage > TOOL_STORAGE_QUOTA_BYTES) {
+    if ($quota !== null && ($quota['usedBytes'] - $existingSize) + $size > TOOL_STORAGE_QUOTA_BYTES) {
         throw new InvalidArgumentException('Limite de 250 MB de armazenamento temporário atingido. Baixe o backup completo ou exclua arquivos antes de salvar.');
     }
 
@@ -240,16 +265,26 @@ function deleteToolFile(PDO $pdo, int $uid, string $id): bool
 /**
  * Gera um arquivo ZIP padrão em PHP puro (sem depender de ext-zip na hospedagem).
  */
-function buildToolBackupZip(PDO $pdo, int $uid): string
+function buildToolBackupZip(PDO $pdo, int $uid, ?string $toolSlug = null): string
 {
     ensureToolFilesTable($pdo);
+    $slug = $toolSlug !== null && $toolSlug !== '' ? normalizeToolSlug($toolSlug) : null;
+    $filter = $slug === null ? 'user_id = ?' : 'user_id = ? AND tool_slug = ?';
+    $params = $slug === null ? [$uid] : [$uid, $slug];
+    // The legacy ZIP builder buffers its contents. Do not load an unbounded permanent library into memory.
+    $sizeCheck = $pdo->prepare('SELECT COALESCE(SUM(byte_size), 0) AS bytes, COUNT(*) AS entries FROM tool_files WHERE ' . $filter);
+    $sizeCheck->execute($params);
+    $stats = $sizeCheck->fetch(PDO::FETCH_ASSOC);
+    if ((int) ($stats['bytes'] ?? 0) > TOOL_STORAGE_QUOTA_BYTES || (int) ($stats['entries'] ?? 0) > 10000) {
+        throw new InvalidArgumentException('Backup em lote excede o limite de exportação. Baixe os documentos individualmente.');
+    }
     $st = $pdo->prepare(
         'SELECT tool_slug, filename, payload, UNIX_TIMESTAMP(updated_at) AS ts
          FROM tool_files
-         WHERE user_id = ?
+         WHERE ' . $filter . '
          ORDER BY tool_slug ASC, filename ASC'
     );
-    $st->execute([$uid]);
+    $st->execute($params);
     $rows = $st->fetchAll();
     if (!$rows) {
         throw new InvalidArgumentException('Nenhum arquivo salvo nas ferramentas para gerar backup.');
