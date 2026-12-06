@@ -1,0 +1,13 @@
+{
+  "source_sha": "dc33e5318db4ae06f23cb6b174687d879f10fdb2",
+  "directory": "engine-dc33e5318db4",
+  "patch_sha256": "0f1ea5fc1406b38e6440c4c6f3a17de3325bfdac9bd91265aa7b70c207bc5639",
+  "files": {
+    "index.html": "f0368995e17ec1336afc52ccaa4bf5c1e31a7145b1709ec8d8bbaef98cb54102",
+    "nolvya-icon.svg": "f2bca7ec89cbb9076f58afa3ff7b7cebf053d9f7d93ca4cb4fece23885d62969",
+    "snippets/eframe-d31a8450ea12dfc1/inline0.js": "22a98f9d0c5a0532d291bdc9a3050439420b3d11143b4568fcfd3c66fff36995",
+    "wordcraft-fa59e09a3f921e03.ico": "53a23dcf66260f44d87d4d143d633395f3e967f391eda47e6e9cc3a52f820225",
+    "wordcraft-web-d78ef6083daa09b9.js": "f90a05241c9cf144251e00b83c24092599c7a623f77cdf5605569d1fa7390866",
+    "wordcraft-web-d78ef6083daa09b9_bg.wasm": "421bb6e5f43b01807cc519f002b6ed12cef367b79a4841b7d411ab8663f2ca12"
+  }
+}
