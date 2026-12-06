@@ -228,6 +228,15 @@
     .btn.danger{color:#ff9ab0;border-color:#593143}
   `;
 
+  if (permanentDocs) {
+    style.textContent += `
+      .wrap{color:#e9eee5}.pill,.panel{background:#203329;color:#e9eee5;border-color:#536451}
+      .pill:hover,.btn:hover{background:#354b2a;border-color:#c5f36a}.dot{background:#c5f36a}
+      .head,.actions{border-color:#536451}.head a{color:#c5f36a}.quota-line,.meta,.empty{color:#c3cfbc}
+      .row,.btn{background:#2b4030;color:#e9eee5;border-color:#536451}.name{color:#e9eee5}
+      .btn.primary{background:#c5f36a;color:#23351b;border-color:#c5f36a}
+    `;
+  }
   const container = document.createElement('div');
   container.className = 'wrap';
   shadow.append(style, container);

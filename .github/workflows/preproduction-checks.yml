@@ -6,6 +6,11 @@ on:
   push:
     branches: [master, migration/next-preserve-landing-galaxies, ci/hosted-runner-no-storage]
   workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publicar commit validado na HostGator
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,6 +21,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       release_sha256: ${{ steps.package.outputs.sha256 }}
+      docs_ready: ${{ steps.docs.outputs.ready }}
     services:
       database:
         image: mariadb:10.11
@@ -127,6 +133,17 @@ jobs:
           node --check public/tools/scan/scan.js
           node --test tests/scan_core.test.cjs
           bash scripts/prepare-scan-assets.sh
+      - name: Conferir motor Nolvya Docs
+        id: docs
+        run: |
+          set -euo pipefail
+          if [ -f public/tools/wordcraft/docs-engine.json ]; then
+            python3 scripts/import-nolvya-docs-engine.py --verify
+            echo 'ready=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'ready=false' >> "$GITHUB_OUTPUT"
+            echo 'Aguardando importacao do motor Docs antes da publicacao.'
+          fi
       - name: Gerar pacote de release e registrar somente o hash
         id: package
         shell: bash
@@ -183,11 +200,12 @@ jobs:
           test -f package/public/assets/app.css
 
   deploy-production:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'RicckMatth/nolvyaone_project'
+    if: needs.verify.outputs.docs_ready == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true)) && github.ref == 'refs/heads/master' && github.repository == 'RicckMatth/nolvyaone_project'
     needs: verify
     uses: ./.github/workflows/deploy-hostgator.yml
     with:
       release_sha256: ${{ needs.verify.outputs.release_sha256 }}
+      deploy: true
     secrets:
       FTP_PROD_SERVER: ${{ secrets.FTP_PROD_SERVER }}
       FTP_PROD_USERNAME: ${{ secrets.FTP_PROD_USERNAME }}

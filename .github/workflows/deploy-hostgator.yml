@@ -3,6 +3,9 @@ name: Publicar na HostGator
 on:
   workflow_call:
     inputs:
+      deploy:
+        type: boolean
+        default: false
       release_sha256:
         required: true
         type: string
@@ -23,7 +26,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && github.repository == 'RicckMatth/nolvyaone_project'
+    if: (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true)) && github.ref == 'refs/heads/master' && github.repository == 'RicckMatth/nolvyaone_project'
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     environment: production
@@ -53,6 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$EXPECTED_RELEASE_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          python3 scripts/import-nolvya-docs-engine.py --verify
           bash scripts/prepare-scan-assets.sh
           bash scripts/build-hostgator-release.sh "$GITHUB_SHA" "$PWD/release"
           printf '%s  %s\n' "$EXPECTED_RELEASE_SHA256" nolvya-release.tar.gz | (cd release && sha256sum --check --strict -)
@@ -109,6 +113,9 @@ jobs:
           from pathlib import Path
           root = Path('release/package')
           files = sorted(p for folder in ('app','public','resources','scripts') for p in (root/folder).rglob('*') if p.is_file())
+          # Upload immutable engine assets before changing its stable entry point.
+          docs = root/'public/tools/wordcraft'
+          files.sort(key=lambda p: (p == docs/'index.html', str(p)))
           assert files and (root/'public/index.php').is_file() and (root/'resources/app-shell.html').is_file(), 'Pacote incompleto'
           remote = os.environ['FTP_REMOTE_ROOT']
           assert remote.startswith('/') and '..' not in remote.split('/'), 'Destino invalido'
@@ -177,6 +184,16 @@ jobs:
           curl --fail --silent --show-error --retry 2 --max-time 30 "$base/assets/pwa-install.js?v=4" -o "$RUNNER_TEMP/pwa-install.js"
           cmp "$RUNNER_TEMP/pwa-install.js" public/assets/pwa-install.js
 
+      - name: Confirmar motor Docs publicado
+        run: |
+          set -euo pipefail
+          base=https://nolvyaone.com.br/tools/wordcraft
+          folder="$(python3 -c 'import json; print(json.load(open("public/tools/wordcraft/docs-engine.json"))["directory"])')"
+          for file in index.html home.html docs-engine.json "$folder/index.html"; do
+            curl --fail --silent --show-error --retry 2 --max-time 45 "$base/$file?deploy=$GITHUB_SHA" -o "$RUNNER_TEMP/docs-check"
+            cmp "$RUNNER_TEMP/docs-check" "public/tools/wordcraft/$file"
+          done
+          echo "Nolvya Docs: entrada e motor versionado confirmados na HostGator."
       - name: Resumo
         if: success()
         shell: bash
