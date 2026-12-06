@@ -142,6 +142,24 @@ p = "apps/wordcraft-web/src/web.rs"
 s = read(p)
 save(p, once(s, "WordCraft failed to start:", "Nolvya Docs failed to start:"))
 
+
+# Remove promotional Discord entry points without changing upstream copyright notices.
+p = "crates/ui-egui/src/chrome.rs"
+s = read(p)
+s = once(s, "TitleBarFit::new(room, app.ui.show_discord, control_h)", "TitleBarFit::new(room, false, control_h)")
+s = once(s, "if app.ui.show_discord {", "if false {")
+s = once(s, '"WordCraft".to_string()', '"Nolvya Docs".to_string()')
+save(p, s)
+p = "crates/ui-egui/src/backstage.rs"
+s = read(p)
+s = once(s, 'if app.ui.show_discord {', 'if false {')
+save(p, s)
+p = "crates/ui-egui/src/dialogs/dispatch.rs"
+s = read(p)
+s = once(s, '            ui.hyperlink_to(tl!("Join us on Discord: discord.gg/artcraft"), "https://discord.gg/artcraft");\n', '')
+s = once(s, 'tl!("WordCraft")).font(semibold(22.0))', 'tl!("Nolvya Docs")).font(semibold(22.0))')
+save(p, s)
+
 # Apply only after every exact-source anchor has validated.
 for path, updated in changes.items():
     (root / path).write_text(updated, encoding="utf-8")
