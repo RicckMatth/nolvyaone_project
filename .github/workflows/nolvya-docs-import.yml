@@ -1,8 +1,5 @@
 name: Nolvya Docs - integrar motor compilado
 on:
-  push:
-    branches: [master]
-    paths: ['.github/workflows/nolvya-docs-import.yml']
   workflow_run:
     workflows: ['Nolvya Docs - compilar motor WebAssembly']
     types: [completed]
@@ -27,7 +24,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '47699411409' }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,8 +40,16 @@ jobs:
           git cat-file -e "$source^{commit}"
           git diff --quiet "$source" HEAD -- scripts/nolvya_docs_theme.py .github/workflows/nolvya-docs-build.yml
           printf 'SOURCE_SHA=%s\n' "$source" >> "$GITHUB_ENV"
-          gh run download "$RUN_ID" --name nolvya-docs-engine --dir "$RUNNER_TEMP/docs-engine"
+          if [ -f public/tools/wordcraft/docs-engine.json ] && \
+             jq -e --arg sha "$source" '.source_sha == $sha' public/tools/wordcraft/docs-engine.json >/dev/null; then
+            python3 scripts/import-nolvya-docs-engine.py --verify
+            echo 'ALREADY_IMPORTED=true' >> "$GITHUB_ENV"
+          else
+            echo 'ALREADY_IMPORTED=false' >> "$GITHUB_ENV"
+            gh run download "$RUN_ID" --name nolvya-docs-engine --dir "$RUNNER_TEMP/docs-engine"
+          fi
       - name: Importar e verificar arquivos do novo motor
+        if: env.ALREADY_IMPORTED != 'true'
         run: |
           set -euo pipefail
           python3 scripts/import-nolvya-docs-engine.py "$RUNNER_TEMP/docs-engine" "$SOURCE_SHA"
@@ -54,9 +59,21 @@ jobs:
           set -euo pipefail
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add public/tools/wordcraft
-          git commit -m "Deploy Nolvya Docs engine ${SOURCE_SHA:0:12}"
-          git push origin HEAD:master
-          test "$(gh api "repos/$GH_REPO/branches/master" --jq .commit.sha)" = "$(git rev-parse HEAD)"
+          if [ "$ALREADY_IMPORTED" != true ]; then
+            git add public/tools/wordcraft
+            git commit -m "Deploy Nolvya Docs engine ${SOURCE_SHA:0:12}"
+            git push origin HEAD:master
+          fi
+          expected="$(git rev-parse HEAD)"
+          remote=""
+          for attempt in 1 2 3 4 5 6; do
+            remote="$(git ls-remote origin refs/heads/master | cut -f1)" || remote=""
+            if [ "$remote" = "$expected" ]; then break; fi
+            sleep 5
+          done
+          if [ "$remote" != "$expected" ]; then
+            echo "::error::Master mudou ou ainda nao confirmou o commit $expected."
+            exit 1
+          fi
           gh workflow run preproduction-checks.yml --ref master -f deploy=true
           echo "Motor integrado: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
