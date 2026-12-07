@@ -31,13 +31,15 @@ type command struct {
 }
 
 type config struct {
-	Shortcuts []localShortcut `json:",omitempty"`
-	QRPending bool            `json:",omitempty"`
-	Token     string
-	Pending   string `json:",omitempty"`
-	Paired    bool
-	Web       bool
-	Keys      bool
+	ShareInventory bool            `json:",omitempty"`
+	ClearInventory bool            `json:",omitempty"`
+	Shortcuts      []localShortcut `json:",omitempty"`
+	QRPending      bool            `json:",omitempty"`
+	Token          string
+	Pending        string `json:",omitempty"`
+	Paired         bool
+	Web            bool
+	Keys           bool
 }
 
 type apiResponse struct {
@@ -67,6 +69,9 @@ func (a api) call(ctx context.Context, token string, params any) (apiResponse, i
 	raw, err := json.Marshal(params)
 	if err != nil {
 		return result, 0, err
+	}
+	if len(raw) > 131072 {
+		return result, 0, errors.New("Lista grande demais para sincronizar.")
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, a.url, bytes.NewReader(raw))
 	if err != nil {

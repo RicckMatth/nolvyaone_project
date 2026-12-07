@@ -78,7 +78,7 @@ func (u *deckUI) showEditor() {
 			ed.choices = localProgramChoices()
 		}
 		u.refreshEditor(-1)
-		u.modify("Só atalhos salvos aqui aparecem na sua conta. A lista de programas fica no PC.")
+		u.modify("Escolha um app, personalize o ícone e salve o atalho.")
 	} else {
 		u.modify("Voltou à conexão. Os atalhos salvos continuam disponíveis no Deck.")
 	}
@@ -259,7 +259,7 @@ func (u *deckUI) editorValue() (localShortcut, error) {
 	if chosen.Kind == "website" {
 		value = queryText(ed.controls[idURLLocal])
 	}
-	if chosen.Kind == "program" && !strings.HasPrefix(value, "builtin:") {
+	if chosen.Kind == "program" && !strings.HasPrefix(value, "builtin:") && !strings.HasPrefix(value, "package:") {
 		valid, err := localProgram(value)
 		if err != nil {
 			return localShortcut{}, err
@@ -296,8 +296,8 @@ func (u *deckUI) adjustEditor() {
 	}
 }
 func (u *deckUI) drawEditor(hdc uintptr) {
-	title, content, subtle := rgb(184, 248, 154), rgb(25, 36, 30), rgb(176, 197, 183)
-	u.fill(hdc, 29, 176, 207, 227, content)
+	title, content, subtle := rgb(184, 248, 154), rgb(23, 31, 29), rgb(176, 197, 183)
+	u.panel(hdc, 29, 172, 207, 228, 12, content, rgb(49, 63, 56))
 	u.write(hdc, 31, 181, 195, 24, "MEUS ATALHOS NESTE PC", u.small, title)
 	u.write(hdc, 255, 181, 315, 24, "EDITAR AÇÃO", u.small, title)
 	u.write(hdc, 255, 242, 313, 23, "PROGRAMA INSTALADO OU OUTRA AÇÃO", u.small, subtle)
@@ -306,5 +306,5 @@ func (u *deckUI) drawEditor(hdc uintptr) {
 	} else {
 		u.write(hdc, 255, 301, 313, 40, "Escolha na lista ou localize um .exe instalado neste PC.", u.font, subtle)
 	}
-	u.write(hdc, 255, 339, 313, 23, "LINK DO ÍCONE (HTTPS, OPCIONAL)", u.small, subtle)
+	u.write(hdc, 255, 339, 313, 23, "EDITAR ÍCONE  ·  LINK HTTPS", u.small, subtle)
 }

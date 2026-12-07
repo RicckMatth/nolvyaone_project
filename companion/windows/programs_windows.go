@@ -11,8 +11,6 @@ import (
 	"unsafe"
 )
 
-type programChoice struct{ Name, Kind, Value string }
-
 func localProgram(path string) (string, error) {
 	path = filepath.Clean(path)
 	volume := filepath.VolumeName(path)
@@ -110,11 +108,22 @@ func localProgramChoices() []programChoice {
 		}
 	}
 	sort.Slice(installed, func(i, j int) bool { return strings.ToLower(installed[i].Name) < strings.ToLower(installed[j].Name) })
+	for _, a := range discoverWindowsApps() {
+		key := strings.ToLower(a.Value)
+		if !seen[key] {
+			seen[key] = true
+			installed = append(installed, a)
+		}
+	}
+	sort.SliceStable(installed, func(i, j int) bool { return strings.ToLower(installed[i].Name) < strings.ToLower(installed[j].Name) })
 	return append(choices, installed...)
 }
 func launchLocal(v localShortcut) error {
 	switch v.Kind {
 	case "program":
+		if handled, err := launchDiscoveredApp(v.Value); handled {
+			return err
+		}
 		switch v.Value {
 		case "builtin:discord", "builtin:editor", "builtin:calculator":
 			return launch(command{Kind: "app", Target: strings.TrimPrefix(v.Value, "builtin:")})

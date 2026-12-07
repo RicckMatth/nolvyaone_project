@@ -65,10 +65,10 @@ function deckLayout(mixed $layout): array
                 $keyIds[$kid] = true;
                 $kind = $k['kind'] ?? null;
                 $color = $k['color'] ?? null;
-                if (!in_array($kind, ['web', 'app', 'key', 'page', 'native'], true) || !in_array($color, ['lime', 'cyan', 'violet', 'amber', 'slate'], true)) {
+                if (!in_array($kind, ['web', 'app', 'key', 'page', 'native', 'winapp'], true) || !in_array($color, ['lime', 'cyan', 'violet', 'amber', 'slate'], true)) {
                     throw new InvalidArgumentException('Tipo ou cor de botão inválidos.');
                 }
-                $target = deckString($k['target'] ?? null, $kind === 'web' ? 500 : 65, $kind === 'native' ? '/^[0-9a-f]{32}:[0-9a-f]{32}$/D' : (in_array($kind, ['app', 'page'], true) ? $idPattern : null));
+                $target = deckString($k['target'] ?? null, $kind === 'web' ? 500 : 65, in_array($kind,['native','winapp'],true) ? '/^[0-9a-f]{32}:[0-9a-f]{32}$/D' : (in_array($kind, ['app', 'page'], true) ? $idPattern : null));
                 if ($kind === 'web') {
                     $u = parse_url($target);
                     if (!filter_var($target, FILTER_VALIDATE_URL) || !$u || !in_array(strtolower($u['scheme'] ?? ''), ['http','https'], true)

@@ -124,6 +124,29 @@ function deckCompanionCatalog(mixed $value): array
     return $out;
 }
 
+function deckCompanionInventory(mixed $value): array
+{
+    if (!is_array($value) || !array_is_list($value) || count($value) > 400) {
+        throw new DeckCompanionError('O catálogo pode ter até 400 programas.',422);
+    }
+    $out = [];
+    $seen = [];
+    foreach ($value as $entry) {
+        if (!is_array($entry)) throw new DeckCompanionError('Programa inválido no catálogo.',422);
+        $id = deckCompanionId($entry['id'] ?? null);
+        $name = $entry['name'] ?? null;
+        if (isset($seen[$id]) || ($entry['kind'] ?? null) !== 'program' || !is_string($name)
+            || $name !== trim($name) || $name === '' || strlen($name) > 160
+            || preg_match('/[\x00-\x1f\x7f]/', $name) || str_contains($name, chr(92)) || str_contains($name, '/')) {
+            throw new DeckCompanionError('Programa inválido no catálogo.',422);
+        }
+        $seen[$id] = true;
+        // Rebuild with an allowlist: never store local paths, package names, or parameters.
+        $out[] = ['id'=>$id,'name'=>$name,'kind'=>'program'];
+    }
+    return $out;
+}
+
 function deckCompanionDevice(PDO $pdo, string $op, array $body, int $now): array
 {
     if ($op === 'redeem') return deckCompanionRedeem($pdo,$body,$now);
@@ -139,6 +162,18 @@ function deckCompanionDevice(PDO $pdo, string $op, array $body, int $now): array
     if ($op === 'catalog_sync') {
         $payload = json_encode(deckCompanionCatalog($body['entries'] ?? null), JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
         deckCompanionQuery($pdo,'INSERT INTO pulse_deck_catalogs(device_id,payload,updated_at) VALUES(?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)',[$id,$payload,$now]);
+        $pdo->commit();
+        return ['ok'=>true];
+    }
+    if ($op === 'inventory_sync') {
+        $entries = deckCompanionInventory($body['entries'] ?? null);
+        if (!$entries) {
+            deckCompanionQuery($pdo,'DELETE FROM pulse_deck_app_catalogs WHERE device_id=?',[$id]);
+            deckCompanionQuery($pdo,"DELETE FROM pulse_deck_commands WHERE device_id=? AND kind='winapp' AND status='queued'",[$id]);
+        } else {
+            $payload = json_encode($entries, JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+            deckCompanionQuery($pdo,'INSERT INTO pulse_deck_app_catalogs(device_id,payload,updated_at) VALUES(?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)',[$id,$payload,$now]);
+        }
         $pdo->commit();
         return ['ok'=>true];
     }
@@ -165,8 +200,14 @@ function deckCompanionBrowser(PDO $pdo, int $uid, string $op, array $body, int $
 {
     if ($op === 'approve') return deckCompanionApprove($pdo,$uid,$body,$now);
     if ($op === 'catalog') {
-        $rows = deckCompanionQuery($pdo,'SELECT d.id,d.name,d.last_seen,c.payload FROM pulse_deck_devices d JOIN pulse_deck_catalogs c ON c.device_id=d.id WHERE d.user_id=? AND d.revoked_at IS NULL ORDER BY d.created_at DESC,d.id',[$uid])->fetchAll(PDO::FETCH_ASSOC);
-        return ['catalog'=>array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name'],'online'=>(int)$r['last_seen'] >= $now-20,'entries'=>deckCompanionCatalog(json_decode($r['payload'],true,16,JSON_THROW_ON_ERROR))],$rows)];
+        $rows = deckCompanionQuery($pdo,'SELECT d.id,d.name,d.last_seen,c.payload,ac.payload AS apps FROM pulse_deck_devices d LEFT JOIN pulse_deck_catalogs c ON c.device_id=d.id LEFT JOIN pulse_deck_app_catalogs ac ON ac.device_id=d.id WHERE d.user_id=? AND d.revoked_at IS NULL AND (c.device_id IS NOT NULL OR ac.device_id IS NOT NULL) ORDER BY d.created_at DESC,d.id',[$uid])->fetchAll(PDO::FETCH_ASSOC);
+        return ['catalog'=>array_map(fn($r)=>[
+            'id'=>$r['id'],
+            'name'=>$r['name'],
+            'online'=>(int)$r['last_seen'] >= $now-20,
+            'entries'=>$r['payload'] ? deckCompanionCatalog(json_decode($r['payload'],true,16,JSON_THROW_ON_ERROR)) : [],
+            'apps'=>$r['apps'] ? deckCompanionInventory(json_decode($r['apps'],true,16,JSON_THROW_ON_ERROR)) : [],
+        ],$rows)];
     }
     if ($op === 'devices') {
         $rows = deckCompanionQuery($pdo,'SELECT id,name,last_seen FROM pulse_deck_devices WHERE user_id=? AND revoked_at IS NULL ORDER BY created_at DESC,id',[$uid])->fetchAll(PDO::FETCH_ASSOC);
@@ -186,6 +227,8 @@ function deckCompanionBrowser(PDO $pdo, int $uid, string $op, array $body, int $
             // The original Companion remains functional before the optional catalog migration.
             try { deckCompanionQuery($pdo,'DELETE FROM pulse_deck_catalogs WHERE device_id=?',[$device]); }
             catch (PDOException $e) { if ($e->getCode() !== '42S02') throw $e; }
+            try { deckCompanionQuery($pdo,'DELETE FROM pulse_deck_app_catalogs WHERE device_id=?',[$device]); }
+            catch (PDOException $e) { if ($e->getCode() !== '42S02') throw $e; }
         }
         $pdo->commit();
         return ['ok'=>true];
@@ -197,13 +240,13 @@ function deckCompanionBrowser(PDO $pdo, int $uid, string $op, array $body, int $
         $status = $row['status'];
         return ['status'=>in_array($status,['queued','claimed'],true) && (int)$row['expires_at'] <= $now ? 'unknown' : $status];
     }
-    $native = ($body['kind'] ?? null) === 'native';
-    if ($native) {
+    $bound = in_array($body['kind'] ?? null,['native','winapp'],true);
+    if ($bound) {
         $ref = $body['target'] ?? null;
         if (!is_string($ref) || !preg_match('/^([0-9a-f]{32}):([0-9a-f]{32})$/D',$ref,$match) || $match[1] !== $device) {
             throw new DeckCompanionError('Selecione o PC que publicou este atalho.',422);
         }
-        $kind='native';
+        $kind=$body['kind'];
         $target=$match[2];
     } else {
         [$kind,$target] = deckCompanionAction($body['kind'] ?? null,$body['target'] ?? null);
@@ -211,10 +254,13 @@ function deckCompanionBrowser(PDO $pdo, int $uid, string $op, array $body, int $
     $pdo->beginTransaction();
     $seen = deckCompanionQuery($pdo,'SELECT last_seen FROM pulse_deck_devices WHERE id=? AND user_id=? AND revoked_at IS NULL FOR UPDATE',[$device,$uid])->fetchColumn();
     if (!$seen || (int)$seen < $now-20) throw new DeckCompanionError('PC indisponível. Abra o Companion e tente de novo.',409);
-    if ($native) {
-        $catalog = deckCompanionQuery($pdo,'SELECT payload FROM pulse_deck_catalogs WHERE device_id=?',[$device])->fetchColumn();
-        $entries = $catalog ? deckCompanionCatalog(json_decode($catalog,true,16,JSON_THROW_ON_ERROR)) : [];
-        if (!in_array($target,array_column($entries,'id'),true)) throw new DeckCompanionError('Atalho removido ou não publicado neste PC.',404);
+    if ($bound) {
+        $inventory = $kind === 'winapp';
+        $sql = $inventory ? 'SELECT payload FROM pulse_deck_app_catalogs WHERE device_id=?' : 'SELECT payload FROM pulse_deck_catalogs WHERE device_id=?';
+        $catalog = deckCompanionQuery($pdo,$sql,[$device])->fetchColumn();
+        $entries = $catalog ? json_decode($catalog,true,16,JSON_THROW_ON_ERROR) : [];
+        $entries = $inventory ? deckCompanionInventory($entries) : deckCompanionCatalog($entries);
+        if (!in_array($target,array_column($entries,'id'),true)) throw new DeckCompanionError($inventory ? 'Programa removido ou não compartilhado neste PC.' : 'Atalho removido ou não publicado neste PC.',404);
     }
     $count = (int)deckCompanionQuery($pdo,'SELECT count(*) FROM pulse_deck_commands WHERE device_id=? AND created_at>=?',[$device,$now-10])->fetchColumn();
     if ($count >= 8) throw new DeckCompanionError('Muitos comandos seguidos. Aguarde alguns segundos.',429);

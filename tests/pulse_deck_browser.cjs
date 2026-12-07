@@ -6,12 +6,16 @@ const {chromium}=require('playwright');
 const boot={name:'Conta de teste',csrf:'synthetic',registry:{active:'personal',spaces:[{id:'personal',type:'personal',access:'owner',revision:1,members:[],data:{version:2,tasks:[],projects:[],notes:[],goals:[],habits:[],transactions:[],accounts:[],budgets:[],reminders:[],occurrences:[],focus:[],files:[],trash:[],activity:[],favorites:[]}}]}};
 const shell=fs.readFileSync('resources/pulse-shell.html','utf8').replace('<!--PULSE_BOOT-->','<script>window.__PULSE__='+JSON.stringify(boot)+'</script>');
 let layout=null, revision=0, reject=false, writes=0, submitted=false;
-const companionDevice='a'.repeat(32), companionCommand='b'.repeat(32), localShortcut='c'.repeat(32);
+const companionDevice='a'.repeat(32), companionCommand='b'.repeat(32), localShortcut='c'.repeat(32),winappId='d'.repeat(32);
 const companionRequests=[];
 let companionDevices=[], companionResult='done';
 const server=http.createServer(async (req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  if(path==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(shell);}
+ if(path==='/downloads/nolvya-deck/releases.json'){
+  res.setHeader('Content-Type','application/json');
+  return res.end(JSON.stringify({x64:'/downloads/nolvya-deck/Nolvya-Deck-Companion-0.4.0-x64.exe',arm64:'https://example.org/untrusted.exe'}));
+ }
  if(path==='/api/pulse-deck.php'){
   res.setHeader('Content-Type','application/json');
   if(req.method==='POST'){
@@ -29,7 +33,7 @@ const server=http.createServer(async (req,res)=>{
   const ops={devices:()=>({devices:companionDevices}),code:()=>({code:'ABC123-DEF456-012345-6789AB'}),
    approve:()=>{companionDevices=[{id:companionDevice,name:b.name,online:true}];return {id:companionDevice};},
    run:()=>({id:companionCommand}),result:()=>({status:companionResult}),
-   catalog:()=>({catalog:companionDevices.map(d=>({...d,entries:[{id:localShortcut,name:'OBS do PC',kind:'program',icon:'https://example.org/obs.png'}]}))}),
+   catalog:()=>({catalog:companionDevices.map(d=>({...d,entries:[{id:localShortcut,name:'OBS do PC',kind:'program',icon:'https://example.org/obs.png'}],apps:[{id:winappId,name:'Calculadora do Windows',kind:'program'},{id:'e'.repeat(32),name:'Bloco de Notas do Windows',kind:'program'}]}))}),
    revoke:()=>{companionDevices=[];return {ok:true};}};
   return res.end(JSON.stringify(ops[b.op]()));
  }
@@ -83,7 +87,7 @@ const server=http.createServer(async (req,res)=>{
  const oldLayout=layout, oldRevision=revision, oldWrites=writes;
  await pairPage.getByRole('button',{name:'Ver atalhos do PC'}).click();
  await pairPage.getByText('OBS do PC',{exact:true}).waitFor();
- await pairPage.getByRole('button',{name:'Adicionar ao Deck'}).click();
+ await pairPage.getByRole('button',{name:'Adicionar OBS do PC ao Deck'}).click();
  assert.equal(await pairPage.locator('#deckKeyForm [name=icon]').inputValue(),'https://example.org/obs.png');
  await pairPage.getByRole('button',{name:'Salvar botão'}).click();
  await pairPage.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
@@ -91,9 +95,39 @@ const server=http.createServer(async (req,res)=>{
  assert.equal(native.target,companionDevice+':'+localShortcut);
  assert.equal(native.icon,'https://example.org/obs.png');
  await pairPage.getByRole('button',{name:'Concluir edição',exact:true}).click();
- await pairPage.getByRole('button',{name:/OBS do PC/}).click();
+ await pairPage.getByRole('button',{name:/^OBS do PC/}).click();
  await pairPage.getByText('Windows aceitou a ação: OBS do PC.',{exact:true}).waitFor();
  assert.ok(companionRequests.some(([csrf,b])=>csrf==='synthetic'&&b.op==='run'&&b.device===companionDevice&&b.target===native.target));
+ // Inventory is a separate searchable list and does not require a manually saved local shortcut.
+ await pairPage.getByRole('button',{name:'Ver aplicativos instalados'}).click();
+ const search=pairPage.getByRole('searchbox',{name:'Pesquisar pelo app ou PC'});
+ await search.fill('calculadora');
+ await pairPage.getByText('Calculadora do Windows',{exact:true}).waitFor();
+ assert.equal(await pairPage.getByText('Bloco de Notas do Windows',{exact:true}).count(),0);
+ await pairPage.getByRole('button',{name:'Adicionar Calculadora do Windows ao Deck'}).click();
+ const editor=pairPage.locator('#deckKeyForm');
+ assert.equal(await editor.locator('[name=kind]').inputValue(),'winapp');
+ assert.equal(await editor.locator('[name=fixed]').inputValue(),companionDevice+':'+winappId);
+ const image='https://example.org/calculadora.png';
+ await pairPage.route(image,route=>route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><rect width="20" height="20" fill="green"/></svg>'}));
+ await editor.getByLabel('Endereço da imagem (HTTPS)').fill(image);
+ await editor.getByText('Imagem carregada.',{exact:true}).waitFor();
+ await editor.getByRole('button',{name:'Restaurar ícone padrão'}).click();
+ assert.equal(await editor.locator('.deck-preview img').count(),0);
+ await editor.getByLabel('Endereço da imagem (HTTPS)').fill(image);
+ await editor.getByRole('button',{name:'Salvar botão'}).click();
+ await pairPage.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
+ const win=layout.profiles[0].pages[0].keys.find(k=>k.kind==='winapp');
+ assert.equal(win.target,companionDevice+':'+winappId);
+ assert.equal(win.icon,image);
+ await pairPage.getByRole('button',{name:'Concluir edição',exact:true}).click();
+ await pairPage.getByRole('button',{name:/^Calculadora do Windows/}).click();
+ await pairPage.getByText('Windows aceitou a ação: Calculadora do Windows.',{exact:true}).waitFor();
+ assert.ok(companionRequests.some(([csrf,b])=>csrf==='synthetic'&&b.op==='run'&&b.kind==='winapp'&&b.device===companionDevice&&b.target===win.target));
+ const download=pairPage.getByRole('link',{name:'Baixar para Windows x64'});
+ await download.waitFor();
+ assert.equal(await download.getAttribute('href'),'/downloads/nolvya-deck/Nolvya-Deck-Companion-0.4.0-x64.exe');
+ assert.equal(await pairPage.getByRole('link',{name:'Baixar para Windows ARM64'}).count(),0);
  layout=oldLayout;revision=oldRevision;writes=oldWrites;
  pairPage.once('dialog',d=>d.accept());
  await pairPage.getByRole('button',{name:'Desvincular PC'}).click();

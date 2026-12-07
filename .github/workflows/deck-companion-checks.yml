@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'companion/windows/**'
+      - 'scripts/prepare-deck-download.ps1'
       - 'app/DeckCompanion.php'
       - 'app/Bootstrap.php'
       - 'public/api/deck-companion.php'
@@ -88,3 +89,14 @@ jobs:
           $p = Start-Process -FilePath (Resolve-Path 'out/Nolvya-Deck-Companion-x64.exe') -ArgumentList '--ui-smoke' -PassThru
           if (-not $p.WaitForExit(12000)) { $p.Kill(); throw 'A janela do Companion não respondeu.' }
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+
+      - name: Bloquear beta sem assinatura no download público
+        run: |
+          New-Item -ItemType Directory -Path preview -Force | Out-Null
+          try {
+            & ../../scripts/prepare-deck-download.ps1 -Version '0.4.0' -X64 'out/Nolvya-Deck-Companion-x64.exe' -Arm64 'out/Nolvya-Deck-Companion-arm64.exe' -PublicRoot preview -PublisherThumbprint ('A' * 40)
+            throw 'Um pacote não assinado foi aceito.'
+          } catch {
+            if ($_.Exception.Message -notmatch '^Unsigned, invalid, or unexpected publisher') { throw }
+          }
+          if (Test-Path preview/downloads) { throw 'Um download público foi criado indevidamente.' }
