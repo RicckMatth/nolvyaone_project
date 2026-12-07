@@ -26,17 +26,21 @@
  const boundId=/^[0-9a-f]{32}:[0-9a-f]{32}$/;
  const boundKind=kind=>kind==='native'||kind==='winapp';
  let catalog=[],catalogOpen=false,catalogLoading=false,catalogError='',catalogMode='native',catalogQuery='';
- let releases=null,releaseChecked=false;
+ let releases=null,releaseChecked=false,trial=null,trialLoading=false;
  const downloadAsset=(value,key)=>typeof value==='string'&&/^\/downloads\/nolvya-deck\/Nolvya-Deck-Companion-[0-9]{1,8}\.[0-9]{1,8}\.[0-9]{1,8}-(x64|arm64)\.exe$/.test(value)&&value.endsWith('-'+key+'.exe');
  function windowsDownload(){
   const links=[['x64','Baixar para Windows x64'],['arm64','Baixar para Windows ARM64']].filter(([key])=>downloadAsset(releases?.[key],key));
+  const trialCopy=trial?.active
+   ? '<p class="deck-download-note">Teste gratuito ativo por '+Math.ceil((trial.remaining||0)/86400)+' dias.</p><a class="deck-btn" href="/deck-beta.php">Baixar Companion beta</a>'
+   : trial?.claimed ? '<p class="deck-download-note">Seu teste gratuito já foi utilizado ou expirou.</p>'
+   : '<p class="deck-download-note">Ative 7 dias grátis para testar o Companion sem código de convite.</p>'+act('trial-claim','Resgatar 7 dias grátis',trialLoading?'disabled':'');
   return '<h3>Companion para Windows</h3><p>Abre os programas no PC e pode ficar na bandeja.</p>'+
-   (links.length?'<div class="deck-form-actions">'+links.map(([key,label])=>'<a class="deck-btn" download href="'+esc(releases[key])+'">'+esc(label)+'</a>').join('')+'</div>':
-    '<p class="deck-download-note">O download público ficará disponível quando houver uma versão assinada.</p><a class="deck-btn" href="/deck-beta.php">Testar beta com convite</a>');
+   (links.length?'<div class="deck-form-actions">'+links.map(([key,label])=>'<a class="deck-btn" download href="'+esc(releases[key])+'">'+esc(label)+'</a>').join('')+'</div>':trialCopy);
  }
  async function loadWindowsDownload(){
   if(releaseChecked)return;
   releaseChecked=true;
+  try{const trialResponse=await companion('trial_status');trial=trialResponse.trial||null;}catch{}
   try{
    const url='/downloads/nolvya-deck/releases.json';
    const response=await fetch(url,{cache:'no-cache',redirect:'error',signal:AbortSignal.timeout(3500)});
@@ -47,6 +51,13 @@
   }catch{}
   const el=root()?.querySelector('[data-windows-download]');
   if(el)el.innerHTML=windowsDownload();
+ }
+ async function claimTrial(){
+  if(trialLoading||trial?.claimed)return;
+  trialLoading=true;const el=root()?.querySelector('[data-windows-download]');if(el)el.innerHTML=windowsDownload();
+  try{const response=await companion('trial_claim');trial=response.trial||null;}
+  catch(e){status(e.message||'Não foi possível ativar o teste gratuito.');}
+  finally{trialLoading=false;const current=root()?.querySelector('[data-windows-download]');if(current)current.innerHTML=windowsDownload();}
  }
  function iconURL(value){
   if(!value)return true;
@@ -384,6 +395,7 @@
    mark();root()?.querySelector('#deckKeyForm input[name=label]')?.focus();return;
   }
   if(['pc-pair','pc-revoke','pc-approve','pc-cancel'].includes(a)){void pcControl({'pc-pair':'code','pc-revoke':'revoke','pc-approve':'approve','pc-cancel':'cancel'}[a]);return;}
+  if(a==='trial-claim'){void claimTrial();return;}
   const g=page(), k=g.keys.find(x=>x.id===b.dataset.id);
   if(a==='theme'){
    if(conflict||!Object.hasOwn(themes,b.dataset.theme))return;
