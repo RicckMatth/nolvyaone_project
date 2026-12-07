@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validar PHP, API e persistência
         env:
-          DB_PORT: ${{ job.services.mysql.ports[3306] }}
+          DB_PORT: ${{ job.services.mysql.ports['3306'] }}
         run: |
           php -l app/DeckCompanion.php
           php -l public/api/deck-companion.php
