@@ -67,5 +67,5 @@ header('Content-Type: text/html; charset=utf-8');
 <p class="architecture">Intel ou AMD: x64. Se seu Windows for ARM, escolha ARM64.</p>
 </form>
 <?php else: ?><p>Este convite expirou.</p><?php endif; ?>
-<a href="/pulse.php">Voltar ao Nolvya</a>
+<footer><a href="/pulse.php">Voltar ao Nolvya</a> <a href="/assets/deck-beta-notices.txt">Licenças de software</a></footer>
 </main></body></html>

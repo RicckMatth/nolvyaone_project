@@ -18,4 +18,4 @@ button+button{background:none;color:#edf7ee;border-color:#6d8b77}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #d0f4d5;outline-offset:3px}
 .architecture,#deck-invite-status{font-size:.82rem}
 .notice{color:#ffc6a3}
-main>a{color:#bcf8aa;font-size:.88rem}
+footer{display:flex;flex-wrap:wrap;gap:1rem}footer a{color:#bcf8aa;font-size:.88rem}
