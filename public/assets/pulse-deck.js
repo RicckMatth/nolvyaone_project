@@ -14,6 +14,93 @@
  const root=()=>document.getElementById('nolvyaDeck');
  const mark=()=>{if(root())mount(root());syncCard();};
  const status=(s)=>{notice=s;const el=root()?.querySelector('.deck-notice');if(el)el.textContent=s;const out=root()?.querySelector('.deck-stage-notice');if(wide&&out){out.textContent=s;setTimeout(()=>{if(out.textContent===s)out.textContent='';},3000);}};
+ const appTargets={discord:'Discord',editor:'Bloco de Notas',calculator:'Calculadora'};
+ const keyTargets={'Ctrl+C':'Copiar (Ctrl+C)',MediaPlayPause:'Reproduzir / pausar',VolumeUp:'Aumentar volume',VolumeDown:'Diminuir volume',VolumeMute:'Silenciar'};
+ let qrRequest=null;
+ const qrParams=new URLSearchParams(location.hash.slice(1));
+ const qr=qrParams.get('deckCompanion'), qrName=qrParams.get('pc')||'', qrExpiry=Number(qrParams.get('expires'));
+ if(qr&&/^[0-9a-f]{64}$/.test(qr)&&/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,62}$/.test(qrName)&&Number.isSafeInteger(qrExpiry)){
+  qrRequest={fingerprint:qr,name:qrName,expiry:qrExpiry};
+  history.replaceState(history.state,'',location.pathname+location.search);
+ }
+ let pcs=[], activePc='', pairing='', pairingUntil=0, pairTimer=null, pcError='', pcPending=false, pcStamp=0, pcWork=false, dispatchBusy=false;
+ try{activePc=sessionStorage.getItem('nolvya-deck-selected-pc')||'';}catch{}
+ function selectPC(value){
+  activePc=value;
+  try{sessionStorage.setItem('nolvya-deck-selected-pc',value);}catch{}
+ }
+ async function companion(op,rest={}){
+  const r=await fetch('/api/deck-companion.php',{method:'POST',credentials:'same-origin',cache:'no-store',signal:AbortSignal.timeout(6000),
+   headers:{'Content-Type':'application/json','X-CSRF-Token':window.__PULSE__?.csrf||''},body:JSON.stringify({op,...rest})});
+  const out=await r.json().catch(()=>({}));if(!r.ok)throw new Error(out.message||'Servidor do Companion indisponível.');return out;
+ }
+ function pcSection(){
+  const options=pcs.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===activePc?'selected':'')+'>'+esc(p.name)+(p.online?' · online':' · offline')+'</option>').join('');
+  return '<h3>Conexão com o PC</h3><p>Escaneie o QR exibido pelo Companion no Windows ou gere um código para colar no PC. O vínculo fica salvo.</p>'+
+   (qrRequest?'<div class="deck-pair-code"><strong>Vincular '+esc(qrRequest.name)+'?</strong><p>Confira no próprio PC se a referência é <code>'+esc(qrRequest.fingerprint.slice(0,8).toUpperCase())+'</code>. Não aprove um QR recebido por mensagem.</p>'+act('pc-approve','Confirmar vínculo',pcWork?'disabled':'')+act('pc-cancel','Cancelar')+'</div>':'')+
+   (pcs.length?'<label class="deck-pc-choice">Computador<select data-deck="pc-select"><option value="">Selecione um PC</option>'+options+'</select></label>':'')+
+   '<div class="deck-form-actions">'+act('pc-pair','Gerar código',pcWork?'disabled':'')+
+    (activePc&&pcs.some(p=>p.id===activePc)?act('pc-revoke','Desvincular PC',pcWork?'disabled':''):'')+'</div>'+
+   (pairing&&Date.now()<pairingUntil?'<div class="deck-pair-code"><strong><code>'+esc(pairing)+'</code></strong><p>Válido por 5 minutos, para um único PC. Não compartilhe.</p></div>':'')+
+   '<p role="status" class="deck-pc-message">'+esc(pcError||(!pcs.length?'Nenhum PC vinculado nesta conta.':''))+'</p>';
+ }
+ function renderPC(){
+  const el=root()?.querySelector('[data-companion]');
+  if(el){const focus=el.contains(document.activeElement)?document.activeElement.dataset.deck:'';el.innerHTML=pcSection();if(focus)el.querySelector('[data-deck="'+focus+'"]')?.focus({preventScroll:true});}
+ }
+ async function refreshPCs(force=false){
+  if(pcPending||(!force&&Date.now()-pcStamp<5000))return;
+  pcPending=true;
+  try{
+   const r=await companion('devices');
+   const next=r.devices||[];
+   if(pairing&&next.some(n=>!pcs.some(p=>p.id===n.id))){pairing='';clearTimeout(pairTimer);}
+   if(!activePc&&next.length===1)selectPC(next[0].id);
+   const changed=JSON.stringify(next)!==JSON.stringify(pcs)||!!pcError;
+   pcs=next;pcError='';if(changed)renderPC();
+  }catch(e){if(!pcError){pcError=e.message;renderPC();}}
+  finally{pcPending=false;pcStamp=Date.now();}
+ }
+ async function pcControl(op){
+  if(pcWork)return;
+  if(op==='cancel'){qrRequest=null;renderPC();return;}
+  const device=activePc;
+  if(op==='revoke'&&(!device||!confirm('Desvincular este PC? Para conectar de novo, será preciso parear.')))return;
+  pcWork=true;renderPC();
+  try{
+   if(op==='approve'){
+    if(!qrRequest)return;
+    const r=await companion(op,qrRequest);selectPC(r.id);qrRequest=null;
+   }else if(op==='code'){
+    const r=await companion(op);pairing=r.code;pairingUntil=Date.now()+300000;
+    clearTimeout(pairTimer);pairTimer=setTimeout(()=>{pairing='';renderPC();},300000);
+   }else{
+    await companion(op,{device});selectPC('');pcs=pcs.filter(p=>p.id!==device);
+   }
+   pcError='';
+  }catch(e){pcError=e.message;}
+  finally{pcWork=false;renderPC();void refreshPCs(true);}
+ }
+ async function sendToPC(k){
+  if(dispatchBusy)return status('Aguarde a confirmação do botão anterior.');
+  const device=activePc;
+  if(!device)return status('Vincule e selecione um PC em Conexão com o PC. Nenhum comando foi enviado.');
+  dispatchBusy=true;status('Enviando ao PC…');
+  try{
+   const r=await companion('run',{device,kind:k.kind,target:k.target});
+   const deadline=Date.now()+15500;
+   while(Date.now()<deadline){
+    await new Promise(resolve=>setTimeout(resolve,850));
+    const {status:result}=await companion('result',{id:r.id,device});
+    if(result==='queued'||result==='claimed')continue;
+    return status({done:'Windows aceitou a ação: '+k.label+'.',declined:'A ação não está habilitada neste PC.',failed:'O Windows não conseguiu executar a ação.',unknown:'Sem confirmação do PC. Confira antes de tocar de novo.'}[result]||'Resultado não confirmado.');
+   }
+   status('Sem confirmação do PC. Confira antes de tocar de novo.');
+  }catch(e){status(e.message||'Não foi possível confirmar a ação.');}
+  finally{dispatchBusy=false;void refreshPCs(true);}
+ }
+ setInterval(()=>{if(root()&&ready&&!document.hidden)void refreshPCs();},6000);
+
  async function request(body) {
   const r=await fetch('/api/pulse-deck.php',{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json','X-CSRF-Token':window.__PULSE__?.csrf||''}:{},body:body?JSON.stringify(body):undefined});
   const out=await r.json();if(!r.ok)throw Object.assign(new Error(out.message||'Falha no servidor.'),{status:r.status});return out;
@@ -22,7 +109,7 @@
   if(ready||loading)return;loading=true;error='';
   try{const r=await request();revision=r.revision;data=r.layout||initial();ready=true;}
   catch(e){error=e.message||'Não foi possível carregar o Deck.';}
-  finally{loading=false;mark();window.dispatchEvent(new Event('nolvya-deck-pin')); }
+  finally{loading=false;mark();if(root()&&ready)void refreshPCs();window.dispatchEvent(new Event('nolvya-deck-pin')); }
  }
  function save(){
   dirty=true;const epoch=++editVersion;syncCard();updateStatus();clearTimeout(layoutTimer);
@@ -61,7 +148,7 @@
   if(!draftKey)return '';
   const k=draftKey;const options=(dict,cur)=>Object.entries(dict).map(([v,l])=>'<option value="'+esc(v)+'" '+(cur===v?'selected':'')+'>'+esc(l)+'</option>').join('');
   const pages=Object.fromEntries(profile().pages.filter(p=>p.id!==page().id).map(p=>[p.id,p.name]));
-  return '<form class="deck-form" id="deckKeyForm"><h3>'+(k.id?'Editar botão':'Novo botão')+'</h3><div class="deck-preview"></div><label>Nome<input name="label" required maxlength="40" value="'+esc(k.label)+'"></label><label>Ação<select name="kind">'+options(labels,k.kind)+'</select></label><label>Cor<select name="color">'+options(colors,k.color)+'</select></label><label data-deck-target="text">Destino / atalho<input name="target" maxlength="500" value="'+esc(k.kind==='page'?'':k.target)+'"></label><label data-deck-target="page">Página de destino<select name="route"><option value="">Selecione</option>'+options(pages,k.target)+'</select></label><div class="deck-form-actions"><button class="deck-btn deck-primary" type="submit">Salvar botão</button>'+act('cancel-key','Cancelar')+(k.id?act('remove-key','Excluir botão'):'')+'</div></form>';
+  return '<form class="deck-form" id="deckKeyForm"><h3>'+(k.id?'Editar botão':'Novo botão')+'</h3><div class="deck-preview"></div><label>Nome<input name="label" required maxlength="40" value="'+esc(k.label)+'"></label><label>Ação<select name="kind">'+options(labels,k.kind)+'</select></label><label>Cor<select name="color">'+options(colors,k.color)+'</select></label><label data-deck-target="text">Destino / atalho<input name="target" maxlength="500" value="'+esc(k.kind==='page'?'':k.target)+'"></label><label data-deck-target="fixed">Ação disponível<select name="fixed"></select></label><label data-deck-target="page">Página de destino<select name="route"><option value="">Selecione</option>'+options(pages,k.target)+'</select></label><div class="deck-form-actions"><button class="deck-btn deck-primary" type="submit">Salvar botão</button>'+act('cancel-key','Cancelar')+(k.id?act('remove-key','Excluir botão'):'')+'</div></form>';
  }
  function preview(f){
   const pad=f.querySelector('.deck-preview');
@@ -73,7 +160,14 @@
   const f=document.getElementById('deckKeyForm');if(!f)return;
   preview(f);
   const k=f.elements.kind.value, isPage=k==='page';f.querySelector('[data-deck-target=text]').hidden=isPage;f.querySelector('[data-deck-target=page]').hidden=!isPage;f.elements.target.required=!isPage;f.elements.route.required=isPage;
-  f.elements.target.placeholder=k==='web'?'https://exemplo.com':k==='key'?'Ctrl+Shift+S':'Identificador, ex.: editor';
+  const fixed=k==='app'||k==='key', select=f.elements.fixed;
+  const old=select.dataset.kind===k?select.value:(draftKey?.kind===k?draftKey.target:'');
+  select.dataset.kind=k;
+  const set=k==='app'?appTargets:keyTargets;
+  select.innerHTML='<option value="">Selecione</option>'+Object.entries(set).map(([value,label])=>'<option value="'+esc(value)+'" '+(value===old?'selected':'')+'>'+esc(label)+'</option>').join('')+(old&&!Object.hasOwn(set,old)?'<option value="'+esc(old)+'" selected>Atalho antigo (não compatível)</option>':'');
+  f.querySelector('[data-deck-target=fixed]').hidden=!fixed;select.required=fixed;
+  f.querySelector('[data-deck-target=text]').hidden=isPage||fixed;f.elements.target.required=!isPage&&!fixed;
+  f.elements.target.placeholder='https://exemplo.com';
  }
  const stripIcons={
   previous:'<path d="m14 5-7 7 7 7"/>',
@@ -158,11 +252,11 @@
     <aside class="deck-info">${editing&&draftKey?editForm():''}
     <section><h3>Aparência</h3><div class="deck-themes" role="group" aria-label="Tema do painel">${themeOptions}</div><label class="deck-strip-setting"><input type="checkbox" data-deck="touch-bar" ${data.touchBar?'checked':''} ${conflict?'disabled':''}> Mostrar barra touch</label></section>
     ${editing?'<details class="deck-manager"><summary>Perfis e páginas</summary>'+manager+'</details>':''}
-    <section><h3>Conexão com o PC</h3><p>O conector para Windows está em desenvolvimento. A navegação entre páginas já funciona aqui.</p>${installRow()}</section></aside></div>`;
+    <section data-companion>${pcSection()}</section><section>${installRow()}</section></aside></div>`;
   formKind();updateStatus();present(el);
  }
  function rerender(focus){mark();if(focus)root()?.querySelector(focus)?.focus({preventScroll:true});}
- function isWeb(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}
+ function isWeb(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&!u.port;}catch{return false;}}
  document.addEventListener('click',e=>{
   const b=e.target.closest('button[data-deck]');if(!b)return;let a=b.dataset.deck;
   if(wide&&b.closest('.deck-stage')){
@@ -171,6 +265,7 @@
   }
   if(a==='retry'){if(!ready)load();else{error='';flush();}return;}
   if(!ready)return;
+  if(['pc-pair','pc-revoke','pc-approve','pc-cancel'].includes(a)){void pcControl({'pc-pair':'code','pc-revoke':'revoke','pc-approve':'approve','pc-cancel':'cancel'}[a]);return;}
   const g=page(), k=g.keys.find(x=>x.id===b.dataset.id);
   if(a==='theme'){
    if(conflict||!Object.hasOwn(themes,b.dataset.theme))return;
@@ -185,7 +280,7 @@
    return;
   }
   if(a==='page'){pageId=b.dataset.id;draftKey=null;notice='';rerender('[data-deck=page][aria-pressed=true]');return;}
-  if(a==='run'&&k){if(k.kind==='page'&&profile().pages.some(p=>p.id===k.target)){pageId=k.target;notice='Página aberta.';rerender('[data-deck=page][aria-pressed=true]');}else status('O executável do Windows ainda não está disponível. Nenhum comando foi enviado.');return;}
+  if(a==='run'&&k){if(k.kind==='page'&&profile().pages.some(p=>p.id===k.target)){pageId=k.target;notice='Página aberta.';rerender('[data-deck=page][aria-pressed=true]');}else if(k.kind!=='page')void sendToPC(k);return;}
   if(conflict&&['edit-key','new-key','remove-key','move','remove-profile','remove-page'].includes(a)){status('O painel foi alterado em outra sessão. Copie as alterações desta aba antes de recarregar.');return;}
   if(a==='remove-profile'&&data.profiles.length>1&&confirm('Excluir este perfil e todos os seus botões?')){data.profiles=data.profiles.filter(x=>x.id!==profile().id);profileId=data.profiles[0].id;pageId=data.profiles[0].pages[0].id;draftKey=null;save();rerender('[data-deck=edit]');return;}
   if(a==='remove-page'&&profile().pages.length>1&&confirm('Excluir esta página e os atalhos que levam a ela?')){const p=profile();p.pages=p.pages.filter(x=>x.id!==g.id);for(const x of p.pages)x.keys=x.keys.filter(k=>k.kind!=='page'||k.target!==g.id);pageId=p.pages[0].id;draftKey=null;save();rerender('[data-deck=edit]');return;}
@@ -197,6 +292,7 @@
  });
  document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.matches('[data-deck=pc-select]')){selectPC(t.value);renderPC();return;}
   if(t.matches('[data-deck=touch-bar]')){
    if(conflict){t.checked=!!data.touchBar;return;}
    data.touchBar=t.checked;root().querySelector('.deck-strip').hidden=!data.touchBar;save();
@@ -210,11 +306,11 @@
   if(conflict){status('Conflito de versões. Copie os dados que precisa antes de recarregar.');return;}
   const fields=new FormData(f);
   if(f.id==='deckAdd'){const name=String(fields.get('name')).trim();if(!name)return;const next={id:id(),name,keys:[]};const op=e.submitter?.value;if(op==='rename-profile')profile().name=name;else if(op==='rename-page')page().name=name;else if(op==='profile'){if(data.profiles.length>=10)return status('Limite de 10 perfis.');const first={id:id(),name:'Principal',keys:[]};data.profiles.push({id:next.id,name,pages:[first]});profileId=next.id;pageId=first.id;}else{if(profile().pages.length>=12)return status('Limite de 12 páginas por perfil.');profile().pages.push(next);pageId=next.id;}draftKey=null;}
-  else{const g=page(), kind=String(fields.get('kind')), label=String(fields.get('label')).trim(), target=String(fields.get(kind==='page'?'route':'target')).trim();if(!label||!target||(kind==='web'&&!isWeb(target))||(kind==='app'&&!/^[a-zA-Z0-9_-]{1,64}$/.test(target))||(kind==='key'&&!/^[a-zA-Z0-9+ _.-]{1,64}$/.test(target)))return status('Revise o destino. Use uma URL HTTP/HTTPS ou um identificador de programa sem caminhos.');const current=g.keys.find(x=>x.id===draftKey?.id);if(!current&&g.keys.length>=24)return status('Limite de 24 botões por página.');const next={id:current?.id||id(),label,kind,target,color:fields.get('color')};if(current)Object.assign(current,next);else g.keys.push(next);draftKey=null;}
+  else{const g=page(), kind=String(fields.get('kind')), label=String(fields.get('label')).trim(), target=String(fields.get(kind==='page'?'route':kind==='app'||kind==='key'?'fixed':'target')).trim();if(!label||!target||(kind==='web'&&!isWeb(target))||(kind==='app'&&!/^[a-zA-Z0-9_-]{1,64}$/.test(target))||(kind==='key'&&!/^[a-zA-Z0-9+ _.-]{1,64}$/.test(target)))return status('Revise o destino. Para abrir um site no PC, use uma URL HTTPS sem credenciais ou porta.');const current=g.keys.find(x=>x.id===draftKey?.id);if(!current&&g.keys.length>=24)return status('Limite de 24 botões por página.');const next={id:current?.id||id(),label,kind,target,color:fields.get('color')};if(current)Object.assign(current,next);else g.keys.push(next);draftKey=null;}
   notice='';save();rerender('[data-deck=edit]');
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wide&&root()){setWide(false);}});
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
  window.addEventListener('nolvya-install-change',()=>{const line=root()?.querySelector('.deck-info-line');if(line)line.outerHTML=installRow();});
- window.NolvyaDeck={load,card,pinned:()=>data.pinned,view:()=>'<div id="nolvyaDeck"></div>',afterRender(){if(root())mount(root());else{wide=false;dismissed=false;leaveNative();}if(document.getElementById('deckToolCard'))syncCard();if(root()||document.getElementById('deckToolCard'))load();}};
+ window.NolvyaDeck={load,card,hasPairingRequest:()=>!!qrRequest,pinned:()=>data.pinned,view:()=>'<div id="nolvyaDeck"></div>',afterRender(){if(root()){mount(root());if(ready)void refreshPCs();}else{wide=false;dismissed=false;leaveNative();}if(document.getElementById('deckToolCard'))syncCard();if(root()||document.getElementById('deckToolCard'))load();}};
 })();

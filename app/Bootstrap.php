@@ -111,6 +111,6 @@ function errorPage(string $message, int $status = 500): never {
 }
 
 $GLOBALS['next_csp_nonce'] = bin2hex(random_bytes(16));
-initSession();
+if (!defined("NOLVYA_EXPLICIT_SESSION")) initSession();
 
 

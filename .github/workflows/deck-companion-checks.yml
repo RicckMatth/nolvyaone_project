@@ -1,0 +1,88 @@
+name: Nolvya Deck Companion
+on:
+  pull_request:
+    paths:
+      - 'companion/windows/**'
+      - 'app/DeckCompanion.php'
+      - 'app/Bootstrap.php'
+      - 'public/api/deck-companion.php'
+      - 'public/deck-pair.php'
+      - 'public/login.php'
+      - 'public/assets/deck-pair.*'
+      - 'public/assets/pulse-deck.*'
+      - 'database/migrations/*deck_companion.sql'
+      - 'tests/pulse_deck_companion_*'
+      - '.github/workflows/deck-companion-checks.yml'
+permissions:
+  contents: read
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: ci-only-root
+          MARIADB_DATABASE: companion_test
+          MARIADB_USER: companion
+          MARIADB_PASSWORD: ci-only-password
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+    env:
+      DB_HOST: 127.0.0.1
+      DB_NAME: companion_test
+      DB_USER: companion
+      DB_PASS: ci-only-password
+      MYSQL_PWD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar PHP, API e persistência
+        env:
+          DB_PORT: ${{ job.services.mysql.ports['3306'] }}
+        run: |
+          php -l app/DeckCompanion.php
+          php -l public/api/deck-companion.php
+          php -l public/deck-pair.php
+          php -l public/login.php
+          mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" < database/schema.sql
+          mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" < database/migrations/20261207_pulse_deck_companion.sql
+          php tests/pulse_deck_companion_mysql.php
+          bash tests/pulse_deck_companion_qr.sh
+          node --test tests/pulse_deck_companion_pair.test.cjs
+  windows:
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: companion/windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.11'
+          cache-dependency-path: companion/windows/go.sum
+      - name: Verificar e testar no Windows
+        run: |
+          go mod verify
+          go test ./...
+          go vet ./...
+      - name: Compilar para Windows x64 e arm64
+        run: |
+          New-Item -ItemType Directory -Path out -Force | Out-Null
+          $env:CGO_ENABLED = '0'
+          foreach ($architecture in @('amd64', 'arm64')) {
+            $env:GOARCH = $architecture
+            $name = if ($architecture -eq 'amd64') { 'x64' } else { 'arm64' }
+            go build -trimpath -ldflags="-H=windowsgui -s -w" -o "out/Nolvya-Deck-Companion-$name.exe" .
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Abrir a janela gráfica nativa
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path 'out/Nolvya-Deck-Companion-x64.exe') -ArgumentList '--ui-smoke' -PassThru
+          if (-not $p.WaitForExit(12000)) { $p.Kill(); throw 'A janela do Companion não respondeu.' }
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
