@@ -92,7 +92,7 @@ function deckLayout(mixed $layout): array
     }
     $result = ['pinned'=>$layout['pinned'], 'profiles'=>$profiles];
     if (array_key_exists('theme', $layout)) {
-        if (!in_array($layout['theme'], ['graphite', 'paper', 'ocean', 'studio'], true)) {
+        if (!in_array($layout['theme'], ['graphite', 'paper', 'ocean', 'studio', 'carbon'], true)) {
             throw new InvalidArgumentException('Tema inválido.');
         }
         $result['theme'] = $layout['theme'];

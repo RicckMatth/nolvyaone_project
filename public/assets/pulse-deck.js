@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const labels={web:'Abrir site no PC',app:'Programas rápidos (Discord, Bloco de Notas, Calculadora)',winapp:'Abrir app instalado no Windows',key:'Atalho de teclado',native:'Atalho do Windows',page:'Abrir página do Deck'};
- const themes={graphite:'Grafite',paper:'Porcelana',ocean:'Oceano',studio:'Estúdio'};
+ const themes={graphite:'Grafite',paper:'Porcelana',ocean:'Oceano',studio:'Estúdio',carbon:'Carbono AMOLED'};
  const colors={lime:'Lima',cyan:'Azul',violet:'Violeta',amber:'Âmbar',slate:'Cinza'};
  const paths={web:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a15 15 0 0 1 0 16m0-16a15 15 0 0 0 0 16"/>',app:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',key:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2m2 0h2m2 0h2m-9 4h8"/>',page:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8m-3-3 3 3-3 3"/>',deck:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'};
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -312,9 +312,32 @@
   }).catch(()=>{}).finally(()=>{requesting=false;});
  }
  function leaveNative(){
+  void keepAwake();
   if(nativeActive&&document.fullscreenElement){nativeActive=false;document.exitFullscreen().catch(()=>{});}
  }
+ let wakeLock=null, wakePending=false;
+ async function keepAwake(){
+  if(!wide||!root()||document.hidden){if(wakeLock){const lock=wakeLock;wakeLock=null;await lock.release().catch(()=>{});}return;}
+  if(wakeLock||wakePending)return;
+  if(!navigator.wakeLock){status('Este navegador não oferece bloqueio de suspensão da tela.');return;}
+  wakePending=true;
+  try{
+   const lock=await navigator.wakeLock.request('screen');
+   wakeLock=lock;
+   lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null;});
+   if(!wide||!root()||document.hidden){wakeLock=null;await lock.release();}
+  }catch{status('O dispositivo não permitiu manter a tela acesa.');}
+  finally{wakePending=false;}
+ }
+ document.addEventListener('visibilitychange',()=>void keepAwake());
+ const controls={light:100,icons:35,gap:8};
+ function carbonControls(){
+  return '<div class="deck-sliders">'+[['light','Luz das teclas',30,100],['icons','Ícones',24,48],['gap','Espaçamento',4,20]].map(([key,label,min,max])=>'<label>'+label+'<input type="range" data-carbon="'+key+'" min="'+min+'" max="'+max+'" value="'+controls[key]+'"></label>').join('')+'</div>';
+ }
+ function applyControls(){const el=root();if(!el)return;el.style.setProperty('--deck-light',controls.light/100);el.style.setProperty('--deck-icon',controls.icons+'px');el.style.setProperty('--deck-gap',controls.gap+'px');}
+ document.addEventListener('input',e=>{const key=e.target.dataset.carbon;if(Object.hasOwn(controls,key)){controls[key]=Number(e.target.value);applyControls();}});
  function present(el){
+  void keepAwake();applyControls();
   const dialog=el.querySelector('.deck-stage'), surface=el.querySelector('.deck-surface');
   if(!dialog||!surface)return;
   if(wide){
@@ -364,7 +387,7 @@
     <label><span class="deck-sr">Perfil</span><select data-deck="profile">${data.profiles.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')}</select></label></div>
     <div class="deck-pages" aria-label="Páginas do painel">${p.pages.map(x=>act('page',x.name,'data-id="'+esc(x.id)+'" aria-pressed="'+(x.id===g.id)+'"')).join('')}</div>
     <dialog class="deck-stage" aria-label="Stream Deck em tela cheia"></dialog><div class="deck-surface"><div class="deck-keys" aria-label="Botões de ${esc(g.name)}">${tiles}${editing&&g.keys.length<24?act('new-key','+ Novo botão'):''}</div>
-    ${!g.keys.length&&!editing?'<p class="deck-empty">Esta página está vazia. Use Editar painel para adicionar botões.</p>':''}${touchStrip(p,g)}${!data.touchBar?act('wide','Sair da tela cheia','data-stage-exit'):''}<output class="deck-stage-notice"></output></div>
+    ${!g.keys.length&&!editing?'<p class="deck-empty">Esta página está vazia. Use Editar painel para adicionar botões.</p>':''}${touchStrip(p,g)}${carbonControls()}${!data.touchBar?act('wide','Sair da tela cheia','data-stage-exit'):''}<output class="deck-stage-notice"></output></div>
     <div class="deck-result"><span class="deck-sync" role="status"></span>${act('retry','Tentar salvar de novo','hidden')}<p class="deck-notice" role="status">${esc(notice)}</p></div></section>
     <aside class="deck-info">${editing&&draftKey?editForm():''}
     <section><h3>Aparência</h3><div class="deck-themes" role="group" aria-label="Tema do painel">${themeOptions}</div><label class="deck-strip-setting"><input type="checkbox" data-deck="touch-bar" ${data.touchBar?'checked':''} ${conflict?'disabled':''}> Mostrar barra touch</label></section>
