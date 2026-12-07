@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once dirname(__DIR__,2).'/app/Auth.php';
 require_once dirname(__DIR__,2).'/app/PulseDeck.php';
+require_once dirname(__DIR__,2).'/app/DeckTrial.php';
 
 $uid = requireUser();
 header('Cache-Control: private, no-store');
@@ -18,6 +19,11 @@ try {
     $raw = file_get_contents('php://input', false, null, 0, 262145);
     if ($raw === false || strlen($raw) > 262144) respondJson(['message'=>'O layout excede o limite de 256 KiB.'], 413);
     $body = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
+    if (is_array($body) && in_array($body['op'] ?? null, ['trial_status','trial_claim'], true)) {
+        $pdo = db();
+        $result = ($body['op'] === 'trial_claim') ? deckTrialClaim($pdo,$uid,time()) : deckTrialStatus($pdo,$uid,time());
+        respondJson(['trial'=>$result]);
+    }
     $revision = is_array($body) ? ($body['revision'] ?? null) : null;
     if (!is_int($revision) || $revision < 0 || $revision >= 4294967295) throw new InvalidArgumentException('Revisão inválida.');
     $payload = json_encode(deckLayout($body['layout'] ?? null), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

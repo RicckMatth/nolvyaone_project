@@ -6,6 +6,7 @@ server=
 trap 'if [[ -n "$server" ]]; then kill "$server" 2>/dev/null || true; fi; rm -rf -- "$tmp"' EXIT
 mkdir -p "$tmp/public" "$tmp/app/deck-beta"
 cp public/deck-beta.php "$tmp/public/"
+cp app/Auth.php app/State.php app/Bootstrap.php app/DeckTrial.php "$tmp/app/"
 invite='0123456789abcdef0123456789abcdef0123456789abcdef'
 digest="$(printf '%s' "$invite" | sha256sum | cut -d ' ' -f 1)"
 sed -E "s/(DECK_BETA_INVITE_HASH = ')[a-f0-9]{64}/\1${digest}/; s/(DECK_BETA_INVITE_EXPIRES = )[0-9]+/\1$(( $(date +%s) + 600 ))/" app/deck-beta/settings.php > "$tmp/app/deck-beta/settings.php"

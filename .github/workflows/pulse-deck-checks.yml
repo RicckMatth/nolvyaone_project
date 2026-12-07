@@ -8,6 +8,7 @@ on:
       - 'public/assets/pulse*.css'
       - 'resources/pulse-shell.html'
       - 'database/migrations/*pulse_deck.sql'
+      - 'database/migrations/*pulse_deck_trial.sql'
       - 'tests/pulse_deck_*'
       - '.github/workflows/pulse-deck-checks.yml'
 permissions:

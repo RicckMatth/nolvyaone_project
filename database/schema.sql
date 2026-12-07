@@ -56,6 +56,13 @@ CREATE TABLE IF NOT EXISTS pulse_deck_layouts (
   CONSTRAINT fk_pulse_deck_owner FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS pulse_deck_trials (
+  user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  started_at BIGINT UNSIGNED NOT NULL,
+  expires_at BIGINT UNSIGNED NOT NULL,
+  CONSTRAINT fk_pulse_deck_trial_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- Migração aditiva. Importe antes de liberar o Companion.
 CREATE TABLE IF NOT EXISTS pulse_deck_pairing (
   user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
