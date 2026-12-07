@@ -32,7 +32,6 @@ jobs:
           --health-retries 15
     env:
       DB_HOST: 127.0.0.1
-      DB_PORT: ${{ job.services.mysql.ports[3306] }}
       DB_NAME: companion_test
       DB_USER: companion
       DB_PASS: ci-only-password
@@ -40,6 +39,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Validar PHP, API e persistência
+        env:
+          DB_PORT: ${{ job.services.mysql.ports[3306] }}
         run: |
           php -l app/DeckCompanion.php
           php -l public/api/deck-companion.php
