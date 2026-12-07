@@ -35,4 +35,7 @@ for arch in x64 arm64; do
   grep -Fqi 'Cache-Control: no-store' "$tmp/headers"
   cmp "$tmp/received" "$tmp/app/deck-beta/$filename"
 done
+curl -fsS -D "$tmp/url-headers" -o "$tmp/url-received" --data-urlencode "invite=$base/deck-beta.php?convite=$invite" --data "architecture=x64" "$base/deck-beta.php"
+grep -Fqi 'Content-Disposition: attachment' "$tmp/url-headers"
+cmp "$tmp/url-received" "$tmp/app/deck-beta/Nolvya-Deck-Companion-$version-beta-x64.exe"
 echo 'Convite bloqueia acesso sem autorização e entrega as duas arquiteturas diretamente como EXE.'

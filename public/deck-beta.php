@@ -61,7 +61,7 @@ header('Content-Type: text/html; charset=utf-8');
 <?php if (!$expired): ?>
 <form method="post" action="/deck-beta.php" autocomplete="off" data-beta-download>
 <label for="deck-invite">Código do convite</label>
-<input type="password" maxlength="48" minlength="48" pattern="[a-f0-9]{48}" id="deck-invite" name="invite" required aria-describedby="deck-invite-status">
+<input type="text" inputmode="url" maxlength="4096" id="deck-invite" name="invite" required aria-describedby="deck-invite-status" placeholder="Cole o link ou o código do convite">
 <p id="deck-invite-status" role="status">O código vem no link privado. Se você abriu esse link, o campo é preenchido automaticamente.</p>
 <div class="actions"><button name="architecture" value="x64">Baixar .exe x64</button><button name="architecture" value="arm64">Baixar .exe ARM64</button></div>
 <p class="architecture">Intel ou AMD: x64. Se seu Windows for ARM, escolha ARM64.</p>
