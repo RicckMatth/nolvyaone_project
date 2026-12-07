@@ -31,6 +31,8 @@ const server=http.createServer(async (req,res)=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN,args:['--no-sandbox']});
  try{
  const context=await browser.newContext();
+ // Exercise the CSS-only fallback independently from the native mobile flow below.
+ await context.addInitScript(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false}));
  const p=await context.newPage();
  p.setDefaultTimeout(7000);const errors=[];p.on('pageerror',e=>{errors.push(e.message);console.error(e.stack);});
  const base='http://127.0.0.1:'+server.address().port;
@@ -64,6 +66,7 @@ const server=http.createServer(async (req,res)=>{
   await p.setViewportSize({width,height});await p.getByRole('button',{name:'Tela cheia',exact:true}).click();
   assert.equal(await p.evaluate(()=>{const el=document.querySelector('#nolvyaDeck');return el.scrollWidth<=el.clientWidth&&document.documentElement.scrollWidth<=innerWidth;}),true,'overflow em '+width);
   await p.keyboard.press('Escape');
+  await p.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('.deck-stage[open]'));
  }
  await p.setViewportSize({width:390,height:844});
  await p.getByRole('button',{name:'Mais opções'}).click();await shortcut().click();
@@ -100,6 +103,29 @@ const server=http.createServer(async (req,res)=>{
  await toggle.uncheck();await strip.waitFor({state:'hidden'});
  await p.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
  assert.equal(layout.touchBar,false);
+ const mobile=await browser.newContext({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
+ const phone=await mobile.newPage();
+ await phone.goto(base);
+ await phone.getByRole('button',{name:'Mais opções'}).click();
+ await phone.locator('#sidebar [data-value=tools]').click();
+ await phone.getByRole('button',{name:'Abrir Stream Deck'}).click();
+ await phone.getByLabel('Mostrar barra touch').check();
+ await phone.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
+ // Rotation alone may lack transient activation on a real phone.
+ await phone.evaluate(()=>{const real=document.documentElement.requestFullscreen.bind(document.documentElement);
+  document.documentElement.requestFullscreen=(options)=>window.allowDeckFullscreen?real(options):Promise.reject(new Error('Gesture required'));});
+ await phone.setViewportSize({width:844,height:390});
+ const stage=phone.getByRole('dialog',{name:'Stream Deck em tela cheia'});
+ await stage.waitFor();
+ assert.equal(await stage.getByRole('group',{name:'Barra touch'}).isVisible(),true);
+ assert.equal(await phone.evaluate(()=>document.elementFromPoint(1,1)?.closest('.deck-stage')!==null),true);
+ await phone.evaluate(()=>window.allowDeckFullscreen=true);
+ await stage.getByRole('button',{name:'Abrir foco'}).tap();
+ await phone.waitForFunction(()=>!!document.fullscreenElement);
+ await stage.getByRole('button',{name:'Voltar ao início'}).waitFor();
+ await stage.getByRole('button',{name:'Restaurar tamanho do painel'}).tap();
+ await phone.waitForFunction(()=>!document.fullscreenElement&&!document.querySelector('.deck-stage[open]'));
+ await mobile.close();
  assert.deepEqual(errors,[]);
  console.log('Deck: integração Pulse, fixar/desafixar, persistência simulada, conflito, instalação simulada e seis dimensões OK.');
  }finally{await browser.close();server.close();}
