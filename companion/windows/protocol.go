@@ -40,6 +40,7 @@ type config struct {
 }
 
 type apiResponse struct {
+	Ready   bool     `json:"ready"`
 	Device  string   `json:"device"`
 	Command *command `json:"command"`
 	Message string   `json:"message"`
@@ -58,7 +59,7 @@ func newAPI() api {
 
 func (a api) call(ctx context.Context, token string, params map[string]string) (apiResponse, int, error) {
 	var result apiResponse
-	if !hexToken.MatchString(token) {
+	if params["op"] != "health" && !hexToken.MatchString(token) {
 		return result, 0, errors.New("credencial inválida")
 	}
 	raw, err := json.Marshal(params)
@@ -70,7 +71,9 @@ func (a api) call(ctx context.Context, token string, params map[string]string) (
 		return result, 0, err
 	}
 	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Nolvya-Device", token)
+	if token != "" {
+		req.Header.Set("X-Nolvya-Device", token)
+	}
 	req.Header.Set("User-Agent", "NolvyaDeckCompanion/0.1")
 	res, err := a.client.Do(req)
 	if err != nil {

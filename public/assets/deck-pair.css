@@ -1,0 +1,11 @@
+:root{color-scheme:dark;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#101415;color:#f0f4ed}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{min-height:100dvh;margin:0;display:grid;place-items:center;padding:1.1rem;background:radial-gradient(ellipse at 50% 0,#203b30 0,transparent 57%)}
+main{width:min(100%,31rem);border:1px solid #37483f;background:#161d1a;border-radius:1.4rem;padding:clamp(1.2rem,4vw,2.5rem);box-shadow:0 2rem 6rem #0007}
+header{display:flex;align-items:center;gap:.8rem;color:#c7dfcc;font-size:.8rem;font-weight:750;letter-spacing:.13em}
+header small{color:#a3ada7;font-size:inherit}.mark{display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:.55rem;background:#b7f79b;color:#172616;font-size:1.6rem;letter-spacing:0}
+h1{font-size:clamp(1.85rem,7vw,2.8rem);line-height:1.02;letter-spacing:-.045em;margin:1.6rem 0 .65rem}
+p{line-height:1.55;color:#c0cbc3}section{display:grid;gap:.5rem;background:#222d26;border-radius:.8rem;padding:1rem;margin:1.1rem 0}
+section span{letter-spacing:.12em;font-size:.69rem;font-weight:700;color:#aabeae}section strong{font-size:1.25rem;overflow-wrap:anywhere}code{letter-spacing:.13em;color:#c5ffa9;font-size:1.12rem}
+.pair-actions{display:flex;flex-wrap:wrap;gap:1rem;align-items:center}button,a{font:inherit;color:#e5f1e5}button{cursor:pointer;border:0;border-radius:.7rem;background:#b7f79b;color:#162516;padding:.75rem 1rem;font-weight:750;min-height:44px}button:disabled{opacity:.65}
+a{padding:.65rem 0}button:focus-visible,a:focus-visible{outline:2px solid #e9f9f2;outline-offset:4px}.problem{color:#ffc3a8}.success{color:#b7f79b}

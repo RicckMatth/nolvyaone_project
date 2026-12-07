@@ -1,26 +1,19 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"strconv"
 	"strings"
 	"syscall"
-	"time"
 	"unsafe"
-
-	"github.com/skip2/go-qrcode"
 )
 
 var (
@@ -156,7 +149,7 @@ func key(name string) error {
 		return errors.New("tecla indisponível")
 	}
 	if name == "Ctrl+C" {
-		console, _, _ := kernel.NewProc("GetConsoleWindow").Call()
+		console := companionWindow
 		front, _, _ := user.NewProc("GetForegroundWindow").Call()
 		if front == 0 || front == console {
 			return errors.New("nenhum aplicativo em foco")
@@ -284,59 +277,6 @@ func verifyQR(a api, path string, cfg config) (config, int, error) {
 	return cfg, code, nil
 }
 
-func qrPair(a api, path string, cfg config, reader *bufio.Scanner) (config, error) {
-	var err error
-	cfg.Token, err = newToken()
-	if err != nil {
-		return cfg, err
-	}
-	cfg.Paired = false
-	cfg.QRPending = true
-	cfg.Pending = ""
-	if err = save(path, cfg); err != nil {
-		return cfg, err
-	}
-	fingerprint := fmt.Sprintf("%x", sha256.Sum256([]byte(cfg.Token)))
-	expiry := time.Now().Add(5 * time.Minute)
-	params := url.Values{"deckCompanion": {fingerprint}, "pc": {pcName()}, "expires": {strconv.FormatInt(expiry.Unix(), 10)}}
-	link := "https://nolvyaone.com.br/pulse.php#" + params.Encode()
-	dir, err := os.MkdirTemp("", "NolvyaDeck-")
-	if err != nil {
-		return cfg, err
-	}
-	defer os.RemoveAll(dir)
-	image := filepath.Join(dir, "QR-Nolvya.png")
-	if err = qrcode.WriteFile(link, qrcode.Medium, 420, image); err != nil {
-		return cfg, err
-	}
-	if err = openShell(image, ""); err != nil {
-		fmt.Println("Não consegui exibir o QR. Digite M para parear com o código do painel.")
-	}
-	fmt.Printf("Escaneie o QR com o celular já conectado à sua conta Nolvya.\nReferência para comparar: %s\n", strings.ToUpper(fingerprint[:8]))
-	for time.Now().Before(expiry) {
-		fmt.Print("Depois de confirmar no celular, pressione Enter. [M] Código manual  [S] Sair: ")
-		if !reader.Scan() {
-			return cfg, errors.New("pareamento cancelado")
-		}
-		switch strings.ToLower(strings.TrimSpace(reader.Text())) {
-		case "m":
-			return pair(a, path, cfg, reader)
-		case "s":
-			return cfg, errors.New("pareamento cancelado")
-		case "":
-			if !time.Now().Before(expiry) {
-				break
-			}
-			next, _, err := verifyQR(a, path, cfg)
-			if err == nil {
-				return next, nil
-			}
-			fmt.Println(err)
-		}
-	}
-	return cfg, errors.New("QR vencido. Reabra o Companion para gerar outro")
-}
-
 func redeem(a api, path string, cfg config) (config, error) {
 	name := pcName()
 	result, code, err := a.call(context.Background(), cfg.Token, map[string]string{"op": "redeem", "code": cfg.Pending, "name": name})
@@ -355,194 +295,4 @@ func redeem(a api, path string, cfg config) (config, error) {
 	cfg.Paired = true
 	cfg.Pending = ""
 	return cfg, save(path, cfg)
-}
-
-func pair(a api, path string, cfg config, reader *bufio.Scanner) (config, error) {
-	fmt.Println("No Nolvya One, abra Ferramentas > Stream Deck > Conexão com o PC > Gerar código.")
-	fmt.Print("Cole o código aqui (ENTER vazio sai): ")
-	if !reader.Scan() {
-		return cfg, errors.New("pareamento cancelado")
-	}
-	cfg.Pending = strings.ToLower(strings.ReplaceAll(strings.TrimSpace(reader.Text()), "-", ""))
-	if cfg.Pending == "" {
-		return cfg, errors.New("pareamento cancelado")
-	}
-	if !pairingCode.MatchString(cfg.Pending) {
-		return cfg, errors.New("código inválido")
-	}
-	var err error
-	cfg.Token, err = newToken()
-	if err != nil {
-		return cfg, err
-	}
-	cfg.QRPending = false
-	cfg.Paired = false
-	if err := save(path, cfg); err != nil {
-		return cfg, err
-	}
-	return redeem(a, path, cfg)
-}
-
-func help() {
-	fmt.Println("[P] Pausar/retomar  [W] Sites HTTPS  [T] Atalhos de teclado")
-	fmt.Println("[A] Iniciar com o Windows  [D] Desativar início automático  [S] Sair")
-	fmt.Println("Pressione Enter depois da opção. Para desvincular, remova este PC no painel do Nolvya.")
-}
-
-func run() error {
-	name := syscall.StringToUTF16Ptr(`Local\NolvyaDeckCompanion-v1`)
-	mutex, _, merr := kernel.NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(name)))
-	if mutex == 0 {
-		return merr
-	}
-	defer kernel.NewProc("CloseHandle").Call(mutex)
-	if merr == syscall.Errno(183) {
-		return errors.New("o Companion já está aberto")
-	}
-	path, err := configPath()
-	if err != nil {
-		return err
-	}
-	startup := len(os.Args) == 2 && os.Args[1] == "--startup"
-	if startup {
-		w, _, _ := kernel.NewProc("GetConsoleWindow").Call()
-		if w != 0 {
-			user.NewProc("ShowWindow").Call(w, 6)
-		}
-	}
-	fmt.Println("Nolvya Deck Companion · Windows | versão de teste 0.1")
-	reader := bufio.NewScanner(os.Stdin)
-	a := newAPI()
-	cfg, err := readConfig(path)
-	if err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("não consegui ler o vínculo local: %w", err)
-	}
-	if cfg.Pending != "" {
-		cfg, err = redeem(a, path, cfg)
-		if err != nil {
-			fmt.Println(err)
-		}
-	}
-	if !cfg.Paired {
-		if startup {
-			return errors.New("abra o Companion manualmente para parear")
-		}
-		if cfg.QRPending {
-			next, code, probeErr := verifyQR(a, path, cfg)
-			if probeErr == nil {
-				cfg = next
-			} else if code != 404 {
-				return probeErr
-			}
-		}
-		if !cfg.Paired {
-			fmt.Print("[Enter] Abrir o QR no PC  [M] Usar código manual: ")
-			if !reader.Scan() {
-				return errors.New("pareamento cancelado")
-			}
-			if strings.EqualFold(strings.TrimSpace(reader.Text()), "m") {
-				cfg, err = pair(a, path, cfg, reader)
-			} else {
-				cfg, err = qrPair(a, path, cfg, reader)
-			}
-			if err != nil {
-				return err
-			}
-		}
-	}
-	fmt.Println("Este PC está vinculado. Discord, Bloco de Notas e Calculadora estão habilitados.")
-	fmt.Printf("Sites HTTPS: %t | Atalhos de teclado: %t\n", cfg.Web, cfg.Keys)
-	help()
-	controls := make(chan string)
-	go func() {
-		for reader.Scan() {
-			controls <- strings.ToLower(strings.TrimSpace(reader.Text()))
-		}
-		close(controls)
-	}()
-	timer := time.NewTimer(0)
-	defer timer.Stop()
-	paused, online := false, false
-	delay := 2 * time.Second
-	ctx := context.Background()
-	for {
-		select {
-		case cmd, ok := <-controls:
-			if !ok || cmd == "s" {
-				return nil
-			}
-			switch cmd {
-			case "p":
-				paused = !paused
-				if paused {
-					fmt.Println("Pausado neste PC.")
-				} else {
-					fmt.Println("Controle retomado.")
-				}
-			case "w", "t":
-				old := cfg
-				if cmd == "w" {
-					cfg.Web = !cfg.Web
-				} else {
-					cfg.Keys = !cfg.Keys
-				}
-				if err := save(path, cfg); err != nil {
-					fmt.Println("Não foi possível gravar:", err)
-					cfg = old
-				}
-				fmt.Printf("Sites HTTPS: %t | Atalhos de teclado: %t\n", cfg.Web, cfg.Keys)
-			case "a", "d":
-				if err := autorun(cmd == "a"); err != nil {
-					fmt.Println("Início com Windows:", err)
-				} else {
-					fmt.Printf("Início com Windows: %t\n", cmd == "a")
-				}
-			default:
-				help()
-			}
-		case <-timer.C:
-			if paused {
-				timer.Reset(2 * time.Second)
-				continue
-			}
-			start := time.Now()
-			res, code, err := a.call(ctx, cfg.Token, map[string]string{"op": "poll"})
-			if code == 401 {
-				_ = autorun(false)
-				if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-					return err
-				}
-				return errors.New("PC desvinculado. Abra de novo para parear")
-			}
-			if err != nil {
-				if online || delay == 2*time.Second {
-					fmt.Println("Sem conexão com a Nolvya. Reconectando automaticamente.")
-				}
-				online = false
-				delay = min(delay*2, 20*time.Second)
-				timer.Reset(delay)
-				continue
-			}
-			if !online {
-				fmt.Println("Conectado. Aguardando botões do Deck.")
-				online = true
-			}
-			if c := res.Command; c != nil && hexID.MatchString(c.ID) {
-				result := dispatch(cfg, *c, time.Since(start), launch)
-				_, _, _ = a.call(ctx, cfg.Token, map[string]string{"op": "ack", "id": c.ID, "result": result})
-			}
-			delay = 2 * time.Second
-			timer.Reset(delay)
-		}
-	}
-}
-
-func main() {
-	if err := run(); err != nil {
-		fmt.Println("Nolvya:", err)
-		if len(os.Args) == 1 {
-			fmt.Println("Pressione Enter para fechar.")
-			_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
-		}
-	}
 }

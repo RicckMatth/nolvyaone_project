@@ -12,6 +12,10 @@ try {
     if ($raw === false || strlen($raw) > 4096) respondJson(['message'=>'Dados muito grandes.'],413);
     $body = json_decode($raw,true,12,JSON_THROW_ON_ERROR);
     $op = $body['op'] ?? null;
+    if ($op === 'health') {
+        db()->query('SELECT 1 FROM pulse_deck_devices, pulse_deck_pairing, pulse_deck_commands LIMIT 0');
+        respondJson(['ready'=>true]);
+    }
     if (in_array($op,['redeem','probe','poll','ack'],true)) {
         deckCompanionClientHeader();
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
@@ -24,7 +28,13 @@ try {
     assertCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
     $pdo = db();
-    respondJson(deckCompanionBrowser($pdo,$uid,$op,$body,time()));
+    $result = deckCompanionBrowser($pdo,$uid,$op,$body,time());
+    if ($op === 'approve') {
+        initSession();
+        if (($_SESSION['next_deck_pair']['fingerprint'] ?? null) === ($body['fingerprint'] ?? null)) unset($_SESSION['next_deck_pair']);
+        session_write_close();
+    }
+    respondJson($result);
 } catch (DeckCompanionError $e) {
     if ($pdo && $pdo->inTransaction()) $pdo->rollBack();
     respondJson(['message'=>$e->getMessage()],$e->getCode());
