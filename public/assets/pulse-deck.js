@@ -13,7 +13,7 @@
  const page=()=>profile().pages.find(x=>x.id===pageId)||profile().pages[0];
  const root=()=>document.getElementById('nolvyaDeck');
  const mark=()=>{if(root())mount(root());syncCard();};
- const status=(s)=>{notice=s;const el=root()?.querySelector('.deck-notice');if(el)el.textContent=s;};
+ const status=(s)=>{notice=s;const el=root()?.querySelector('.deck-notice');if(el)el.textContent=s;const out=root()?.querySelector('.deck-stage-notice');if(wide&&out){out.textContent=s;setTimeout(()=>{if(out.textContent===s)out.textContent='';},3000);}};
  async function request(body) {
   const r=await fetch('/api/pulse-deck.php',{method:body?'POST':'GET',credentials:'same-origin',cache:'no-store',headers:body?{'Content-Type':'application/json','X-CSRF-Token':window.__PULSE__?.csrf||''}:{},body:body?JSON.stringify(body):undefined});
   const out=await r.json();if(!r.ok)throw Object.assign(new Error(out.message||'Falha no servidor.'),{status:r.status});return out;
@@ -90,9 +90,49 @@
    ${shortcut('wide',wide?'Restaurar tamanho do painel':'Expandir painel','aria-pressed="'+wide+'"')}
    ${shortcut('next','Próxima página',index===p.pages.length-1?'disabled':'')}</div>`;
  }
+ const landscape=matchMedia('(orientation: landscape) and (pointer: coarse)');
+ let dismissed=false, nativeActive=false, requesting=false;
+ function nativeScreen(){
+  if(requesting||document.fullscreenElement||!document.fullscreenEnabled)return;
+  requesting=true;
+  document.documentElement.requestFullscreen({navigationUI:'hide'}).then(()=>{
+   nativeActive=true;
+   if(!wide)leaveNative();
+  }).catch(()=>{}).finally(()=>{requesting=false;});
+ }
+ function leaveNative(){
+  if(nativeActive&&document.fullscreenElement){nativeActive=false;document.exitFullscreen().catch(()=>{});}
+ }
+ function present(el){
+  const dialog=el.querySelector('.deck-stage'), surface=el.querySelector('.deck-surface');
+  if(!dialog||!surface)return;
+  if(wide){
+   dialog.append(surface);
+   if(!dialog.open)dialog.showModal();
+   const first=surface.querySelector('.deck-key');
+   first?.focus({preventScroll:true});
+  }else if(dialog.open){
+   dialog.before(surface);dialog.close();
+  }
+  el.classList.toggle('deck-wide',wide);
+  const key=surface.querySelector('[data-deck=wide]');
+  if(key){const label=wide?'Restaurar tamanho do painel':'Expandir painel';key.title=label;key.setAttribute('aria-label',label);key.setAttribute('aria-pressed',String(wide));}
+ }
+ function setWide(on){
+  wide=on;dismissed=!on&&landscape.matches;
+  if(!on)leaveNative();
+  if(root())present(root());
+  if(on)nativeScreen();
+ }
+ landscape.addEventListener('change',()=>{dismissed=false;if(root()&&ready)setWide(landscape.matches);});
+ document.addEventListener('fullscreenchange',()=>{
+  if(nativeActive&&!document.fullscreenElement){nativeActive=false;setWide(false);}
+ });
+ document.addEventListener('cancel',e=>{if(e.target.matches('.deck-stage')){e.preventDefault();setWide(false);}},true);
  function mount(el){
   el.classList.toggle('deck-wide',wide);
   if(!ready){el.innerHTML='<section class="deck-wait"><h2>Stream Deck</h2><p>'+esc(error||'Carregando o painel da sua conta…')+'</p>'+(error?act('retry','Tentar novamente'):'')+'</section>';return;}
+  if(landscape.matches&&!dismissed&&!wide){wide=true;nativeScreen();}
   const p=profile(), g=page();
   el.dataset.theme=data.theme||'graphite';
   el.classList.toggle('deck-editing',editing);
@@ -112,19 +152,23 @@
     <div class="deck-toolbar"><div><span class="deck-eyebrow">${editing?'Modo editor':'Painel de controle'}</span><h2>${esc(g.name)}</h2></div>
     <label><span class="deck-sr">Perfil</span><select data-deck="profile">${data.profiles.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')}</select></label></div>
     <div class="deck-pages" aria-label="Páginas do painel">${p.pages.map(x=>act('page',x.name,'data-id="'+esc(x.id)+'" aria-pressed="'+(x.id===g.id)+'"')).join('')}</div>
-    <div class="deck-surface"><div class="deck-keys" aria-label="Botões de ${esc(g.name)}">${tiles}${editing&&g.keys.length<24?act('new-key','+ Novo botão'):''}</div>
-    ${!g.keys.length&&!editing?'<p class="deck-empty">Esta página está vazia. Use Editar painel para adicionar botões.</p>':''}${touchStrip(p,g)}</div>
+    <dialog class="deck-stage" aria-label="Stream Deck em tela cheia"></dialog><div class="deck-surface"><div class="deck-keys" aria-label="Botões de ${esc(g.name)}">${tiles}${editing&&g.keys.length<24?act('new-key','+ Novo botão'):''}</div>
+    ${!g.keys.length&&!editing?'<p class="deck-empty">Esta página está vazia. Use Editar painel para adicionar botões.</p>':''}${touchStrip(p,g)}${!data.touchBar?act('wide','Sair da tela cheia','data-stage-exit'):''}<output class="deck-stage-notice"></output></div>
     <div class="deck-result"><span class="deck-sync" role="status"></span>${act('retry','Tentar salvar de novo','hidden')}<p class="deck-notice" role="status">${esc(notice)}</p></div></section>
     <aside class="deck-info">${editing&&draftKey?editForm():''}
     <section><h3>Aparência</h3><div class="deck-themes" role="group" aria-label="Tema do painel">${themeOptions}</div><label class="deck-strip-setting"><input type="checkbox" data-deck="touch-bar" ${data.touchBar?'checked':''} ${conflict?'disabled':''}> Mostrar barra touch</label></section>
     ${editing?'<details class="deck-manager"><summary>Perfis e páginas</summary>'+manager+'</details>':''}
     <section><h3>Conexão com o PC</h3><p>O conector para Windows está em desenvolvimento. A navegação entre páginas já funciona aqui.</p>${installRow()}</section></aside></div>`;
-  formKind();updateStatus();
+  formKind();updateStatus();present(el);
  }
  function rerender(focus){mark();if(focus)root()?.querySelector(focus)?.focus({preventScroll:true});}
  function isWeb(value){try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}
  document.addEventListener('click',e=>{
-  const b=e.target.closest('button[data-deck]');if(!b)return;const a=b.dataset.deck;
+  const b=e.target.closest('button[data-deck]');if(!b)return;let a=b.dataset.deck;
+  if(wide&&b.closest('.deck-stage')){
+   if(a==='edit-key')a='run';
+   if(a!=='wide'&&a!=='edit')nativeScreen();
+  }
   if(a==='retry'){if(!ready)load();else{error='';flush();}return;}
   if(!ready)return;
   const g=page(), k=g.keys.find(x=>x.id===b.dataset.id);
@@ -134,7 +178,7 @@
    root().querySelectorAll('[data-deck=theme]').forEach(button=>button.setAttribute('aria-pressed',String(button===b)));
    save();return;
   }
-  if(a==='wide'){wide=!wide;rerender('[data-deck=wide]');return;}
+  if(a==='wide'){setWide(!wide);return;}
   if(a==='previous'||a==='next'){
    const pages=profile().pages, next=pages[pages.indexOf(g)+(a==='next'?1:-1)];
    if(next){pageId=next.id;draftKey=null;notice='';rerender('[data-deck=page][aria-pressed=true]');}
@@ -145,7 +189,7 @@
   if(conflict&&['edit-key','new-key','remove-key','move','remove-profile','remove-page'].includes(a)){status('O painel foi alterado em outra sessão. Copie as alterações desta aba antes de recarregar.');return;}
   if(a==='remove-profile'&&data.profiles.length>1&&confirm('Excluir este perfil e todos os seus botões?')){data.profiles=data.profiles.filter(x=>x.id!==profile().id);profileId=data.profiles[0].id;pageId=data.profiles[0].pages[0].id;draftKey=null;save();rerender('[data-deck=edit]');return;}
   if(a==='remove-page'&&profile().pages.length>1&&confirm('Excluir esta página e os atalhos que levam a ela?')){const p=profile();p.pages=p.pages.filter(x=>x.id!==g.id);for(const x of p.pages)x.keys=x.keys.filter(k=>k.kind!=='page'||k.target!==g.id);pageId=p.pages[0].id;draftKey=null;save();rerender('[data-deck=edit]');return;}
-  if(a==='edit'){editing=!editing;draftKey=null;rerender('[data-deck=edit]');return;}
+  if(a==='edit'){if(wide)setWide(false);editing=!editing;draftKey=null;rerender('[data-deck=edit]');return;}
   if(a==='edit-key'&&k||a==='new-key'){draftKey=k?{...k}:{label:'',kind:'web',target:'',color:'lime'};mark();document.querySelector('#deckKeyForm input')?.focus();return;}
   if(a==='cancel-key'){draftKey=null;rerender('[data-deck=edit]');return;}
   if(a==='remove-key'&&draftKey?.id){g.keys=g.keys.filter(x=>x.id!==draftKey.id);draftKey=null;save();rerender('[data-deck=edit]');return;}
@@ -169,8 +213,8 @@
   else{const g=page(), kind=String(fields.get('kind')), label=String(fields.get('label')).trim(), target=String(fields.get(kind==='page'?'route':'target')).trim();if(!label||!target||(kind==='web'&&!isWeb(target))||(kind==='app'&&!/^[a-zA-Z0-9_-]{1,64}$/.test(target))||(kind==='key'&&!/^[a-zA-Z0-9+ _.-]{1,64}$/.test(target)))return status('Revise o destino. Use uma URL HTTP/HTTPS ou um identificador de programa sem caminhos.');const current=g.keys.find(x=>x.id===draftKey?.id);if(!current&&g.keys.length>=24)return status('Limite de 24 botões por página.');const next={id:current?.id||id(),label,kind,target,color:fields.get('color')};if(current)Object.assign(current,next);else g.keys.push(next);draftKey=null;}
   notice='';save();rerender('[data-deck=edit]');
  });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wide&&root()){wide=false;rerender('[data-deck=wide]');}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wide&&root()){setWide(false);}});
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
  window.addEventListener('nolvya-install-change',()=>{const line=root()?.querySelector('.deck-info-line');if(line)line.outerHTML=installRow();});
- window.NolvyaDeck={load,card,pinned:()=>data.pinned,view:()=>'<div id="nolvyaDeck"></div>',afterRender(){if(root())mount(root());if(document.getElementById('deckToolCard'))syncCard();if(root()||document.getElementById('deckToolCard'))load();}};
+ window.NolvyaDeck={load,card,pinned:()=>data.pinned,view:()=>'<div id="nolvyaDeck"></div>',afterRender(){if(root())mount(root());else{wide=false;dismissed=false;leaveNative();}if(document.getElementById('deckToolCard'))syncCard();if(root()||document.getElementById('deckToolCard'))load();}};
 })();
