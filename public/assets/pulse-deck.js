@@ -1,6 +1,7 @@
 (() => {
  'use strict';
  const labels={web:'Abrir site no PC',app:'Abrir programa no PC',key:'Atalho de teclado',page:'Abrir página do Deck'};
+ const themes={graphite:'Grafite',paper:'Porcelana',ocean:'Oceano',studio:'Estúdio'};
  const colors={lime:'Lima',cyan:'Azul',violet:'Violeta',amber:'Âmbar',slate:'Cinza'};
  const paths={web:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a15 15 0 0 1 0 16m0-16a15 15 0 0 0 0 16"/>',app:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',key:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2m2 0h2m2 0h2m-9 4h8"/>',page:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8m-3-3 3 3-3 3"/>',deck:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'};
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -60,18 +61,64 @@
   if(!draftKey)return '';
   const k=draftKey;const options=(dict,cur)=>Object.entries(dict).map(([v,l])=>'<option value="'+esc(v)+'" '+(cur===v?'selected':'')+'>'+esc(l)+'</option>').join('');
   const pages=Object.fromEntries(profile().pages.filter(p=>p.id!==page().id).map(p=>[p.id,p.name]));
-  return '<form class="deck-form" id="deckKeyForm"><h3>'+(k.id?'Editar botão':'Novo botão')+'</h3><label>Nome<input name="label" required maxlength="40" value="'+esc(k.label)+'"></label><label>Ação<select name="kind">'+options(labels,k.kind)+'</select></label><label>Cor<select name="color">'+options(colors,k.color)+'</select></label><label data-deck-target="text">Destino / atalho<input name="target" maxlength="500" value="'+esc(k.kind==='page'?'':k.target)+'"></label><label data-deck-target="page">Página de destino<select name="route"><option value="">Selecione</option>'+options(pages,k.target)+'</select></label><div class="deck-form-actions"><button class="deck-btn deck-primary" type="submit">Salvar botão</button>'+act('cancel-key','Cancelar')+(k.id?act('remove-key','Excluir botão'):'')+'</div></form>';
+  return '<form class="deck-form" id="deckKeyForm"><h3>'+(k.id?'Editar botão':'Novo botão')+'</h3><div class="deck-preview"></div><label>Nome<input name="label" required maxlength="40" value="'+esc(k.label)+'"></label><label>Ação<select name="kind">'+options(labels,k.kind)+'</select></label><label>Cor<select name="color">'+options(colors,k.color)+'</select></label><label data-deck-target="text">Destino / atalho<input name="target" maxlength="500" value="'+esc(k.kind==='page'?'':k.target)+'"></label><label data-deck-target="page">Página de destino<select name="route"><option value="">Selecione</option>'+options(pages,k.target)+'</select></label><div class="deck-form-actions"><button class="deck-btn deck-primary" type="submit">Salvar botão</button>'+act('cancel-key','Cancelar')+(k.id?act('remove-key','Excluir botão'):'')+'</div></form>';
  }
+ function preview(f){
+  const pad=f.querySelector('.deck-preview');
+  pad.className='deck-preview deck-key deck-color-'+f.elements.color.value;
+  pad.innerHTML=svg(f.elements.kind.value)+'<strong>'+esc(f.elements.label.value||'Novo botão')+'</strong><small>'+esc(labels[f.elements.kind.value])+'</small>';
+ }
+ document.addEventListener('input',e=>{if(e.target.form?.id==='deckKeyForm')preview(e.target.form);});
  function formKind(){
   const f=document.getElementById('deckKeyForm');if(!f)return;
+  preview(f);
   const k=f.elements.kind.value, isPage=k==='page';f.querySelector('[data-deck-target=text]').hidden=isPage;f.querySelector('[data-deck-target=page]').hidden=!isPage;f.elements.target.required=!isPage;f.elements.route.required=isPage;
   f.elements.target.placeholder=k==='web'?'https://exemplo.com':k==='key'?'Ctrl+Shift+S':'Identificador, ex.: editor';
+ }
+ const stripIcons={
+  previous:'<path d="m14 5-7 7 7 7"/>',
+  next:'<path d="m10 5 7 7-7 7"/>',
+  edit:'<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  wide:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>'
+ };
+ function touchStrip(p,g){
+  const index=p.pages.indexOf(g);
+  const shortcut=(action,label,attrs='')=>`<button type="button" data-deck="${action}" aria-label="${label}" title="${label}" ${attrs}><svg viewBox="0 0 24 24" aria-hidden="true">${stripIcons[action]}</svg></button>`;
+  return `<div class="deck-strip" role="group" aria-label="Barra touch" ${data.touchBar?'':'hidden'}>
+   ${shortcut('previous','Página anterior',index===0?'disabled':'')}
+   ${shortcut('edit',editing?'Concluir edição do painel':'Ativar editor do painel','aria-pressed="'+editing+'"')}
+   ${shortcut('wide',wide?'Restaurar tamanho do painel':'Expandir painel','aria-pressed="'+wide+'"')}
+   ${shortcut('next','Próxima página',index===p.pages.length-1?'disabled':'')}</div>`;
  }
  function mount(el){
   el.classList.toggle('deck-wide',wide);
   if(!ready){el.innerHTML='<section class="deck-wait"><h2>Stream Deck</h2><p>'+esc(error||'Carregando o painel da sua conta…')+'</p>'+(error?act('retry','Tentar novamente'):'')+'</section>';return;}
   const p=profile(), g=page();
-  el.innerHTML='<header class="deck-hero"><div><span class="deck-eyebrow">NOLVYA ONE / FERRAMENTAS</span><h1>Stream Deck</h1><p>Monte no computador. Use no celular.</p></div><span class="deck-chip"><i></i> Windows ainda não conectado</span></header><div class="deck-layout"><section class="deck-console"><div class="deck-toolbar"><label><span class="deck-sr">Perfil</span><select data-deck="profile">'+data.profiles.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><div>'+act('edit',editing?'Concluir edição':'Editar painel','aria-pressed="'+editing+'"')+act('wide',wide?'Sair da tela cheia':'Tela cheia')+'</div></div><div class="deck-pages" aria-label="Páginas do painel">'+p.pages.map(x=>act('page',x.name,'data-id="'+esc(x.id)+'" aria-pressed="'+(x.id===g.id)+'"')).join('')+'</div><div class="deck-keys" aria-label="Botões de '+esc(g.name)+'">'+g.keys.map((k,i)=>'<div class="deck-cell"><button type="button" class="deck-key deck-color-'+(colors[k.color]?k.color:'slate')+'" data-deck="'+(editing?'edit-key':'run')+'" data-id="'+esc(k.id)+'">'+svg(k.kind)+'<strong>'+esc(k.label)+'</strong><small>'+esc(labels[k.kind])+'</small></button>'+(editing?'<div class="deck-reorder">'+act('move','←','data-step="-1" data-id="'+esc(k.id)+'" aria-label="Mover '+esc(k.label)+' para trás" '+(!i?'disabled':''))+act('move','→','data-step="1" data-id="'+esc(k.id)+'" aria-label="Mover '+esc(k.label)+' para frente" '+(i===g.keys.length-1?'disabled':''))+'</div>':'')+'</div>').join('')+(editing?'<div class="deck-cell">'+act('new-key','+ Novo botão','class-placeholder')+'</div>':'')+'</div>'+(!g.keys.length&&!editing?'<p class="deck-empty">Esta página está vazia. Use Editar painel para adicionar botões.</p>':'')+'<div class="deck-result"><span class="deck-sync" role="status"></span>'+act('retry','Tentar salvar de novo','hidden')+'<p class="deck-notice" role="status">'+esc(notice)+'</p></div></section><aside class="deck-info">'+(editing?'<form class="deck-create" id="deckAdd"><h3>Organizar painel</h3><label>Nome<input name="name" required maxlength="40"></label><div class="deck-form-actions"><button class="deck-btn" name="create" value="profile">Novo perfil</button><button class="deck-btn" name="create" value="page">Nova página</button><button class="deck-btn" name="create" value="rename-profile">Renomear perfil</button><button class="deck-btn" name="create" value="rename-page">Renomear página</button></div><div class="deck-form-actions">'+(data.profiles.length>1?act('remove-profile','Excluir perfil'):'')+(p.pages.length>1?act('remove-page','Excluir página'):'')+'</div></form>'+editForm():'')+'<section><span class="deck-eyebrow">GUIA RÁPIDO</span><h2>Seu computador</h2><p>O executável para Windows ainda está em desenvolvimento. Quando disponível, ele vai receber as ações depois de um pareamento único.</p><p>Por enquanto, você pode montar o painel e testar a navegação entre páginas. Ações do PC não são enviadas.</p>'+installRow()+'</section></aside></div>';
+  el.dataset.theme=data.theme||'graphite';
+  el.classList.toggle('deck-editing',editing);
+  const manager='<form class="deck-create" id="deckAdd"><label>Nome<input name="name" required maxlength="40"></label><div class="deck-form-actions"><button class="deck-btn" name="create" value="profile">Novo perfil</button><button class="deck-btn" name="create" value="page">Nova página</button><button class="deck-btn" name="create" value="rename-profile">Renomear perfil</button><button class="deck-btn" name="create" value="rename-page">Renomear página</button></div><div class="deck-form-actions">'+(data.profiles.length>1?act('remove-profile','Excluir perfil'):'')+(p.pages.length>1?act('remove-page','Excluir página'):'')+'</div></form>';
+  const themeOptions=Object.entries(themes).map(([key,name])=>
+   act('theme',name,'data-theme="'+key+'" aria-pressed="'+(el.dataset.theme===key)+'"')).join('');
+  const tiles=g.keys.map((k,i)=>{
+   const move=(step,name,disabled)=>act('move',step<0?'←':'→','data-step="'+step+'" data-id="'+esc(k.id)+'" aria-label="Mover '+esc(k.label)+' para '+name+'" '+(disabled?'disabled':''));
+   return `<div class="deck-cell"><button type="button" class="deck-key deck-color-${k.color}" data-deck="${editing?'edit-key':'run'}" data-id="${esc(k.id)}" ${editing?'aria-pressed="'+(draftKey?.id===k.id)+'"':''}>
+    <span class="deck-key-top">${svg(k.kind)}<b aria-hidden="true">${String(i+1).padStart(2,'0')}</b></span>
+    <strong>${esc(k.label)}</strong><small>${esc(labels[k.kind])}</small></button>
+    ${editing?'<div class="deck-reorder">'+move(-1,'trás',i===0)+move(1,'frente',i===g.keys.length-1)+'</div>':''}</div>`;
+  }).join('');
+  el.innerHTML=`<header class="deck-hero"><div><span class="deck-eyebrow">Ferramentas / Nolvya One</span><h1>Stream Deck</h1></div>
+   <div class="deck-controls">${act('wide',wide?'Sair da tela cheia':'Tela cheia')}${act('edit',editing?'Concluir edição':'Editar painel','aria-pressed="'+editing+'"')}</div></header>
+   <div class="deck-layout"><section class="deck-console">
+    <div class="deck-toolbar"><div><span class="deck-eyebrow">${editing?'Modo editor':'Painel de controle'}</span><h2>${esc(g.name)}</h2></div>
+    <label><span class="deck-sr">Perfil</span><select data-deck="profile">${data.profiles.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')}</select></label></div>
+    <div class="deck-pages" aria-label="Páginas do painel">${p.pages.map(x=>act('page',x.name,'data-id="'+esc(x.id)+'" aria-pressed="'+(x.id===g.id)+'"')).join('')}</div>
+    <div class="deck-surface"><div class="deck-keys" aria-label="Botões de ${esc(g.name)}">${tiles}${editing&&g.keys.length<24?act('new-key','+ Novo botão'):''}</div>
+    ${!g.keys.length&&!editing?'<p class="deck-empty">Esta página está vazia. Use Editar painel para adicionar botões.</p>':''}${touchStrip(p,g)}</div>
+    <div class="deck-result"><span class="deck-sync" role="status"></span>${act('retry','Tentar salvar de novo','hidden')}<p class="deck-notice" role="status">${esc(notice)}</p></div></section>
+    <aside class="deck-info">${editing&&draftKey?editForm():''}
+    <section><h3>Aparência</h3><div class="deck-themes" role="group" aria-label="Tema do painel">${themeOptions}</div><label class="deck-strip-setting"><input type="checkbox" data-deck="touch-bar" ${data.touchBar?'checked':''} ${conflict?'disabled':''}> Mostrar barra touch</label></section>
+    ${editing?'<details class="deck-manager"><summary>Perfis e páginas</summary>'+manager+'</details>':''}
+    <section><h3>Conexão com o PC</h3><p>O conector para Windows está em desenvolvimento. A navegação entre páginas já funciona aqui.</p>${installRow()}</section></aside></div>`;
   formKind();updateStatus();
  }
  function rerender(focus){mark();if(focus)root()?.querySelector(focus)?.focus({preventScroll:true});}
@@ -81,20 +128,35 @@
   if(a==='retry'){if(!ready)load();else{error='';flush();}return;}
   if(!ready)return;
   const g=page(), k=g.keys.find(x=>x.id===b.dataset.id);
+  if(a==='theme'){
+   if(conflict||!Object.hasOwn(themes,b.dataset.theme))return;
+   data.theme=b.dataset.theme;root().dataset.theme=data.theme;
+   root().querySelectorAll('[data-deck=theme]').forEach(button=>button.setAttribute('aria-pressed',String(button===b)));
+   save();return;
+  }
   if(a==='wide'){wide=!wide;rerender('[data-deck=wide]');return;}
+  if(a==='previous'||a==='next'){
+   const pages=profile().pages, next=pages[pages.indexOf(g)+(a==='next'?1:-1)];
+   if(next){pageId=next.id;draftKey=null;notice='';rerender('[data-deck=page][aria-pressed=true]');}
+   return;
+  }
   if(a==='page'){pageId=b.dataset.id;draftKey=null;notice='';rerender('[data-deck=page][aria-pressed=true]');return;}
   if(a==='run'&&k){if(k.kind==='page'&&profile().pages.some(p=>p.id===k.target)){pageId=k.target;notice='Página aberta.';rerender('[data-deck=page][aria-pressed=true]');}else status('O executável do Windows ainda não está disponível. Nenhum comando foi enviado.');return;}
   if(conflict&&['edit-key','new-key','remove-key','move','remove-profile','remove-page'].includes(a)){status('O painel foi alterado em outra sessão. Copie as alterações desta aba antes de recarregar.');return;}
   if(a==='remove-profile'&&data.profiles.length>1&&confirm('Excluir este perfil e todos os seus botões?')){data.profiles=data.profiles.filter(x=>x.id!==profile().id);profileId=data.profiles[0].id;pageId=data.profiles[0].pages[0].id;draftKey=null;save();rerender('[data-deck=edit]');return;}
   if(a==='remove-page'&&profile().pages.length>1&&confirm('Excluir esta página e os atalhos que levam a ela?')){const p=profile();p.pages=p.pages.filter(x=>x.id!==g.id);for(const x of p.pages)x.keys=x.keys.filter(k=>k.kind!=='page'||k.target!==g.id);pageId=p.pages[0].id;draftKey=null;save();rerender('[data-deck=edit]');return;}
   if(a==='edit'){editing=!editing;draftKey=null;rerender('[data-deck=edit]');return;}
-  if(a==='edit-key'&&k||a==='new-key'){draftKey=k?{...k}:{label:'',kind:'web',target:'',color:'lime'};rerender('#deckKeyForm input');return;}
+  if(a==='edit-key'&&k||a==='new-key'){draftKey=k?{...k}:{label:'',kind:'web',target:'',color:'lime'};mark();document.querySelector('#deckKeyForm input')?.focus();return;}
   if(a==='cancel-key'){draftKey=null;rerender('[data-deck=edit]');return;}
   if(a==='remove-key'&&draftKey?.id){g.keys=g.keys.filter(x=>x.id!==draftKey.id);draftKey=null;save();rerender('[data-deck=edit]');return;}
   if(a==='move'&&k){const i=g.keys.indexOf(k), j=i+Number(b.dataset.step);if(j>=0&&j<g.keys.length){[g.keys[i],g.keys[j]]=[g.keys[j],g.keys[i]];save();rerender('[data-deck=edit-key][data-id="'+k.id+'"]');}}
  });
  document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.matches('[data-deck=touch-bar]')){
+   if(conflict){t.checked=!!data.touchBar;return;}
+   data.touchBar=t.checked;root().querySelector('.deck-strip').hidden=!data.touchBar;save();
+  }
   if(t.matches('[data-deck=pin]')&&ready&&!conflict){data.pinned=t.checked;save();window.dispatchEvent(new Event('nolvya-deck-pin'));document.querySelector('[data-deck=pin]')?.focus({preventScroll:true});}
   if(t.matches('[data-deck=profile]')){profileId=t.value;pageId=profile().pages[0].id;draftKey=null;rerender('[data-deck=profile]');}
   if(t.matches('#deckKeyForm [name=kind]'))formKind();

@@ -52,9 +52,12 @@ const server=http.createServer(async (req,res)=>{
  await p.getByRole('button',{name:'Novo botão'}).click();
  await p.locator('#deckKeyForm input[name=label]').fill('Meu site');
  await p.locator('#deckKeyForm input[name=target]').fill('https://example.org');
+ assert.equal(await p.locator('.deck-preview strong').textContent(),'Meu site');
+ await p.getByRole('button',{name:'Oceano',exact:true}).click();
+ assert.equal(await p.locator('#deckKeyForm input[name=label]').inputValue(),'Meu site');
  await p.getByRole('button',{name:'Salvar botão'}).click();
  await p.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
- assert.ok(submitted);assert.equal(writes,2);
+ assert.ok(submitted);assert.ok(writes>=2);assert.equal(layout.theme,'ocean');
  await p.getByRole('button',{name:'Mover Meu site para trás'}).click();await p.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
  assert.equal(layout.profiles[0].pages[0].keys[3].label,'Meu site');
  for(const [width,height] of [[360,800],[390,844],[844,390],[768,1024],[1440,900],[1920,1080]]){
@@ -73,7 +76,30 @@ const server=http.createServer(async (req,res)=>{
  await p.getByRole('button',{name:'Novo botão'}).click();await p.locator('#deckKeyForm input[name=label]').fill('Rascunho');await p.locator('#deckKeyForm input[name=target]').fill('https://example.org');
  await p.getByRole('button',{name:'Salvar botão'}).click();await p.getByText('O painel foi alterado em outra sessão.').waitFor();await p.getByRole('button',{name:'Rascunho Abrir site no PC',exact:true}).waitFor();
  reject=false;await p.reload();await tools().click();await pin().uncheck();await p.waitForFunction(()=>document.querySelector('.deck-card-status').textContent==='');assert.equal(await shortcut().count(),0);
- await p.getByRole('button',{name:'Abrir Stream Deck'}).waitFor();
+ await p.getByRole('button',{name:'Abrir Stream Deck'}).click();
+ assert.equal(await p.getByRole('button',{name:'Oceano',exact:true}).getAttribute('aria-pressed'),'true');
+ await p.getByRole('button',{name:'Estúdio',exact:true}).click();
+ const toggle=p.getByLabel('Mostrar barra touch');
+ const strip=p.getByRole('group',{name:'Barra touch',exact:true});
+ await toggle.check();
+ assert.ok(await strip.getByRole('button',{name:'Página anterior'}).isDisabled());
+ await strip.getByRole('button',{name:'Próxima página'}).click();
+ await p.getByRole('heading',{name:'Foco',exact:true}).waitFor();
+ await strip.getByRole('button',{name:'Página anterior'}).click();
+ await strip.getByRole('button',{name:'Ativar editor do painel'}).click();
+ await p.getByRole('button',{name:'Novo botão',exact:false}).waitFor();
+ await strip.getByRole('button',{name:'Expandir painel'}).click();
+ await p.locator('#nolvyaDeck.deck-wide').waitFor();
+ await strip.getByRole('button',{name:'Restaurar tamanho do painel'}).click();
+ await p.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
+ assert.equal(layout.touchBar,true);assert.equal(layout.theme,'studio');
+ await p.reload();await tools().click();await p.getByRole('button',{name:'Abrir Stream Deck'}).click();
+ await strip.waitFor();assert.ok(await toggle.isChecked());
+ await p.setViewportSize({width:390,height:844});
+ assert.ok(await strip.evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+ await toggle.uncheck();await strip.waitFor({state:'hidden'});
+ await p.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
+ assert.equal(layout.touchBar,false);
  assert.deepEqual(errors,[]);
  console.log('Deck: integração Pulse, fixar/desafixar, persistência simulada, conflito, instalação simulada e seis dimensões OK.');
  }finally{await browser.close();server.close();}
