@@ -124,3 +124,9 @@ button.deck-key:active{transform:translateY(2px)}
 .deck-stage .deck-surface>[data-stage-exit]{display:block;align-self:center}
 .deck-stage-notice:not(:empty){position:absolute;bottom:64px;align-self:center;padding:7px 12px;background:var(--panel);border:1px solid var(--edge);border-radius:8px;font-size:12px;pointer-events:none}
 @media(orientation:portrait){#nolvyaDeck .deck-stage .deck-keys{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#nolvyaDeck .deck-pc-choice{display:grid;gap:.4rem;margin:.7rem 0;font-size:.85rem}
+#nolvyaDeck .deck-pc-choice select{max-width:100%;width:100%}
+#nolvyaDeck .deck-pair-code{margin:.75rem 0;padding:.7rem;border:1px solid currentColor;border-radius:.65rem;overflow-wrap:anywhere}
+#nolvyaDeck .deck-pair-code code{font-size:.95em;user-select:all}
+#nolvyaDeck .deck-pc-message:empty{display:none}

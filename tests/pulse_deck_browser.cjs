@@ -6,6 +6,9 @@ const {chromium}=require('playwright');
 const boot={name:'Conta de teste',csrf:'synthetic',registry:{active:'personal',spaces:[{id:'personal',type:'personal',access:'owner',revision:1,members:[],data:{version:2,tasks:[],projects:[],notes:[],goals:[],habits:[],transactions:[],accounts:[],budgets:[],reminders:[],occurrences:[],focus:[],files:[],trash:[],activity:[],favorites:[]}}]}};
 const shell=fs.readFileSync('resources/pulse-shell.html','utf8').replace('<!--PULSE_BOOT-->','<script>window.__PULSE__='+JSON.stringify(boot)+'</script>');
 let layout=null, revision=0, reject=false, writes=0, submitted=false;
+const companionDevice='a'.repeat(32), companionCommand='b'.repeat(32);
+const companionRequests=[];
+let companionDevices=[], companionResult='done';
 const server=http.createServer(async (req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  if(path==='/'){res.setHeader('Content-Type','text/html; charset=utf-8');return res.end(shell);}
@@ -18,6 +21,16 @@ const server=http.createServer(async (req,res)=>{
    layout=b.layout;revision++;writes++;
   }
   return res.end(JSON.stringify({revision,layout}));
+ }
+ if(path==='/api/deck-companion.php'){
+  res.setHeader('Content-Type','application/json');
+  let raw='';for await(const x of req)raw+=x;
+  const b=JSON.parse(raw);companionRequests.push([req.headers['x-csrf-token'],b]);
+  const ops={devices:()=>({devices:companionDevices}),code:()=>({code:'ABC123-DEF456-012345-6789AB'}),
+   approve:()=>{companionDevices=[{id:companionDevice,name:b.name,online:true}];return {id:companionDevice};},
+   run:()=>({id:companionCommand}),result:()=>({status:companionResult}),
+   revoke:()=>{companionDevices=[];return {ok:true};}};
+  return res.end(JSON.stringify(ops[b.op]()));
  }
  if(path==='/api/pulse.php'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(boot.registry));}
  if(/^\/(assets\/[a-z\d.-]+|manifest\.webmanifest|service-worker\.js)$/i.test(path)&&fs.existsSync('public'+path)){
@@ -48,8 +61,27 @@ const server=http.createServer(async (req,res)=>{
  await p.getByRole('button',{name:'Abrir Stream Deck'}).click();
  await p.getByRole('button',{name:'Abrir foco'}).click();
  await p.getByRole('button',{name:'Voltar ao início'}).click();
+ await p.getByRole('button',{name:'Gerar código'}).click();
+ await p.getByText('ABC123-DEF456-012345-6789AB',{exact:true}).waitFor();
  await p.getByRole('button',{name:'Pesquisar'}).click();
  assert.match(await p.locator('.deck-notice').textContent(),/Nenhum comando foi enviado/);
+ const pairPage=await context.newPage();
+ pairPage.setDefaultTimeout(7000);
+ await pairPage.goto(base+'/#deckCompanion='+('f'.repeat(64))+'&pc=Meu-PC&expires='+Math.floor(Date.now()/1000+300));
+ await pairPage.getByText('Vincular Meu-PC?',{exact:true}).waitFor();
+ assert.equal(await pairPage.evaluate(()=>location.hash),'');
+ await pairPage.getByRole('button',{name:'Confirmar vínculo'}).click();
+ await pairPage.getByText('Meu-PC · online',{exact:true}).waitFor({state:'attached'});
+ await pairPage.getByRole('button',{name:'Abrir editor'}).click();
+ await pairPage.getByText('Windows aceitou a ação: Abrir editor.',{exact:true}).waitFor();
+ assert.ok(companionRequests.some(([csrf,b])=>csrf==='synthetic'&&b.op==='run'&&b.device===companionDevice&&b.target==='editor'));
+ companionResult='declined';
+ await pairPage.getByRole('button',{name:/^Copiar/}).click();
+ await pairPage.getByText('A ação não está habilitada neste PC.',{exact:true}).waitFor();
+ pairPage.once('dialog',d=>d.accept());
+ await pairPage.getByRole('button',{name:'Desvincular PC'}).click();
+ await pairPage.getByText('Nenhum PC vinculado nesta conta.',{exact:true}).waitFor();
+ await pairPage.close();
  await p.getByRole('button',{name:'Editar painel'}).click();
  await p.getByRole('button',{name:'Novo botão'}).click();
  await p.locator('#deckKeyForm input[name=label]').fill('Meu site');
