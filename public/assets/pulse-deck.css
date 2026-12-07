@@ -149,3 +149,21 @@ button.deck-key:active{transform:translateY(2px)}
 #nolvyaDeck .deck-icon-settings p,#nolvyaDeck .deck-icon-settings small{margin:0}
 #nolvyaDeck .deck-icon-settings button{justify-self:start}
 #nolvyaDeck .deck-download-note{margin:.5rem 0 0}
+.deck-sliders{display:none}
+#nolvyaDeck[data-theme=carbon]{--ground:#000;--panel:#090909;--well:#000;--face:#080808;--edge:#303030;--ink:#eee;--sub:#aaa;--accent:#d6d6d6;--accent-ink:#000;background:#000;color-scheme:dark}
+[data-theme=carbon] .deck-surface{background:#000;box-shadow:none}
+[data-theme=carbon] .deck-keys{gap:var(--deck-gap,8px)!important}
+#nolvyaDeck[data-theme=carbon] .deck-key{background:linear-gradient(145deg,#181818,#000 60%);border:2px solid #252525;box-shadow:inset 1px 1px #555,0 3px 0 #000;aspect-ratio:1;align-items:center;justify-content:center;text-align:center;border-radius:10px;filter:brightness(var(--deck-light,1))}
+[data-theme=carbon] .deck-key-top{margin:0;align-self:center}
+[data-theme=carbon] .deck-key-top b{display:none}
+#nolvyaDeck[data-theme=carbon] .deck-key svg{width:var(--deck-icon,35px);height:var(--deck-icon,35px);background:#000;color:var(--key);padding:4px}
+[data-theme=carbon] .deck-key small{font-size:10px}
+[data-theme=carbon] .deck-strip{background:linear-gradient(110deg,#050505,#202020,#000);border-color:#191919}
+[data-theme=carbon] .deck-sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;flex:none;margin-top:10px;padding:12px;background:repeating-linear-gradient(135deg,#111 0 2px,#080808 2px 5px);border:1px solid #242424;border-radius:8px}
+.deck-sliders label{display:grid;gap:5px;color:#bbb;font-size:11px}
+#nolvyaDeck .deck-sliders input{width:100%;min-width:0;min-height:26px;margin:0;padding:0;accent-color:#aaa;cursor:ew-resize}
+.deck-themes [data-theme=carbon]::before{background:repeating-linear-gradient(135deg,#191919 0 2px,#000 2px 5px)}
+#nolvyaDeck[data-theme=carbon] .deck-stage{background:#000}
+#nolvyaDeck[data-theme=carbon] .deck-stage .deck-key{max-height:calc(100dvh - 175px)}
+#nolvyaDeck[data-theme=carbon] .deck-stage .deck-keys{grid-template-columns:repeat(4,minmax(0,min(23%,calc(100dvh - 175px))))}
+@media(orientation:portrait){#nolvyaDeck[data-theme=carbon] .deck-stage .deck-keys{grid-template-columns:repeat(2,minmax(0,1fr))}}
