@@ -74,3 +74,37 @@ button.deck-key:active{transform:translateY(2px)}
 @container(max-width:525px){.deck-keys{grid-template-columns:repeat(2,minmax(0,1fr))}.deck-key{min-height:115px}.deck-console{padding:12px}.deck-surface{padding:8px}.deck-hero{margin-bottom:15px}}
 @media(max-width:600px){.deck-card{grid-template-columns:auto minmax(0,1fr);gap:10px}.deck-card-actions{grid-column:1/-1;justify-items:stretch}.deck-card-actions label{min-height:40px}}
 @media(prefers-reduced-motion:reduce){button.deck-key{transition:none}}
+#nolvyaDeck[data-theme=studio] {
+ --ground:#191a1c; --panel:#242526; --well:#151618; --face:#0c1117;
+ --edge:#474a4f; --accent:#94dff4; --accent-ink:#14252a;
+}
+.deck-themes{grid-template-columns:repeat(2,minmax(0,1fr))}
+.deck-themes [data-theme=studio]::before{background:linear-gradient(115deg,#15171a 52%,#62c8e9 65%,#c360af 84%,#9271df)}
+[data-theme=studio] .deck-surface{background:linear-gradient(145deg,#303133,#202123);padding:clamp(12px,2vw,26px);box-shadow:inset 0 1px #ffffff27,0 3px 0 #101113}
+[data-theme=studio] .deck-keys{max-width:620px;margin-inline:auto;gap:clamp(10px,1.6vw,22px)}
+[data-theme=studio] .deck-key:not(.deck-preview){
+ position:relative;flex:none;align-items:center;justify-content:center;text-align:center;
+ min-height:0;aspect-ratio:1;padding:8px;gap:4px;border:3px solid #060708;border-radius:12%;
+ background:linear-gradient(145deg,#334858 -25%,#101c27 34%,#080d12 70%,#18252e);
+ box-shadow:inset 1px 1px 0 color-mix(in srgb,var(--key) 70%,#fff),inset -1px -2px 1px #586773,0 2px 3px #0009;
+}
+[data-theme=studio] .deck-key-top{align-self:center;margin:0}
+[data-theme=studio] .deck-key-top b{display:none}
+#nolvyaDeck[data-theme=studio] .deck-key-top svg{background:transparent;color:var(--key);padding:2px;width:clamp(22px,3vw,38px);height:auto;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--key) 28%,transparent))}
+[data-theme=studio] .deck-key strong{font-size:clamp(12px,1.2vw,16px)}
+[data-theme=studio] .deck-key small{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.deck-strip-setting{display:flex;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--edge);font-size:13px;cursor:pointer}
+#nolvyaDeck .deck-strip-setting input{min-height:0;width:17px;height:17px;accent-color:var(--accent)}
+.deck-strip{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));max-width:620px;
+ margin:18px auto 0;border:6px solid #101114;border-radius:9px;overflow:hidden;
+ background:linear-gradient(0deg,#13132544,transparent),
+ repeating-linear-gradient(112deg,transparent 0 14%,#fffb 15%,transparent 16% 17%,#1715314d 18%,transparent 22%),
+ linear-gradient(110deg,#85ba79 0%,#3fbacb 14%,#9878c9 24%,#e056a4 34%,#a34886 44%,#c89e63 54%,#363d73 64%,#3c8cbd 74%,#9485cb 84%,#76dce3 100%);
+ box-shadow:inset 0 2px 4px #0006,0 1px 0 #fff3;
+}
+.deck-strip button{border:0;border-radius:0;padding:6px;min-height:44px;color:white;background:transparent;display:grid;place-items:center;cursor:pointer}
+.deck-strip button:hover:not(:disabled),.deck-strip button[aria-pressed=true]{background:#11172550}
+.deck-strip button:disabled{opacity:.45;cursor:default}
+#nolvyaDeck .deck-strip svg{filter:drop-shadow(0 1px 2px #212032);stroke-width:2}
+#nolvyaDeck .deck-strip button:focus-visible{outline:2px solid white;outline-offset:-3px}

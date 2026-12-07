@@ -78,6 +78,28 @@ const server=http.createServer(async (req,res)=>{
  reject=false;await p.reload();await tools().click();await pin().uncheck();await p.waitForFunction(()=>document.querySelector('.deck-card-status').textContent==='');assert.equal(await shortcut().count(),0);
  await p.getByRole('button',{name:'Abrir Stream Deck'}).click();
  assert.equal(await p.getByRole('button',{name:'Oceano',exact:true}).getAttribute('aria-pressed'),'true');
+ await p.getByRole('button',{name:'Estúdio',exact:true}).click();
+ const toggle=p.getByLabel('Mostrar barra touch');
+ const strip=p.getByRole('group',{name:'Barra touch',exact:true});
+ await toggle.check();
+ assert.ok(await strip.getByRole('button',{name:'Página anterior'}).isDisabled());
+ await strip.getByRole('button',{name:'Próxima página'}).click();
+ await p.getByRole('heading',{name:'Foco',exact:true}).waitFor();
+ await strip.getByRole('button',{name:'Página anterior'}).click();
+ await strip.getByRole('button',{name:'Ativar editor do painel'}).click();
+ await p.getByRole('button',{name:'Novo botão',exact:false}).waitFor();
+ await strip.getByRole('button',{name:'Expandir painel'}).click();
+ await p.locator('#nolvyaDeck.deck-wide').waitFor();
+ await strip.getByRole('button',{name:'Restaurar tamanho do painel'}).click();
+ await p.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
+ assert.equal(layout.touchBar,true);assert.equal(layout.theme,'studio');
+ await p.reload();await tools().click();await p.getByRole('button',{name:'Abrir Stream Deck'}).click();
+ await strip.waitFor();assert.ok(await toggle.isChecked());
+ await p.setViewportSize({width:390,height:844});
+ assert.ok(await strip.evaluate(el=>el.getBoundingClientRect().right<=innerWidth));
+ await toggle.uncheck();await strip.waitFor({state:'hidden'});
+ await p.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
+ assert.equal(layout.touchBar,false);
  assert.deepEqual(errors,[]);
  console.log('Deck: integração Pulse, fixar/desafixar, persistência simulada, conflito, instalação simulada e seis dimensões OK.');
  }finally{await browser.close();server.close();}

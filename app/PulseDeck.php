@@ -72,10 +72,14 @@ function deckLayout(mixed $layout): array
     }
     $result = ['pinned'=>$layout['pinned'], 'profiles'=>$profiles];
     if (array_key_exists('theme', $layout)) {
-        if (!in_array($layout['theme'], ['graphite', 'paper', 'ocean'], true)) {
+        if (!in_array($layout['theme'], ['graphite', 'paper', 'ocean', 'studio'], true)) {
             throw new InvalidArgumentException('Tema inválido.');
         }
         $result['theme'] = $layout['theme'];
+    }
+    if (array_key_exists('touchBar', $layout)) {
+        if (!is_bool($layout['touchBar'])) throw new InvalidArgumentException('Opção de barra touch inválida.');
+        $result['touchBar'] = $layout['touchBar'];
     }
     return $result;
 }

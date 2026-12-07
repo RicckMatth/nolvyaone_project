@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const labels={web:'Abrir site no PC',app:'Abrir programa no PC',key:'Atalho de teclado',page:'Abrir página do Deck'};
- const themes={graphite:'Grafite',paper:'Porcelana',ocean:'Oceano'};
+ const themes={graphite:'Grafite',paper:'Porcelana',ocean:'Oceano',studio:'Estúdio'};
  const colors={lime:'Lima',cyan:'Azul',violet:'Violeta',amber:'Âmbar',slate:'Cinza'};
  const paths={web:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a15 15 0 0 1 0 16m0-16a15 15 0 0 0 0 16"/>',app:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',key:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2m2 0h2m2 0h2m-9 4h8"/>',page:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8m-3-3 3 3-3 3"/>',deck:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'};
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -75,6 +75,21 @@
   const k=f.elements.kind.value, isPage=k==='page';f.querySelector('[data-deck-target=text]').hidden=isPage;f.querySelector('[data-deck-target=page]').hidden=!isPage;f.elements.target.required=!isPage;f.elements.route.required=isPage;
   f.elements.target.placeholder=k==='web'?'https://exemplo.com':k==='key'?'Ctrl+Shift+S':'Identificador, ex.: editor';
  }
+ const stripIcons={
+  previous:'<path d="m14 5-7 7 7 7"/>',
+  next:'<path d="m10 5 7 7-7 7"/>',
+  edit:'<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  wide:'<path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/>'
+ };
+ function touchStrip(p,g){
+  const index=p.pages.indexOf(g);
+  const shortcut=(action,label,attrs='')=>`<button type="button" data-deck="${action}" aria-label="${label}" title="${label}" ${attrs}><svg viewBox="0 0 24 24" aria-hidden="true">${stripIcons[action]}</svg></button>`;
+  return `<div class="deck-strip" role="group" aria-label="Barra touch" ${data.touchBar?'':'hidden'}>
+   ${shortcut('previous','Página anterior',index===0?'disabled':'')}
+   ${shortcut('edit',editing?'Concluir edição do painel':'Ativar editor do painel','aria-pressed="'+editing+'"')}
+   ${shortcut('wide',wide?'Restaurar tamanho do painel':'Expandir painel','aria-pressed="'+wide+'"')}
+   ${shortcut('next','Próxima página',index===p.pages.length-1?'disabled':'')}</div>`;
+ }
  function mount(el){
   el.classList.toggle('deck-wide',wide);
   if(!ready){el.innerHTML='<section class="deck-wait"><h2>Stream Deck</h2><p>'+esc(error||'Carregando o painel da sua conta…')+'</p>'+(error?act('retry','Tentar novamente'):'')+'</section>';return;}
@@ -98,10 +113,10 @@
     <label><span class="deck-sr">Perfil</span><select data-deck="profile">${data.profiles.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===p.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')}</select></label></div>
     <div class="deck-pages" aria-label="Páginas do painel">${p.pages.map(x=>act('page',x.name,'data-id="'+esc(x.id)+'" aria-pressed="'+(x.id===g.id)+'"')).join('')}</div>
     <div class="deck-surface"><div class="deck-keys" aria-label="Botões de ${esc(g.name)}">${tiles}${editing&&g.keys.length<24?act('new-key','+ Novo botão'):''}</div>
-    ${!g.keys.length&&!editing?'<p class="deck-empty">Esta página está vazia. Use Editar painel para adicionar botões.</p>':''}</div>
+    ${!g.keys.length&&!editing?'<p class="deck-empty">Esta página está vazia. Use Editar painel para adicionar botões.</p>':''}${touchStrip(p,g)}</div>
     <div class="deck-result"><span class="deck-sync" role="status"></span>${act('retry','Tentar salvar de novo','hidden')}<p class="deck-notice" role="status">${esc(notice)}</p></div></section>
     <aside class="deck-info">${editing&&draftKey?editForm():''}
-    <section><h3>Aparência</h3><div class="deck-themes" role="group" aria-label="Tema do painel">${themeOptions}</div></section>
+    <section><h3>Aparência</h3><div class="deck-themes" role="group" aria-label="Tema do painel">${themeOptions}</div><label class="deck-strip-setting"><input type="checkbox" data-deck="touch-bar" ${data.touchBar?'checked':''} ${conflict?'disabled':''}> Mostrar barra touch</label></section>
     ${editing?'<details class="deck-manager"><summary>Perfis e páginas</summary>'+manager+'</details>':''}
     <section><h3>Conexão com o PC</h3><p>O conector para Windows está em desenvolvimento. A navegação entre páginas já funciona aqui.</p>${installRow()}</section></aside></div>`;
   formKind();updateStatus();
@@ -120,6 +135,11 @@
    save();return;
   }
   if(a==='wide'){wide=!wide;rerender('[data-deck=wide]');return;}
+  if(a==='previous'||a==='next'){
+   const pages=profile().pages, next=pages[pages.indexOf(g)+(a==='next'?1:-1)];
+   if(next){pageId=next.id;draftKey=null;notice='';rerender('[data-deck=page][aria-pressed=true]');}
+   return;
+  }
   if(a==='page'){pageId=b.dataset.id;draftKey=null;notice='';rerender('[data-deck=page][aria-pressed=true]');return;}
   if(a==='run'&&k){if(k.kind==='page'&&profile().pages.some(p=>p.id===k.target)){pageId=k.target;notice='Página aberta.';rerender('[data-deck=page][aria-pressed=true]');}else status('O executável do Windows ainda não está disponível. Nenhum comando foi enviado.');return;}
   if(conflict&&['edit-key','new-key','remove-key','move','remove-profile','remove-page'].includes(a)){status('O painel foi alterado em outra sessão. Copie as alterações desta aba antes de recarregar.');return;}
@@ -133,6 +153,10 @@
  });
  document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.matches('[data-deck=touch-bar]')){
+   if(conflict){t.checked=!!data.touchBar;return;}
+   data.touchBar=t.checked;root().querySelector('.deck-strip').hidden=!data.touchBar;save();
+  }
   if(t.matches('[data-deck=pin]')&&ready&&!conflict){data.pinned=t.checked;save();window.dispatchEvent(new Event('nolvya-deck-pin'));document.querySelector('[data-deck=pin]')?.focus({preventScroll:true});}
   if(t.matches('[data-deck=profile]')){profileId=t.value;pageId=profile().pages[0].id;draftKey=null;rerender('[data-deck=profile]');}
   if(t.matches('#deckKeyForm [name=kind]'))formKind();

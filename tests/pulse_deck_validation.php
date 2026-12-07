@@ -9,10 +9,14 @@ $input = ['pinned'=>true,'profiles'=>[['id'=>'work','name'=>'Foco','pages'=>[
     ['id'=>'secondary','name'=>'Segunda','keys'=>[]],
 ]]]];
 if (deckLayout($input) !== $input) throw new RuntimeException('Layout válido mudou.');
-foreach (['graphite', 'paper', 'ocean'] as $theme) {
+foreach (['graphite', 'paper', 'ocean', 'studio'] as $theme) {
     if (deckLayout($input + ['theme'=>$theme])['theme'] !== $theme) throw new RuntimeException('Tema perdido.');
 }
+foreach ([true, false] as $enabled) {
+    if (deckLayout($input + ['touchBar'=>$enabled])['touchBar'] !== $enabled) throw new RuntimeException('Barra touch perdida.');
+}
 $invalid = [
+    function ($x) {$x['touchBar']='false';return $x;},
     function ($x) {$x['theme']='invalid';return $x;},
     function ($x) {$x['profiles'][0]['pages'][0]['keys'][0]['target']='javascript:alert(1)';return $x;},
     function ($x) {$x['profiles'][0]['pages'][0]['keys'][0]['target']='https://user:secret@example.org/';return $x;},
