@@ -8,21 +8,22 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') respondJson(['message'=>'Mét
 if (strtolower(trim(explode(';',$_SERVER['CONTENT_TYPE'] ?? '')[0])) !== 'application/json') respondJson(['message'=>'Use JSON.'],415);
 $pdo = null;
 try {
-    $raw = file_get_contents('php://input',false,null,0,4097);
-    if ($raw === false || strlen($raw) > 4096) respondJson(['message'=>'Dados muito grandes.'],413);
+    $raw = file_get_contents('php://input',false,null,0,262145);
+    if ($raw === false || strlen($raw) > 262144) respondJson(['message'=>'Dados muito grandes.'],413);
     $body = json_decode($raw,true,12,JSON_THROW_ON_ERROR);
     $op = $body['op'] ?? null;
+    if ($op !== 'inventory_sync' && strlen($raw) > 32768) respondJson(['message'=>'Dados muito grandes.'],413);
     if ($op === 'health') {
         db()->query('SELECT 1 FROM pulse_deck_devices, pulse_deck_pairing, pulse_deck_commands LIMIT 0');
         respondJson(['ready'=>true]);
     }
-    if (in_array($op,['redeem','probe','poll','ack'],true)) {
+    if (in_array($op,['redeem','probe','poll','ack','catalog_sync','inventory_sync'],true)) {
         deckCompanionClientHeader();
         if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
         $pdo = db();
         respondJson(deckCompanionDevice($pdo,$op,$body,time()));
     }
-    if (!in_array($op,['devices','code','approve','revoke','run','result'],true)) respondJson(['message'=>'Operação inválida.'],422);
+    if (!in_array($op,['devices','code','approve','revoke','run','result','catalog'],true)) respondJson(['message'=>'Operação inválida.'],422);
     initSession();
     $uid = requireUser();
     assertCsrf($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);

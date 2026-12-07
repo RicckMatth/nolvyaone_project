@@ -130,3 +130,22 @@ button.deck-key:active{transform:translateY(2px)}
 #nolvyaDeck .deck-pair-code{margin:.75rem 0;padding:.7rem;border:1px solid currentColor;border-radius:.65rem;overflow-wrap:anywhere}
 #nolvyaDeck .deck-pair-code code{font-size:.95em;user-select:all}
 #nolvyaDeck .deck-pc-message:empty{display:none}
+#nolvyaDeck .deck-link-icon{width:1.55rem;height:1.55rem;object-fit:contain;border-radius:.28rem}
+#nolvyaDeck .deck-link-icon:not([hidden])+svg{display:none}
+#nolvyaDeck .deck-catalog-results{margin-top:.75rem}
+#nolvyaDeck .deck-catalog-pc{padding:.65rem 0;border-top:1px solid currentColor}
+#nolvyaDeck .deck-catalog-pc>small{padding-left:.55rem;opacity:.72}
+#nolvyaDeck .deck-catalog-item{display:grid;grid-template-columns:1.65rem minmax(0,1fr) auto;align-items:center;gap:.45rem;padding:.5rem 0;overflow-wrap:anywhere}
+#nolvyaDeck .deck-catalog-icon svg{width:1.3rem;height:1.3rem}
+@media(max-width:420px){#nolvyaDeck .deck-catalog-item{grid-template-columns:1.65rem minmax(0,1fr)}#nolvyaDeck .deck-catalog-item button{grid-column:2;justify-self:start}}
+#nolvyaDeck .deck-catalog-search{display:grid;gap:.35rem;margin:.75rem 0 .25rem;font-size:.8rem;font-weight:650}
+#nolvyaDeck .deck-catalog-search input{width:100%;min-width:0}
+#nolvyaDeck .deck-catalog-list{max-height:min(48vh,22rem);overflow:auto;overscroll-behavior:contain}
+#nolvyaDeck .deck-catalog-item{border-bottom:1px solid color-mix(in srgb,currentColor 16%,transparent)}
+#nolvyaDeck .deck-catalog-item strong,#nolvyaDeck .deck-catalog-item small{display:block}
+#nolvyaDeck .deck-catalog-item small,#nolvyaDeck .deck-icon-help,#nolvyaDeck .deck-download-note{opacity:.78;font-size:.78rem}
+#nolvyaDeck .deck-icon-settings{display:grid;gap:.55rem;margin:0;padding:.65rem;border:1px solid color-mix(in srgb,currentColor 24%,transparent);border-radius:.6rem;min-width:0}
+#nolvyaDeck .deck-icon-settings legend{font-weight:700;padding:0 .3rem}
+#nolvyaDeck .deck-icon-settings p,#nolvyaDeck .deck-icon-settings small{margin:0}
+#nolvyaDeck .deck-icon-settings button{justify-self:start}
+#nolvyaDeck .deck-download-note{margin:.5rem 0 0}

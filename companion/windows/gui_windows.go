@@ -69,14 +69,25 @@ var (
 )
 
 type operResult struct {
-	kind    string
-	api     apiResponse
-	cfg     config
-	code    int
-	err     error
-	elapsed time.Duration
+	apps       map[string]programChoice
+	generation uint64
+	kind       string
+	api        apiResponse
+	cfg        config
+	code       int
+	err        error
+	elapsed    time.Duration
 }
 type deckUI struct {
+	buttonFont, inputBrush               uintptr
+	sawCustomButton, smokeOK             bool
+	apps                                 map[string]programChoice
+	inventoryNext                        time.Time
+	inventoryGeneration                  uint64
+	tray                                 *companionTray
+	editor                               editorState
+	catalogDirty                         bool
+	catalogNext                          time.Time
 	h, instance, edit                    uintptr
 	controls                             map[int]uintptr
 	font, heading, small, mono           uintptr
@@ -99,7 +110,7 @@ func rgb(r, g, b uintptr) uintptr { return r | (g << 8) | (b << 16) }
 func (u *deckUI) px(n int) int32  { return int32(n * u.scale / 96) }
 func (u *deckUI) modify(s string) { u.status = s; user.NewProc("InvalidateRect").Call(u.h, 0, 0) }
 func (u *deckUI) button(id, x, y, w, h int, label string) uintptr {
-	return u.create("BUTTON", label, 0x40010000, id, x, y, w, h)
+	return u.create("BUTTON", label, 0x4001000B, id, x, y, w, h)
 }
 func (u *deckUI) create(class, title string, style uintptr, id, x, y, w, h int) uintptr {
 	c, n := pstr(class), pstr(title)
@@ -137,32 +148,62 @@ func (u *deckUI) fontAt(size, weight int) uintptr {
 	return f
 }
 func (u *deckUI) configure() {
-	u.font, u.heading, u.small, u.mono = u.fontAt(16, 500), u.fontAt(32, 700), u.fontAt(13, 650), u.fontAt(20, 700)
+	u.font, u.heading, u.small, u.mono = u.fontAt(15, 500), u.fontAt(39, 700), u.fontAt(12, 650), u.fontAt(24, 700)
+	u.buttonFont = u.fontAt(14, 600)
+	u.inputBrush, _, _ = gdi.NewProc("CreateSolidBrush").Call(rgb(21, 29, 27))
 	u.controls = map[int]uintptr{
-		idNew:     u.button(idNew, 278, 327, 139, 35, "Gerar QR"),
-		idAgain:   u.button(idAgain, 426, 327, 150, 35, "Verificar servidor"),
-		idManual:  u.button(idManual, 426, 389, 150, 34, "Vincular com código"),
-		idWeb:     u.button(idWeb, 30, 313, 165, 38, "Sites HTTPS: desligados"),
-		idKeys:    u.button(idKeys, 208, 313, 173, 38, "Atalhos: desligados"),
-		idPause:   u.button(idPause, 393, 313, 183, 38, "Pausar conexão"),
-		idStart:   u.button(idStart, 30, 370, 165, 35, "Iniciar com o Windows"),
-		idUnstart: u.button(idUnstart, 208, 370, 173, 35, "Não iniciar com o Windows"),
-		idHelp:    u.button(idHelp, 393, 370, 183, 35, "Abrir Nolvya"),
+		idNew:       u.button(idNew, 278, 327, 139, 35, "Gerar QR"),
+		idAgain:     u.button(idAgain, 426, 327, 150, 35, "Verificar servidor"),
+		idManual:    u.button(idManual, 426, 389, 150, 34, "Vincular com código"),
+		idWeb:       u.button(idWeb, 30, 313, 165, 38, "Sites HTTPS: desligados"),
+		idKeys:      u.button(idKeys, 208, 313, 173, 38, "Atalhos: desligados"),
+		idPause:     u.button(idPause, 393, 313, 183, 38, "Pausar conexão"),
+		idStart:     u.button(idStart, 30, 367, 165, 35, "Início automático"),
+		idUnstart:   u.button(idUnstart, 208, 367, 173, 35, "Desativar início"),
+		idHelp:      u.button(idHelp, 393, 370, 183, 35, "Abrir Nolvya"),
+		idEditor:    u.button(idEditor, 405, 86, 171, 41, "Editar atalhos"),
+		idInstall:   u.button(idInstall, 405, 36, 171, 36, "Instalar no Windows"),
+		idInventory: u.button(idInventory, 31, 414, 546, 40, "Compartilhar apps do Windows"),
 	}
 	u.edit = u.create("EDIT", "", 0x40810080, 110, 278, 389, 139, 34)
 	user.NewProc("SendMessageW").Call(u.edit, 0x00C5, 32, 0)
 	hint := pstr("Código manual")
 	user.NewProc("SendMessageW").Call(u.edit, 0x1501, 1, ptr(hint))
 	runtime.KeepAlive(hint)
+	u.editorControls()
 	u.adjust()
 }
 func (u *deckUI) adjust() {
 	for id, h := range u.controls {
 		link := id == idAgain || id == idNew || id == idManual
-		u.show(h, link != u.cfg.Paired)
+		visible := link != u.cfg.Paired && !u.editor.open
+		if id == idInstall {
+			visible = !u.editor.open
+		}
+		if id == idEditor {
+			visible = u.cfg.Paired
+		}
+		u.show(h, visible)
 		u.enable(h, (!u.busy || !link) && (!link || u.healthy || id == idAgain))
 	}
 	u.show(u.edit, !u.cfg.Paired)
+	u.adjustEditor()
+	if u.editor.open {
+		setText(u.controls[idEditor], "Voltar à conexão")
+	} else {
+		setText(u.controls[idEditor], "Editar atalhos")
+	}
+	if companionInstalled() {
+		setText(u.controls[idInstall], "Instalação / atualizar")
+	}
+	if u.cfg.ShareInventory {
+		setText(u.controls[idInventory], "Apps do Windows compartilhados  ·  Desativar")
+	} else {
+		setText(u.controls[idInventory], "Compartilhar apps do Windows")
+	}
+	if u.tray != nil {
+		u.tray.refreshStatus()
+	}
 	u.enable(u.edit, !u.busy && u.healthy)
 	if u.cfg.Web {
 		setText(u.controls[idWeb], "Sites HTTPS: ligados")
@@ -205,21 +246,25 @@ func (u *deckUI) draw() {
 	var ps paintStruct
 	hdc, _, _ := user.NewProc("BeginPaint").Call(u.h, uintptr(unsafe.Pointer(&ps)))
 	defer user.NewProc("EndPaint").Call(u.h, uintptr(unsafe.Pointer(&ps)))
-	bg, card, line := rgb(16, 22, 19), rgb(25, 36, 30), rgb(53, 75, 62)
+	bg, card, line := rgb(13, 19, 18), rgb(23, 31, 29), rgb(49, 63, 56)
 	accent, bright, subtle := rgb(184, 248, 154), rgb(239, 246, 240), rgb(176, 197, 183)
-	u.fill(hdc, 0, 0, 630, 530, bg)
-	u.fill(hdc, 30, 29, 38, 38, accent)
+	u.fill(hdc, 0, 0, 630, 570, bg)
+	u.fill(hdc, 0, 0, 630, 3, accent)
+	u.panel(hdc, 29, 29, 40, 40, 11, accent, accent)
 	for i := 0; i < 2; i++ {
 		for j := 0; j < 2; j++ {
 			u.fill(hdc, 39+i*12, 38+j*12, 8, 8, bg)
 		}
 	}
-	u.write(hdc, 82, 34, 340, 24, "NOLVYA ONE   /   STREAM DECK", u.small, accent)
-	u.write(hdc, 30, 80, 550, 42, "Deck Companion", u.heading, bright)
-	u.write(hdc, 30, 123, 550, 26, "O Nolvya do seu celular conectado ao Windows.", u.font, subtle)
+	u.write(hdc, 82, 34, 298, 20, "NOLVYA ONE", u.small, accent)
+	u.write(hdc, 82, 51, 298, 20, "CONTROLE DO WINDOWS", u.small, subtle)
+	u.write(hdc, 29, 82, 368, 51, "Deck Companion", u.heading, bright)
+	u.write(hdc, 31, 130, 546, 24, "Use o Stream Deck para abrir apps e controlar este PC.", u.font, subtle)
 	u.fill(hdc, 30, 158, 546, 1, line)
-	if !u.cfg.Paired {
-		u.fill(hdc, 30, 179, 224, 245, card)
+	if u.editor.open {
+		u.drawEditor(hdc)
+	} else if !u.cfg.Paired {
+		u.panel(hdc, 30, 179, 224, 245, 18, card, line)
 		if len(u.bitmap) > 0 {
 			u.fill(hdc, 42, 188, 200, 200, rgb(255, 255, 255))
 			n := len(u.bitmap)
@@ -258,19 +303,21 @@ func (u *deckUI) draw() {
 		u.write(hdc, 278, 292, 298, 28, ref, u.mono, bright)
 		u.write(hdc, 278, 368, 298, 22, "OU USE O CÓDIGO GERADO NO NOLVYA", u.small, subtle)
 	} else {
-		u.fill(hdc, 30, 179, 546, 113, card)
+		u.panel(hdc, 30, 178, 546, 113, 18, card, line)
 		tag := "PRONTO PARA RECONECTAR"
 		if u.paused {
 			tag = "CONEXÃO PAUSADA"
 		} else if u.online {
 			tag = "PC ONLINE"
 		}
-		u.write(hdc, 48, 192, 490, 24, tag, u.small, accent)
+		u.fill(hdc, 49, 198, 7, 7, accent)
+		u.write(hdc, 65, 192, 469, 24, tag, u.small, accent)
 		u.write(hdc, 48, 218, 490, 29, pcName(), u.mono, bright)
-		u.write(hdc, 48, 253, 490, 28, "No celular: Ferramentas → Stream Deck → Discord", u.font, subtle)
+		u.write(hdc, 48, 253, 490, 24, "No Nolvya: Ferramentas  ›  Stream Deck", u.font, subtle)
 	}
-	u.fill(hdc, 30, 441, 546, 1, line)
-	u.write(hdc, 30, 453, 546, 57, u.status, u.font, subtle)
+	u.fill(hdc, 30, 474, 546, 1, line)
+	u.write(hdc, 31, 486, 545, 17, "STATUS DO COMPANION", u.small, accent)
+	u.write(hdc, 31, 506, 545, 43, u.status, u.font, subtle)
 }
 func (u *deckUI) launchOp(kind string, f func() operResult) {
 	if u.busy {
@@ -385,7 +432,11 @@ func (u *deckUI) resultReady(r operResult) {
 				break
 			}
 			u.cfg = config{}
+			u.editor.open = false
+			u.catalogDirty = false
 			u.online, u.healthy, u.paused = false, false, false
+			u.apps = nil
+			u.inventoryGeneration++
 			u.modify("Este PC foi desvinculado. Use Verificar servidor para parear novamente.")
 		} else if r.err != nil {
 			u.online = false
@@ -399,7 +450,14 @@ func (u *deckUI) resultReady(r operResult) {
 			}
 			u.online = true
 			if c := r.api.Command; c != nil && hexID.MatchString(c.ID) {
-				outcome := dispatch(u.cfg, *c, r.elapsed, launch)
+				outcome := ""
+				if c.Kind == "winapp" {
+					outcome = dispatchInventory(u.cfg.ShareInventory, u.apps, *c, r.elapsed+500*time.Millisecond, launchInventory)
+				} else if c.Kind == "native" {
+					outcome = dispatchLocal(u.cfg, *c, r.elapsed+500*time.Millisecond, launchLocal)
+				} else {
+					outcome = dispatch(u.cfg, *c, r.elapsed+500*time.Millisecond, launch)
+				}
 				label := map[string]string{"done": "Ação aceita pelo Windows.", "declined": "Ação não permitida neste PC.", "failed": "O Windows não conseguiu executar a ação."}
 				u.modify(label[outcome])
 				token := u.cfg.Token
@@ -408,6 +466,20 @@ func (u *deckUI) resultReady(r operResult) {
 					return operResult{err: err}
 				})
 			}
+		}
+	case "inventory":
+		u.inventoryResult(r)
+	case "catalog":
+		if r.err != nil || !r.api.OK {
+			u.catalogDirty = true
+			if r.code == 422 || r.code == 503 {
+				u.modify("Atalhos salvos neste PC. O catálogo do site precisa da atualização e da migração.")
+			}
+			if r.code != 422 && r.code != 503 && r.code != 401 {
+				u.modify("Atalhos salvos neste PC. Vou sincronizar quando a conexão voltar.")
+			}
+		} else if u.editor.open || len(u.cfg.Shortcuts) > 0 {
+			u.modify("Atalhos sincronizados. No Deck, abra Atalhos do PC para adicionar um botão.")
 		}
 	case "ack":
 		if r.err != nil {
@@ -418,11 +490,14 @@ func (u *deckUI) resultReady(r operResult) {
 }
 func (u *deckUI) paired(cfg config) {
 	u.cfg, u.bitmap, u.ref = cfg, nil, ""
+	u.catalogDirty = true
+	u.catalogNext = time.Time{}
 	u.timeNext = time.Time{}
 	u.modify("Computador vinculado. Conectando ao Stream Deck…")
 }
 func (u *deckUI) tick() {
 	if u.smoke {
+		u.smokeOK = u.sawCustomButton
 		user.NewProc("DestroyWindow").Call(u.h)
 		return
 	}
@@ -446,6 +521,14 @@ func (u *deckUI) tick() {
 	u.timeNext = now.Add(2200 * time.Millisecond)
 	cfg := u.cfg
 	if cfg.Paired {
+		if (cfg.ShareInventory || cfg.ClearInventory) && !now.Before(u.inventoryNext) && u.online {
+			u.syncInventory()
+			return
+		}
+		if u.catalogDirty && !now.Before(u.catalogNext) && u.online {
+			u.syncCatalog()
+			return
+		}
 		u.launchOp("poll", func() operResult {
 			start := time.Now()
 			r, c, e := u.a.call(context.Background(), cfg.Token, map[string]string{"op": "poll"})
@@ -460,6 +543,24 @@ func (u *deckUI) click(id int) {
 		return
 	}
 	switch id {
+	case idInventory:
+		u.toggleInventory()
+	case idEditor:
+		if u.cfg.Paired {
+			u.showEditor()
+		}
+	case idInstall:
+		if askWindows(u.h, "Instalar Nolvya Deck Companion", "Instalar o Companion no seu perfil e criar um atalho no menu Iniciar? Nenhum administrador é necessário.") {
+			if _, err := installCompanionForUser(); err != nil {
+				u.modify("Não consegui instalar: " + err.Error())
+			} else {
+				u.modify("Instalado neste perfil. Abra pelo menu Iniciar; o ícone fica junto ao relógio.")
+			}
+		}
+	case idNewLocal, idDeleteLocal, idPickLocal, idTestLocal, idSaveLocal, idSyncLocal:
+		if u.editor.open && u.cfg.Paired {
+			u.editorClick(id)
+		}
 	case idNew:
 		if u.healthy {
 			u.newQR()
@@ -507,7 +608,18 @@ func (u *deckUI) click(id int) {
 }
 func wndProc(h, m, w, l uintptr) uintptr {
 	if ui != nil && ui.h == h {
+		if ui.tray != nil && ui.tray.handle(m, w, l) {
+			return 0
+		}
 		switch m {
+		case 0x002b:
+			if ui.drawButton(l) {
+				return 1
+			}
+		case 0x0133, 0x0134, 0x0138:
+			if ui.inputBrush != 0 {
+				return ui.controlsColor(w)
+			}
 		case wmPaint:
 			ui.draw()
 			return 0
@@ -515,11 +627,29 @@ func wndProc(h, m, w, l uintptr) uintptr {
 			ui.tick()
 			return 0
 		case wmCommand:
-			if (w>>16)&0xffff == 0 {
-				ui.click(int(w & 0xffff))
+			id, notification := int(w&0xffff), (w>>16)&0xffff
+			if ui.editor.open && notification == 1 {
+				if id == idLocalList {
+					sel := localMessage(ui.editor.controls[idLocalList], 0x0188, 0, 0)
+					ui.refreshEditor(sel)
+				}
+				if id == idTargetList {
+					c := ui.choice()
+					if queryText(ui.editor.controls[idNameLocal]) == "" {
+						setText(ui.editor.controls[idNameLocal], c.Name)
+					}
+					ui.adjust()
+					user.NewProc("InvalidateRect").Call(ui.h, 0, 0)
+				}
+			}
+			if notification == 0 {
+				ui.click(id)
 			}
 			return 0
 		case wmDestroy:
+			if ui.tray != nil {
+				ui.tray.remove()
+			}
 			user.NewProc("KillTimer").Call(h, 1)
 			user.NewProc("PostQuitMessage").Call(0)
 			return 0
@@ -554,6 +684,9 @@ func windowMain(smoke, startup bool) error {
 	}
 	defer kernel.NewProc("CloseHandle").Call(mutex)
 	if merr == syscall.Errno(183) {
+		if !smoke && showRunningCompanion() {
+			return nil
+		}
 		return errors.New("O Companion já está aberto.")
 	}
 	user.NewProc("SetProcessDPIAware").Call()
@@ -584,11 +717,14 @@ func windowMain(smoke, startup bool) error {
 			return fmt.Errorf("Não consegui ler o vínculo local: %w", err)
 		}
 	}
+	if smoke {
+		ui.cfg.Paired = true
+	}
 	if startup && !ui.cfg.Paired {
 		return nil
 	}
 	style := uintptr(0x00CA0000) // caption, system menu, minimize, no resize
-	rect := winRect{0, 0, ui.px(606), ui.px(517)}
+	rect := winRect{0, 0, ui.px(606), ui.px(551)}
 	user.NewProc("AdjustWindowRect").Call(uintptr(unsafe.Pointer(&rect)), style, 0)
 	title := pstr("Nolvya Deck Companion")
 	h, _, err := user.NewProc("CreateWindowExW").Call(0, ptr(cl.Name), ptr(title), style,
@@ -600,10 +736,24 @@ func windowMain(smoke, startup bool) error {
 	}
 	ui.h = h
 	companionWindow = h
+	setDarkCaption(h)
+	if !smoke {
+		ui.tray = newCompanionTray(h, ui)
+	}
+	ui.catalogDirty = ui.cfg.Paired
 	ui.configure()
+	if smoke {
+		ui.editor.choices = []programChoice{{"Bloco de Notas", "program", "builtin:editor"}}
+		ui.showEditor()
+	}
 	for _, v := range ui.controls {
 		if v == 0 {
 			return errors.New("Não foi possível abrir todos os controles do Companion.")
+		}
+	}
+	for _, v := range ui.editor.controls {
+		if v == 0 {
+			return errors.New("Não foi possível abrir o editor de atalhos.")
 		}
 	}
 	if ui.edit == 0 {
@@ -614,6 +764,9 @@ func windowMain(smoke, startup bool) error {
 		how = 2
 	}
 	user.NewProc("ShowWindow").Call(h, how)
+	if startup && ui.tray != nil && ui.tray.ready {
+		ui.tray.hide()
+	}
 	user.NewProc("UpdateWindow").Call(h)
 	if timer, _, e := user.NewProc("SetTimer").Call(h, 1, 500, 0); timer == 0 {
 		return e
@@ -627,7 +780,7 @@ func windowMain(smoke, startup bool) error {
 		}
 	}
 	defer func() {
-		for _, f := range []uintptr{ui.font, ui.heading, ui.small, ui.mono} {
+		for _, f := range []uintptr{ui.font, ui.heading, ui.small, ui.mono, ui.buttonFont, ui.inputBrush} {
 			if f != 0 {
 				gdi.NewProc("DeleteObject").Call(f)
 			}
@@ -641,6 +794,9 @@ func windowMain(smoke, startup bool) error {
 			return last
 		}
 		if result == 0 {
+			if smoke && !ui.smokeOK {
+				return errors.New("Os controles personalizados não foram renderizados.")
+			}
 			return nil
 		}
 		if handled, _, _ := user.NewProc("IsDialogMessageW").Call(h, pos); handled == 0 {

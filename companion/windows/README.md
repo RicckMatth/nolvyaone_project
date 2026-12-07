@@ -1,15 +1,52 @@
-# Nolvya Deck Companion · Windows
+# Nolvya Deck Companion 0.4 beta · Windows
 
-Primeira versão portátil de teste para Windows 10/11 x64 e ARM64. Não é um
-serviço, não pede administrador e não abre portas. A janela do Companion deve
-ficar aberta (pode ser minimizada). A inicialização com o usuário do Windows
-é opcional e só é ativada pelo próprio usuário em **Iniciar com o Windows**. Para essa opção,
-deixe o .exe em uma pasta permanente e use **Não iniciar com o Windows** antes de movê-lo.
+Versão de teste para Windows 10/11 x64 e ARM64. Não pede administrador nem
+abre portas. Em **Instalar no Windows**, o Companion é copiado para o perfil
+do usuário e recebe um atalho no menu Iniciar. Fechar a janela minimiza para
+a bandeja, ao lado do relógio. Use **Sair do Companion** no menu do ícone
+para parar de receber comandos. A opção **Iniciar com o Windows** continua
+opcional. A instalação não altera o pareamento salvo no perfil.
+
+## Atalhos do PC
+
+1. Com o PC vinculado, abra **Editar atalhos do PC** no Companion.
+2. Selecione um programa registrado no Windows ou use **Procurar…** para
+   escolher um executável já instalado em disco local. Também há ações de
+   mídia e links HTTPS (habilite a categoria antes de executar).
+3. Dê um nome, opcionalmente cole um link HTTPS de imagem e salve. Sem habilitar o compartilhamento, a lista
+   de programas não é enviada ao site. Apenas o nome, o tipo, o ícone
+   escolhido e o identificador dos atalhos salvos entram no catálogo.
+4. No site, abra **Ferramentas → Stream Deck → Atalhos do PC → Ver atalhos
+   do PC → Adicionar ao Deck**. Salve o botão na página desejada. Ele sempre
+   aponta para o PC que publicou aquele atalho. Você também pode mudar o
+   ícone de qualquer botão já no editor do site.
+
+## Apps do Windows disponíveis no site
+
+No Companion, selecione **Compartilhar apps do Windows**. É uma permissão
+local, desativada por padrão. O app combina programas registrados, atalhos
+do menu Iniciar e apps instalados da Microsoft Store reconhecidos pelo
+Windows. Não varre todos os discos. Programas portáteis ou instalações sem
+registro podem ser acrescentados pelo botão **Procurar…** no editor local.
+Terminais, instaladores, scripts e atalhos que exigem argumentos livres
+não entram no catálogo.
+
+Na sua conta, acesse **Ferramentas → Stream Deck → Apps do Windows** para
+buscar pelo nome e adicionar um botão. O servidor recebe apenas o nome e
+um identificador específico do PC, sem caminhos ou argumentos. Para
+retirar a permissão, clique novamente no botão no Companion. Ele bloqueia
+execuções na hora e limpa o catálogo da conta quando voltar a conectar.
+O painel também pode remover o vínculo do PC.
+
+Para editar um ícone, entre no editor do Deck, abra o botão e informe o
+**Link do ícone (HTTPS)**. O desenho padrão permanece se o link falhar. O
+navegador carrega a imagem diretamente e não envia o endereço do Nolvya
+como referência.
 
 ## Primeiro teste
 
 **Pré-requisitos:** endpoint e painel deste PR publicados, migração
-`database/migrations/20261207_pulse_deck_companion.sql` aplicada, Discord
+`database/migrations/20261207_pulse_deck_companion.sql` e `database/migrations/20261207_pulse_deck_native_shortcuts.sql` aplicadas para a versão 0.4, Discord
 instalado pelo instalador padrão e Windows com as proteções habilitadas.
 Os binários de beta são **sem assinatura Authenticode**. Se o Windows não
 autorizar a execução, não desative nenhuma proteção; use uma versão assinada.
@@ -66,3 +103,16 @@ recebe apenas PHP, SQL e os arquivos web por meio do fluxo normal.
 O build do Companion é separado e não compila os motores do Docs nem
 de outras ferramentas. Antes de disponibilizar um link público para o
 executável, valide o teste acima em Windows real e assine a distribuição.
+
+
+## Botão de download no site
+
+O Deck mostra os links de download quando há um manifesto válido em
+`/downloads/nolvya-deck/releases.json`. Para prepará-lo após assinar as
+duas arquiteturas com o certificado confiável da Nolvya, rode
+`scripts/prepare-deck-download.ps1` no PowerShell 7, informando
+`-Version`, `-X64`, `-Arm64` e `-PublisherThumbprint`. O script verifica
+as assinaturas Authenticode, o publicador e as arquiteturas antes de
+preparar os arquivos públicos. Nenhum pacote beta sem assinatura deve
+ser colocado nessa pasta. Não altere as proteções do Windows para instalar
+um beta que o sistema bloquear.
