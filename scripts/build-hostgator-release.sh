@@ -11,6 +11,7 @@ test ! -e .env
 test -s public/tools/scan/ocr-v1/tesseract.min.js
 test -s public/tools/scan/ocr-v1/por.traineddata.gz
 test ! -e "$out"
+bash scripts/build-deck-beta-download.sh
 mkdir -p -- "$out"
 tmp="$(mktemp -d)"
 trap 'rm -rf -- "$tmp"' EXIT
