@@ -9,9 +9,25 @@ const DECK_BETA_VERSION = '0.5.0';
 
 function deckBetaCanDownload(mixed $invite, int $now): bool
 {
-    return $now < DECK_BETA_INVITE_EXPIRES && is_string($invite)
-        && preg_match('/^[a-f0-9]{48}$/D', $invite) === 1
+    $invite = deckBetaInviteCode($invite);
+    return $now < DECK_BETA_INVITE_EXPIRES && $invite !== null
         && hash_equals(DECK_BETA_INVITE_HASH, hash('sha256', $invite));
+}
+
+function deckBetaInviteCode(mixed $value): ?string
+{
+    if (!is_string($value)) return null;
+    $value = trim($value);
+    if (preg_match('/^[a-f0-9]{48}$/D', $value) === 1) return $value;
+    if (strlen($value) > 4096 || !filter_var($value, FILTER_VALIDATE_URL)) return null;
+    $url = parse_url($value);
+    if (!is_array($url)) return null;
+    foreach ([(string)($url['query'] ?? ''), (string)($url['fragment'] ?? '')] as $part) {
+        parse_str($part, $params);
+        $candidate = $params['convite'] ?? $params['invite'] ?? null;
+        if (is_string($candidate) && preg_match('/^[a-f0-9]{48}$/D', $candidate) === 1) return $candidate;
+    }
+    return null;
 }
 
 function deckBetaFilename(mixed $architecture): ?string
