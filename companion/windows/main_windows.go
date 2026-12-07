@@ -90,7 +90,7 @@ func readConfig(path string) (config, error) {
 	if err != nil {
 		return cfg, err
 	}
-	if st.Size() > 8192 {
+	if st.Size() > 65536 {
 		return cfg, errors.New("configuração inválida")
 	}
 	in, err := os.ReadFile(path)
@@ -219,7 +219,7 @@ func autorun(enable bool) error {
 	}
 	defer adv.NewProc("RegCloseKey").Call(handle)
 	if enable {
-		exe, err := os.Executable()
+		exe, err := companionAutorunBinary()
 		if err != nil {
 			return err
 		}

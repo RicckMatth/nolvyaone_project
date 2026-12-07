@@ -1,6 +1,6 @@
 (() => {
  'use strict';
- const labels={web:'Abrir site no PC',app:'Abrir programa no PC',key:'Atalho de teclado',page:'Abrir página do Deck'};
+ const labels={web:'Abrir site no PC',app:'Abrir programa no PC',key:'Atalho de teclado',native:'Atalho do Windows',page:'Abrir página do Deck'};
  const themes={graphite:'Grafite',paper:'Porcelana',ocean:'Oceano',studio:'Estúdio'};
  const colors={lime:'Lima',cyan:'Azul',violet:'Violeta',amber:'Âmbar',slate:'Cinza'};
  const paths={web:'<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4a15 15 0 0 1 0 16m0-16a15 15 0 0 0 0 16"/>',app:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/>',key:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h2m2 0h2m2 0h2m-9 4h8"/>',page:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8m-3-3 3 3-3 3"/>',deck:'<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'};
@@ -22,6 +22,46 @@
  if(qr&&/^[0-9a-f]{64}$/.test(qr)&&/^[a-zA-Z0-9][a-zA-Z0-9 ._-]{0,62}$/.test(qrName)&&Number.isSafeInteger(qrExpiry)){
   qrRequest={fingerprint:qr,name:qrName,expiry:qrExpiry};
   history.replaceState(history.state,'',location.pathname+location.search);
+ }
+ const boundId=/^[0-9a-f]{32}:[0-9a-f]{32}$/;
+ let catalog=[],catalogOpen=false,catalogLoading=false,catalogError='';
+ function iconURL(value){
+  if(!value)return true;
+  if(!isWeb(value)||value.length>500||/[\\\x00-\x20\x7f]/.test(value))return false;
+  const host=new URL(value).hostname;
+  return /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?$/i.test(host)&&!/\.(local|localhost|internal|test|invalid|onion|lan)$/i.test(host);
+ }
+ function keyIcon(k){
+  return k.icon&&iconURL(k.icon)?'<img class="deck-link-icon" src="'+esc(k.icon)+'" alt="" width="24" height="24" referrerpolicy="no-referrer" hidden>'+svg(k.kind):svg(k.kind);
+ }
+ document.addEventListener('load',e=>{if(e.target?.matches?.('img.deck-link-icon'))e.target.hidden=false;},true);
+ document.addEventListener('error',e=>{if(e.target?.matches?.('img.deck-link-icon'))e.target.hidden=true;},true);
+ const nativeEntries=()=>catalog.flatMap(pc=>pc.entries.map(entry=>({...entry,pc:pc.name,ref:pc.id+':'+entry.id})));
+ function catalogContent(){
+  if(catalogLoading)return '<p role="status">Buscando atalhos dos PCs vinculados…</p>';
+  if(catalogError)return '<p role="status">'+esc(catalogError)+'</p>';
+  if(!nativeEntries().length)return '<p>Salve um atalho no Companion e sincronize para ele aparecer aqui.</p>';
+  return catalog.map(pc=>'<div class="deck-catalog-pc"><strong>'+esc(pc.name)+'</strong><small>'+(pc.online?'Online':'Offline')+'</small>'+
+   pc.entries.map(e=>'<div class="deck-catalog-item"><span class="deck-catalog-icon">'+keyIcon({kind:'native',icon:e.icon})+'</span><span>'+esc(e.name)+'</span>'+act('pc-insert','Adicionar ao Deck','data-ref="'+esc(pc.id+':'+e.id)+'"')+'</div>').join('')+'</div>').join('');
+ }
+ function catalogSection(){
+  return '<h3>Atalhos do PC</h3><p>Use no Deck os atalhos que você salvou no Windows.</p>'+act('pc-catalog',catalogOpen?'Atualizar lista':'Ver atalhos do PC')+
+   '<div class="deck-catalog-results" '+(catalogOpen?'':'hidden')+'>'+catalogContent()+'</div>';
+ }
+ function renderCatalog(){
+  const el=root()?.querySelector('[data-native-catalog]');
+  if(el){const focus=el.contains(document.activeElement);el.innerHTML=catalogSection();if(focus)el.querySelector('[data-deck=pc-catalog]')?.focus({preventScroll:true});}
+ }
+ async function refreshCatalog(){
+  if(catalogLoading)return;
+  catalogOpen=true;catalogLoading=true;catalogError='';renderCatalog();
+  try{const r=await companion('catalog');catalog=r.catalog||[];}
+  catch(e){catalogError=e.message;}
+  finally{
+   catalogLoading=false;renderCatalog();
+   const form=root()?.querySelector('#deckKeyForm');
+   if(form?.elements.kind.value==='native')formKind();
+  }
  }
  let pcs=[], activePc='', pairing='', pairingUntil=0, pairTimer=null, pcError='', pcPending=false, pcStamp=0, pcWork=false, dispatchBusy=false;
  try{activePc=sessionStorage.getItem('nolvya-deck-selected-pc')||'';}catch{}
@@ -83,7 +123,7 @@
  }
  async function sendToPC(k){
   if(dispatchBusy)return status('Aguarde a confirmação do botão anterior.');
-  const device=activePc;
+  const device=k.kind==='native'&&boundId.test(k.target)?k.target.split(':')[0]:activePc;
   if(!device)return status('Vincule e selecione um PC em Conexão com o PC. Nenhum comando foi enviado.');
   dispatchBusy=true;status('Enviando ao PC…');
   try{
@@ -148,22 +188,22 @@
   if(!draftKey)return '';
   const k=draftKey;const options=(dict,cur)=>Object.entries(dict).map(([v,l])=>'<option value="'+esc(v)+'" '+(cur===v?'selected':'')+'>'+esc(l)+'</option>').join('');
   const pages=Object.fromEntries(profile().pages.filter(p=>p.id!==page().id).map(p=>[p.id,p.name]));
-  return '<form class="deck-form" id="deckKeyForm"><h3>'+(k.id?'Editar botão':'Novo botão')+'</h3><div class="deck-preview"></div><label>Nome<input name="label" required maxlength="40" value="'+esc(k.label)+'"></label><label>Ação<select name="kind">'+options(labels,k.kind)+'</select></label><label>Cor<select name="color">'+options(colors,k.color)+'</select></label><label data-deck-target="text">Destino / atalho<input name="target" maxlength="500" value="'+esc(k.kind==='page'?'':k.target)+'"></label><label data-deck-target="fixed">Ação disponível<select name="fixed"></select></label><label data-deck-target="page">Página de destino<select name="route"><option value="">Selecione</option>'+options(pages,k.target)+'</select></label><div class="deck-form-actions"><button class="deck-btn deck-primary" type="submit">Salvar botão</button>'+act('cancel-key','Cancelar')+(k.id?act('remove-key','Excluir botão'):'')+'</div></form>';
+  return '<form class="deck-form" id="deckKeyForm"><h3>'+(k.id?'Editar botão':'Novo botão')+'</h3><div class="deck-preview"></div><label>Nome<input name="label" required maxlength="40" value="'+esc(k.label)+'"></label><label>Ação<select name="kind">'+options(labels,k.kind)+'</select></label><label>Cor<select name="color">'+options(colors,k.color)+'</select></label><label>Link do ícone (HTTPS)<input type="url" name="icon" maxlength="500" placeholder="https://exemplo.com/icone.png" value="'+esc(k.icon||'')+'"></label><label data-deck-target="text">Destino / atalho<input name="target" maxlength="500" value="'+esc(k.kind==='web'?k.target:'')+'"></label><label data-deck-target="fixed">Ação disponível<select name="fixed"></select></label><label data-deck-target="page">Página de destino<select name="route"><option value="">Selecione</option>'+options(pages,k.target)+'</select></label><div class="deck-form-actions"><button class="deck-btn deck-primary" type="submit">Salvar botão</button>'+act('cancel-key','Cancelar')+(k.id?act('remove-key','Excluir botão'):'')+'</div></form>';
  }
  function preview(f){
   const pad=f.querySelector('.deck-preview');
   pad.className='deck-preview deck-key deck-color-'+f.elements.color.value;
-  pad.innerHTML=svg(f.elements.kind.value)+'<strong>'+esc(f.elements.label.value||'Novo botão')+'</strong><small>'+esc(labels[f.elements.kind.value])+'</small>';
+  pad.innerHTML=keyIcon({kind:f.elements.kind.value,icon:f.elements.icon.value.trim()})+'<strong>'+esc(f.elements.label.value||'Novo botão')+'</strong><small>'+esc(labels[f.elements.kind.value])+'</small>';
  }
  document.addEventListener('input',e=>{if(e.target.form?.id==='deckKeyForm')preview(e.target.form);});
  function formKind(){
   const f=document.getElementById('deckKeyForm');if(!f)return;
   preview(f);
   const k=f.elements.kind.value, isPage=k==='page';f.querySelector('[data-deck-target=text]').hidden=isPage;f.querySelector('[data-deck-target=page]').hidden=!isPage;f.elements.target.required=!isPage;f.elements.route.required=isPage;
-  const fixed=k==='app'||k==='key', select=f.elements.fixed;
+  const fixed=k==='app'||k==='key'||k==='native', select=f.elements.fixed;
   const old=select.dataset.kind===k?select.value:(draftKey?.kind===k?draftKey.target:'');
   select.dataset.kind=k;
-  const set=k==='app'?appTargets:keyTargets;
+  const set=k==='app'?appTargets:k==='native'?Object.fromEntries(nativeEntries().map(x=>[x.ref,x.name+' · '+x.pc])):keyTargets;
   select.innerHTML='<option value="">Selecione</option>'+Object.entries(set).map(([value,label])=>'<option value="'+esc(value)+'" '+(value===old?'selected':'')+'>'+esc(label)+'</option>').join('')+(old&&!Object.hasOwn(set,old)?'<option value="'+esc(old)+'" selected>Atalho antigo (não compatível)</option>':'');
   f.querySelector('[data-deck-target=fixed]').hidden=!fixed;select.required=fixed;
   f.querySelector('[data-deck-target=text]').hidden=isPage||fixed;f.elements.target.required=!isPage&&!fixed;
@@ -236,7 +276,7 @@
   const tiles=g.keys.map((k,i)=>{
    const move=(step,name,disabled)=>act('move',step<0?'←':'→','data-step="'+step+'" data-id="'+esc(k.id)+'" aria-label="Mover '+esc(k.label)+' para '+name+'" '+(disabled?'disabled':''));
    return `<div class="deck-cell"><button type="button" class="deck-key deck-color-${k.color}" data-deck="${editing?'edit-key':'run'}" data-id="${esc(k.id)}" ${editing?'aria-pressed="'+(draftKey?.id===k.id)+'"':''}>
-    <span class="deck-key-top">${svg(k.kind)}<b aria-hidden="true">${String(i+1).padStart(2,'0')}</b></span>
+    <span class="deck-key-top">${keyIcon(k)}<b aria-hidden="true">${String(i+1).padStart(2,'0')}</b></span>
     <strong>${esc(k.label)}</strong><small>${esc(labels[k.kind])}</small></button>
     ${editing?'<div class="deck-reorder">'+move(-1,'trás',i===0)+move(1,'frente',i===g.keys.length-1)+'</div>':''}</div>`;
   }).join('');
@@ -252,6 +292,7 @@
     <aside class="deck-info">${editing&&draftKey?editForm():''}
     <section><h3>Aparência</h3><div class="deck-themes" role="group" aria-label="Tema do painel">${themeOptions}</div><label class="deck-strip-setting"><input type="checkbox" data-deck="touch-bar" ${data.touchBar?'checked':''} ${conflict?'disabled':''}> Mostrar barra touch</label></section>
     ${editing?'<details class="deck-manager"><summary>Perfis e páginas</summary>'+manager+'</details>':''}
+    <section data-native-catalog>${catalogSection()}</section>
     <section data-companion>${pcSection()}</section><section>${installRow()}</section></aside></div>`;
   formKind();updateStatus();present(el);
  }
@@ -265,6 +306,14 @@
   }
   if(a==='retry'){if(!ready)load();else{error='';flush();}return;}
   if(!ready)return;
+  if(a==='pc-catalog'){void refreshCatalog();return;}
+  if(a==='pc-insert'){
+   const entry=nativeEntries().find(x=>x.ref===b.dataset.ref);
+   if(!entry||conflict)return;
+   if(page().keys.length>=24)return status('Limite de 24 botões por página.');
+   editing=true;draftKey={label:entry.name.slice(0,40),kind:'native',target:entry.ref,icon:entry.icon||'',color:'lime'};
+   mark();root()?.querySelector('#deckKeyForm input[name=label]')?.focus();return;
+  }
   if(['pc-pair','pc-revoke','pc-approve','pc-cancel'].includes(a)){void pcControl({'pc-pair':'code','pc-revoke':'revoke','pc-approve':'approve','pc-cancel':'cancel'}[a]);return;}
   const g=page(), k=g.keys.find(x=>x.id===b.dataset.id);
   if(a==='theme'){
@@ -299,14 +348,24 @@
   }
   if(t.matches('[data-deck=pin]')&&ready&&!conflict){data.pinned=t.checked;save();window.dispatchEvent(new Event('nolvya-deck-pin'));document.querySelector('[data-deck=pin]')?.focus({preventScroll:true});}
   if(t.matches('[data-deck=profile]')){profileId=t.value;pageId=profile().pages[0].id;draftKey=null;rerender('[data-deck=profile]');}
-  if(t.matches('#deckKeyForm [name=kind]'))formKind();
+  if(t.matches('#deckKeyForm [name=kind]')){formKind();if(t.value==='native'&&!catalogOpen)void refreshCatalog();}
  });
  document.addEventListener('submit',e=>{
   const f=e.target;if(!['deckAdd','deckKeyForm'].includes(f.id)||!ready||!editing)return;e.preventDefault();
   if(conflict){status('Conflito de versões. Copie os dados que precisa antes de recarregar.');return;}
   const fields=new FormData(f);
   if(f.id==='deckAdd'){const name=String(fields.get('name')).trim();if(!name)return;const next={id:id(),name,keys:[]};const op=e.submitter?.value;if(op==='rename-profile')profile().name=name;else if(op==='rename-page')page().name=name;else if(op==='profile'){if(data.profiles.length>=10)return status('Limite de 10 perfis.');const first={id:id(),name:'Principal',keys:[]};data.profiles.push({id:next.id,name,pages:[first]});profileId=next.id;pageId=first.id;}else{if(profile().pages.length>=12)return status('Limite de 12 páginas por perfil.');profile().pages.push(next);pageId=next.id;}draftKey=null;}
-  else{const g=page(), kind=String(fields.get('kind')), label=String(fields.get('label')).trim(), target=String(fields.get(kind==='page'?'route':kind==='app'||kind==='key'?'fixed':'target')).trim();if(!label||!target||(kind==='web'&&!isWeb(target))||(kind==='app'&&!/^[a-zA-Z0-9_-]{1,64}$/.test(target))||(kind==='key'&&!/^[a-zA-Z0-9+ _.-]{1,64}$/.test(target)))return status('Revise o destino. Para abrir um site no PC, use uma URL HTTPS sem credenciais ou porta.');const current=g.keys.find(x=>x.id===draftKey?.id);if(!current&&g.keys.length>=24)return status('Limite de 24 botões por página.');const next={id:current?.id||id(),label,kind,target,color:fields.get('color')};if(current)Object.assign(current,next);else g.keys.push(next);draftKey=null;}
+  else{
+   const g=page(),kind=String(fields.get('kind')),label=String(fields.get('label')).trim(),icon=String(fields.get('icon')||'').trim();
+   const target=String(fields.get(kind==='page'?'route':kind==='app'||kind==='key'||kind==='native'?'fixed':'target')).trim();
+   if(!label||!target||!Object.hasOwn(labels,kind)||(kind==='web'&&!isWeb(target))||(kind==='app'&&!Object.hasOwn(appTargets,target))||(kind==='key'&&!Object.hasOwn(keyTargets,target))||(kind==='native'&&!boundId.test(target)))return status('Revise a ação e escolha um destino disponível.');
+   if(!iconURL(icon))return status('Use um link de imagem HTTPS público para o ícone.');
+   const current=g.keys.find(x=>x.id===draftKey?.id);
+   if(!current&&g.keys.length>=24)return status('Limite de 24 botões por página.');
+   const next={id:current?.id||id(),label,kind,target,icon,color:fields.get('color')};
+   if(current)Object.assign(current,next);else g.keys.push(next);
+   draftKey=null;
+  }
   notice='';save();rerender('[data-deck=edit]');
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&wide&&root()){setWide(false);}});

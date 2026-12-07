@@ -1,15 +1,30 @@
-# Nolvya Deck Companion · Windows
+# Nolvya Deck Companion 0.3 beta · Windows
 
-Primeira versão portátil de teste para Windows 10/11 x64 e ARM64. Não é um
-serviço, não pede administrador e não abre portas. A janela do Companion deve
-ficar aberta (pode ser minimizada). A inicialização com o usuário do Windows
-é opcional e só é ativada pelo próprio usuário em **Iniciar com o Windows**. Para essa opção,
-deixe o .exe em uma pasta permanente e use **Não iniciar com o Windows** antes de movê-lo.
+Versão de teste para Windows 10/11 x64 e ARM64. Não pede administrador nem
+abre portas. Em **Instalar no Windows**, o Companion é copiado para o perfil
+do usuário e recebe um atalho no menu Iniciar. Fechar a janela minimiza para
+a bandeja, ao lado do relógio. Use **Sair do Companion** no menu do ícone
+para parar de receber comandos. A opção **Iniciar com o Windows** continua
+opcional. A instalação não altera o pareamento salvo no perfil.
+
+## Atalhos do PC
+
+1. Com o PC vinculado, abra **Editar atalhos do PC** no Companion.
+2. Selecione um programa registrado no Windows ou use **Procurar…** para
+   escolher um executável já instalado em disco local. Também há ações de
+   mídia e links HTTPS (habilite a categoria antes de executar).
+3. Dê um nome, opcionalmente cole um link HTTPS de imagem e salve. A lista
+   de programas não é enviada ao site. Apenas o nome, o tipo, o ícone
+   escolhido e o identificador dos atalhos salvos entram no catálogo.
+4. No site, abra **Ferramentas → Stream Deck → Atalhos do PC → Ver atalhos
+   do PC → Adicionar ao Deck**. Salve o botão na página desejada. Ele sempre
+   aponta para o PC que publicou aquele atalho. Você também pode mudar o
+   ícone de qualquer botão já no editor do site.
 
 ## Primeiro teste
 
 **Pré-requisitos:** endpoint e painel deste PR publicados, migração
-`database/migrations/20261207_pulse_deck_companion.sql` aplicada, Discord
+`database/migrations/20261207_pulse_deck_companion.sql` e `database/migrations/20261207_pulse_deck_native_shortcuts.sql` aplicadas para a versão 0.3, Discord
 instalado pelo instalador padrão e Windows com as proteções habilitadas.
 Os binários de beta são **sem assinatura Authenticode**. Se o Windows não
 autorizar a execução, não desative nenhuma proteção; use uma versão assinada.

@@ -18,6 +18,24 @@ function deckList(mixed $value, int $min, int $max): array
     return $value;
 }
 
+function deckImageURL(mixed $value): string
+{
+    if (!is_string($value) || strlen($value) > 500 || $value !== trim($value)
+        || preg_match('/[\x00-\x20\x7f]/', $value) || str_contains($value, chr(92))) {
+        throw new InvalidArgumentException('Use um link HTTPS válido para o ícone.');
+    }
+    if ($value === '') return '';
+    $u = parse_url($value);
+    $host = strtolower($u['host'] ?? '');
+    if (!filter_var($value, FILTER_VALIDATE_URL) || ($u['scheme'] ?? '') !== 'https'
+        || isset($u['user']) || isset($u['pass']) || isset($u['port'])
+        || !preg_match('/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?$/D', $host)
+        || preg_match('/\.(local|localhost|internal|test|invalid|onion|lan)$/D', $host)) {
+        throw new InvalidArgumentException('Use um link HTTPS público para o ícone.');
+    }
+    return $value;
+}
+
 function deckLayout(mixed $layout): array
 {
     if (!is_array($layout) || !is_bool($layout['pinned'] ?? null)) {
@@ -47,17 +65,19 @@ function deckLayout(mixed $layout): array
                 $keyIds[$kid] = true;
                 $kind = $k['kind'] ?? null;
                 $color = $k['color'] ?? null;
-                if (!in_array($kind, ['web', 'app', 'key', 'page'], true) || !in_array($color, ['lime', 'cyan', 'violet', 'amber', 'slate'], true)) {
+                if (!in_array($kind, ['web', 'app', 'key', 'page', 'native'], true) || !in_array($color, ['lime', 'cyan', 'violet', 'amber', 'slate'], true)) {
                     throw new InvalidArgumentException('Tipo ou cor de botão inválidos.');
                 }
-                $target = deckString($k['target'] ?? null, $kind === 'web' ? 500 : 64, in_array($kind, ['app', 'page'], true) ? $idPattern : null);
+                $target = deckString($k['target'] ?? null, $kind === 'web' ? 500 : 65, $kind === 'native' ? '/^[0-9a-f]{32}:[0-9a-f]{32}$/D' : (in_array($kind, ['app', 'page'], true) ? $idPattern : null));
                 if ($kind === 'web') {
                     $u = parse_url($target);
                     if (!filter_var($target, FILTER_VALIDATE_URL) || !$u || !in_array(strtolower($u['scheme'] ?? ''), ['http','https'], true)
                         || isset($u['user']) || isset($u['pass'])) throw new InvalidArgumentException('Use uma URL HTTP ou HTTPS sem credenciais.');
                 }
                 if ($kind === 'key' && !preg_match('/^[a-zA-Z0-9+ _.-]+$/D', $target)) throw new InvalidArgumentException('Atalho inválido.');
-                $keys[] = ['id'=>$kid, 'label'=>deckString($k['label'] ?? null, 160), 'kind'=>$kind, 'target'=>$target, 'color'=>$color];
+                $key = ['id'=>$kid, 'label'=>deckString($k['label'] ?? null, 160), 'kind'=>$kind, 'target'=>$target, 'color'=>$color];
+                if (isset($k['icon']) && $k['icon'] !== '') $key['icon'] = deckImageURL($k['icon']);
+                $keys[] = $key;
             }
             $pages[] = ['id'=>$gid, 'name'=>deckString($g['name'] ?? null, 160), 'keys'=>$keys];
         }

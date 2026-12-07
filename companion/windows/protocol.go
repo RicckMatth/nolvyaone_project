@@ -31,7 +31,8 @@ type command struct {
 }
 
 type config struct {
-	QRPending bool `json:",omitempty"`
+	Shortcuts []localShortcut `json:",omitempty"`
+	QRPending bool            `json:",omitempty"`
 	Token     string
 	Pending   string `json:",omitempty"`
 	Paired    bool
@@ -40,6 +41,7 @@ type config struct {
 }
 
 type apiResponse struct {
+	OK      bool     `json:"ok"`
 	Ready   bool     `json:"ready"`
 	Device  string   `json:"device"`
 	Command *command `json:"command"`
@@ -57,9 +59,9 @@ func newAPI() api {
 	}}}
 }
 
-func (a api) call(ctx context.Context, token string, params map[string]string) (apiResponse, int, error) {
+func (a api) call(ctx context.Context, token string, params any) (apiResponse, int, error) {
 	var result apiResponse
-	if params["op"] != "health" && !hexToken.MatchString(token) {
+	if token != "" && !hexToken.MatchString(token) {
 		return result, 0, errors.New("credencial inválida")
 	}
 	raw, err := json.Marshal(params)

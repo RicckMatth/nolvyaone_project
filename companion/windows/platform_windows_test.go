@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"unsafe"
@@ -31,7 +32,7 @@ func TestConfigPersistsAcrossProcessRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	restored, err := readConfig(file)
-	if err != nil || restored != cfg {
+	if err != nil || !reflect.DeepEqual(restored, cfg) {
 		t.Fatalf("restore: %v", err)
 	}
 }

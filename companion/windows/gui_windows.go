@@ -77,6 +77,10 @@ type operResult struct {
 	elapsed time.Duration
 }
 type deckUI struct {
+	tray                                 *companionTray
+	editor                               editorState
+	catalogDirty                         bool
+	catalogNext                          time.Time
 	h, instance, edit                    uintptr
 	controls                             map[int]uintptr
 	font, heading, small, mono           uintptr
@@ -148,21 +152,43 @@ func (u *deckUI) configure() {
 		idStart:   u.button(idStart, 30, 370, 165, 35, "Iniciar com o Windows"),
 		idUnstart: u.button(idUnstart, 208, 370, 173, 35, "Não iniciar com o Windows"),
 		idHelp:    u.button(idHelp, 393, 370, 183, 35, "Abrir Nolvya"),
+		idEditor:  u.button(idEditor, 405, 83, 171, 36, "Editar atalhos do PC"),
+		idInstall: u.button(idInstall, 405, 30, 171, 33, "Instalar no Windows"),
 	}
 	u.edit = u.create("EDIT", "", 0x40810080, 110, 278, 389, 139, 34)
 	user.NewProc("SendMessageW").Call(u.edit, 0x00C5, 32, 0)
 	hint := pstr("Código manual")
 	user.NewProc("SendMessageW").Call(u.edit, 0x1501, 1, ptr(hint))
 	runtime.KeepAlive(hint)
+	u.editorControls()
 	u.adjust()
 }
 func (u *deckUI) adjust() {
 	for id, h := range u.controls {
 		link := id == idAgain || id == idNew || id == idManual
-		u.show(h, link != u.cfg.Paired)
+		visible := link != u.cfg.Paired && !u.editor.open
+		if id == idInstall {
+			visible = !u.editor.open
+		}
+		if id == idEditor {
+			visible = u.cfg.Paired
+		}
+		u.show(h, visible)
 		u.enable(h, (!u.busy || !link) && (!link || u.healthy || id == idAgain))
 	}
 	u.show(u.edit, !u.cfg.Paired)
+	u.adjustEditor()
+	if u.editor.open {
+		setText(u.controls[idEditor], "Voltar à conexão")
+	} else {
+		setText(u.controls[idEditor], "Editar atalhos do PC")
+	}
+	if companionInstalled() {
+		setText(u.controls[idInstall], "Instalar / atualizar")
+	}
+	if u.tray != nil {
+		u.tray.refreshStatus()
+	}
 	u.enable(u.edit, !u.busy && u.healthy)
 	if u.cfg.Web {
 		setText(u.controls[idWeb], "Sites HTTPS: ligados")
@@ -218,7 +244,9 @@ func (u *deckUI) draw() {
 	u.write(hdc, 30, 80, 550, 42, "Deck Companion", u.heading, bright)
 	u.write(hdc, 30, 123, 550, 26, "O Nolvya do seu celular conectado ao Windows.", u.font, subtle)
 	u.fill(hdc, 30, 158, 546, 1, line)
-	if !u.cfg.Paired {
+	if u.editor.open {
+		u.drawEditor(hdc)
+	} else if !u.cfg.Paired {
 		u.fill(hdc, 30, 179, 224, 245, card)
 		if len(u.bitmap) > 0 {
 			u.fill(hdc, 42, 188, 200, 200, rgb(255, 255, 255))
@@ -385,6 +413,8 @@ func (u *deckUI) resultReady(r operResult) {
 				break
 			}
 			u.cfg = config{}
+			u.editor.open = false
+			u.catalogDirty = false
 			u.online, u.healthy, u.paused = false, false, false
 			u.modify("Este PC foi desvinculado. Use Verificar servidor para parear novamente.")
 		} else if r.err != nil {
@@ -399,7 +429,12 @@ func (u *deckUI) resultReady(r operResult) {
 			}
 			u.online = true
 			if c := r.api.Command; c != nil && hexID.MatchString(c.ID) {
-				outcome := dispatch(u.cfg, *c, r.elapsed, launch)
+				outcome := ""
+				if c.Kind == "native" {
+					outcome = dispatchLocal(u.cfg, *c, r.elapsed+500*time.Millisecond, launchLocal)
+				} else {
+					outcome = dispatch(u.cfg, *c, r.elapsed+500*time.Millisecond, launch)
+				}
 				label := map[string]string{"done": "Ação aceita pelo Windows.", "declined": "Ação não permitida neste PC.", "failed": "O Windows não conseguiu executar a ação."}
 				u.modify(label[outcome])
 				token := u.cfg.Token
@@ -408,6 +443,18 @@ func (u *deckUI) resultReady(r operResult) {
 					return operResult{err: err}
 				})
 			}
+		}
+	case "catalog":
+		if r.err != nil || !r.api.OK {
+			u.catalogDirty = true
+			if r.code == 422 || r.code == 503 {
+				u.modify("Atalhos salvos neste PC. O catálogo do site precisa da atualização e da migração.")
+			}
+			if r.code != 422 && r.code != 503 && r.code != 401 {
+				u.modify("Atalhos salvos neste PC. Vou sincronizar quando a conexão voltar.")
+			}
+		} else if u.editor.open || len(u.cfg.Shortcuts) > 0 {
+			u.modify("Atalhos sincronizados. No Deck, abra Atalhos do PC para adicionar um botão.")
 		}
 	case "ack":
 		if r.err != nil {
@@ -418,6 +465,8 @@ func (u *deckUI) resultReady(r operResult) {
 }
 func (u *deckUI) paired(cfg config) {
 	u.cfg, u.bitmap, u.ref = cfg, nil, ""
+	u.catalogDirty = true
+	u.catalogNext = time.Time{}
 	u.timeNext = time.Time{}
 	u.modify("Computador vinculado. Conectando ao Stream Deck…")
 }
@@ -446,6 +495,10 @@ func (u *deckUI) tick() {
 	u.timeNext = now.Add(2200 * time.Millisecond)
 	cfg := u.cfg
 	if cfg.Paired {
+		if u.catalogDirty && !now.Before(u.catalogNext) && u.online {
+			u.syncCatalog()
+			return
+		}
 		u.launchOp("poll", func() operResult {
 			start := time.Now()
 			r, c, e := u.a.call(context.Background(), cfg.Token, map[string]string{"op": "poll"})
@@ -460,6 +513,22 @@ func (u *deckUI) click(id int) {
 		return
 	}
 	switch id {
+	case idEditor:
+		if u.cfg.Paired {
+			u.showEditor()
+		}
+	case idInstall:
+		if askWindows(u.h, "Instalar Nolvya Deck Companion", "Instalar o Companion no seu perfil e criar um atalho no menu Iniciar? Nenhum administrador é necessário.") {
+			if _, err := installCompanionForUser(); err != nil {
+				u.modify("Não consegui instalar: " + err.Error())
+			} else {
+				u.modify("Instalado neste perfil. Abra pelo menu Iniciar; o ícone fica junto ao relógio.")
+			}
+		}
+	case idNewLocal, idDeleteLocal, idPickLocal, idTestLocal, idSaveLocal, idSyncLocal:
+		if u.editor.open && u.cfg.Paired {
+			u.editorClick(id)
+		}
 	case idNew:
 		if u.healthy {
 			u.newQR()
@@ -507,6 +576,9 @@ func (u *deckUI) click(id int) {
 }
 func wndProc(h, m, w, l uintptr) uintptr {
 	if ui != nil && ui.h == h {
+		if ui.tray != nil && ui.tray.handle(m, w, l) {
+			return 0
+		}
 		switch m {
 		case wmPaint:
 			ui.draw()
@@ -515,11 +587,29 @@ func wndProc(h, m, w, l uintptr) uintptr {
 			ui.tick()
 			return 0
 		case wmCommand:
-			if (w>>16)&0xffff == 0 {
-				ui.click(int(w & 0xffff))
+			id, notification := int(w&0xffff), (w>>16)&0xffff
+			if ui.editor.open && notification == 1 {
+				if id == idLocalList {
+					sel := localMessage(ui.editor.controls[idLocalList], 0x0188, 0, 0)
+					ui.refreshEditor(sel)
+				}
+				if id == idTargetList {
+					c := ui.choice()
+					if queryText(ui.editor.controls[idNameLocal]) == "" {
+						setText(ui.editor.controls[idNameLocal], c.Name)
+					}
+					ui.adjust()
+					user.NewProc("InvalidateRect").Call(ui.h, 0, 0)
+				}
+			}
+			if notification == 0 {
+				ui.click(id)
 			}
 			return 0
 		case wmDestroy:
+			if ui.tray != nil {
+				ui.tray.remove()
+			}
 			user.NewProc("KillTimer").Call(h, 1)
 			user.NewProc("PostQuitMessage").Call(0)
 			return 0
@@ -554,6 +644,9 @@ func windowMain(smoke, startup bool) error {
 	}
 	defer kernel.NewProc("CloseHandle").Call(mutex)
 	if merr == syscall.Errno(183) {
+		if !smoke && showRunningCompanion() {
+			return nil
+		}
 		return errors.New("O Companion já está aberto.")
 	}
 	user.NewProc("SetProcessDPIAware").Call()
@@ -584,6 +677,9 @@ func windowMain(smoke, startup bool) error {
 			return fmt.Errorf("Não consegui ler o vínculo local: %w", err)
 		}
 	}
+	if smoke {
+		ui.cfg.Paired = true
+	}
 	if startup && !ui.cfg.Paired {
 		return nil
 	}
@@ -600,10 +696,23 @@ func windowMain(smoke, startup bool) error {
 	}
 	ui.h = h
 	companionWindow = h
+	if !smoke {
+		ui.tray = newCompanionTray(h, ui)
+	}
+	ui.catalogDirty = ui.cfg.Paired
 	ui.configure()
+	if smoke {
+		ui.editor.choices = []programChoice{{"Bloco de Notas", "program", "builtin:editor"}}
+		ui.showEditor()
+	}
 	for _, v := range ui.controls {
 		if v == 0 {
 			return errors.New("Não foi possível abrir todos os controles do Companion.")
+		}
+	}
+	for _, v := range ui.editor.controls {
+		if v == 0 {
+			return errors.New("Não foi possível abrir o editor de atalhos.")
 		}
 	}
 	if ui.edit == 0 {
@@ -614,6 +723,9 @@ func windowMain(smoke, startup bool) error {
 		how = 2
 	}
 	user.NewProc("ShowWindow").Call(h, how)
+	if startup && ui.tray != nil && ui.tray.ready {
+		ui.tray.hide()
+	}
 	user.NewProc("UpdateWindow").Call(h)
 	if timer, _, e := user.NewProc("SetTimer").Call(h, 1, 500, 0); timer == 0 {
 		return e

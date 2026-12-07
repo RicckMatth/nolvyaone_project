@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/PulseDeck.php';
 
 final class DeckCompanionError extends RuntimeException {}
 
@@ -99,6 +100,30 @@ function deckCompanionRedeem(PDO $pdo, array $body, int $now): array
     return ['device'=>$id];
 }
 
+function deckCompanionCatalog(mixed $value): array
+{
+    if (!is_array($value) || !array_is_list($value) || count($value) > 24) {
+        throw new DeckCompanionError('O catálogo pode ter até 24 atalhos.',422);
+    }
+    $out = [];
+    $seen = [];
+    foreach ($value as $entry) {
+        $id = deckCompanionId($entry['id'] ?? null);
+        $name = $entry['name'] ?? null;
+        $kind = $entry['kind'] ?? null;
+        if (isset($seen[$id]) || !is_string($name) || $name !== trim($name) || $name === ''
+            || strlen($name) > 160 || preg_match('/[\x00-\x1f\x7f]/', $name) || !in_array($kind,['program','website','media'],true)) {
+            throw new DeckCompanionError('Atalho inválido no catálogo.',422);
+        }
+        $seen[$id] = true;
+        try { $icon = deckImageURL($entry['icon'] ?? ''); }
+        catch (InvalidArgumentException $e) { throw new DeckCompanionError($e->getMessage(),422); }
+        // Nunca guardar caminhos, argumentos, teclas ou a lista de apps do Windows.
+        $out[] = ['id'=>$id,'name'=>$name,'kind'=>$kind,'icon'=>$icon];
+    }
+    return $out;
+}
+
 function deckCompanionDevice(PDO $pdo, string $op, array $body, int $now): array
 {
     if ($op === 'redeem') return deckCompanionRedeem($pdo,$body,$now);
@@ -111,6 +136,12 @@ function deckCompanionDevice(PDO $pdo, string $op, array $body, int $now): array
     $pdo->beginTransaction();
     $id = deckCompanionQuery($pdo,'SELECT id FROM pulse_deck_devices WHERE token_hash=? AND revoked_at IS NULL FOR UPDATE',[$hash])->fetchColumn();
     if (!$id) throw new DeckCompanionError('Computador desvinculado.',401);
+    if ($op === 'catalog_sync') {
+        $payload = json_encode(deckCompanionCatalog($body['entries'] ?? null), JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE);
+        deckCompanionQuery($pdo,'INSERT INTO pulse_deck_catalogs(device_id,payload,updated_at) VALUES(?,?,?) ON DUPLICATE KEY UPDATE payload=VALUES(payload),updated_at=VALUES(updated_at)',[$id,$payload,$now]);
+        $pdo->commit();
+        return ['ok'=>true];
+    }
     if ($op === 'ack') {
         $result = $body['result'] ?? null;
         if (!in_array($result,['done','declined','failed'],true)) throw new DeckCompanionError('Resultado inválido.',422);
@@ -133,6 +164,10 @@ function deckCompanionDevice(PDO $pdo, string $op, array $body, int $now): array
 function deckCompanionBrowser(PDO $pdo, int $uid, string $op, array $body, int $now): array
 {
     if ($op === 'approve') return deckCompanionApprove($pdo,$uid,$body,$now);
+    if ($op === 'catalog') {
+        $rows = deckCompanionQuery($pdo,'SELECT d.id,d.name,d.last_seen,c.payload FROM pulse_deck_devices d JOIN pulse_deck_catalogs c ON c.device_id=d.id WHERE d.user_id=? AND d.revoked_at IS NULL ORDER BY d.created_at DESC,d.id',[$uid])->fetchAll(PDO::FETCH_ASSOC);
+        return ['catalog'=>array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name'],'online'=>(int)$r['last_seen'] >= $now-20,'entries'=>deckCompanionCatalog(json_decode($r['payload'],true,16,JSON_THROW_ON_ERROR))],$rows)];
+    }
     if ($op === 'devices') {
         $rows = deckCompanionQuery($pdo,'SELECT id,name,last_seen FROM pulse_deck_devices WHERE user_id=? AND revoked_at IS NULL ORDER BY created_at DESC,id',[$uid])->fetchAll(PDO::FETCH_ASSOC);
         return ['devices'=>array_map(fn($r)=>['id'=>$r['id'],'name'=>$r['name'],'online'=>(int)$r['last_seen'] >= $now-20],$rows)];
@@ -146,7 +181,12 @@ function deckCompanionBrowser(PDO $pdo, int $uid, string $op, array $body, int $
     if ($op === 'revoke') {
         $pdo->beginTransaction();
         $changed = deckCompanionQuery($pdo,'UPDATE pulse_deck_devices SET revoked_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL',[$now,$device,$uid])->rowCount();
-        if ($changed) deckCompanionQuery($pdo,'DELETE FROM pulse_deck_commands WHERE device_id=?',[$device]);
+        if ($changed) {
+            deckCompanionQuery($pdo,'DELETE FROM pulse_deck_commands WHERE device_id=?',[$device]);
+            // The original Companion remains functional before the optional catalog migration.
+            try { deckCompanionQuery($pdo,'DELETE FROM pulse_deck_catalogs WHERE device_id=?',[$device]); }
+            catch (PDOException $e) { if ($e->getCode() !== '42S02') throw $e; }
+        }
         $pdo->commit();
         return ['ok'=>true];
     }
@@ -157,10 +197,25 @@ function deckCompanionBrowser(PDO $pdo, int $uid, string $op, array $body, int $
         $status = $row['status'];
         return ['status'=>in_array($status,['queued','claimed'],true) && (int)$row['expires_at'] <= $now ? 'unknown' : $status];
     }
-    [$kind,$target] = deckCompanionAction($body['kind'] ?? null,$body['target'] ?? null);
+    $native = ($body['kind'] ?? null) === 'native';
+    if ($native) {
+        $ref = $body['target'] ?? null;
+        if (!is_string($ref) || !preg_match('/^([0-9a-f]{32}):([0-9a-f]{32})$/D',$ref,$match) || $match[1] !== $device) {
+            throw new DeckCompanionError('Selecione o PC que publicou este atalho.',422);
+        }
+        $kind='native';
+        $target=$match[2];
+    } else {
+        [$kind,$target] = deckCompanionAction($body['kind'] ?? null,$body['target'] ?? null);
+    }
     $pdo->beginTransaction();
     $seen = deckCompanionQuery($pdo,'SELECT last_seen FROM pulse_deck_devices WHERE id=? AND user_id=? AND revoked_at IS NULL FOR UPDATE',[$device,$uid])->fetchColumn();
     if (!$seen || (int)$seen < $now-20) throw new DeckCompanionError('PC indisponível. Abra o Companion e tente de novo.',409);
+    if ($native) {
+        $catalog = deckCompanionQuery($pdo,'SELECT payload FROM pulse_deck_catalogs WHERE device_id=?',[$device])->fetchColumn();
+        $entries = $catalog ? deckCompanionCatalog(json_decode($catalog,true,16,JSON_THROW_ON_ERROR)) : [];
+        if (!in_array($target,array_column($entries,'id'),true)) throw new DeckCompanionError('Atalho removido ou não publicado neste PC.',404);
+    }
     $count = (int)deckCompanionQuery($pdo,'SELECT count(*) FROM pulse_deck_commands WHERE device_id=? AND created_at>=?',[$device,$now-10])->fetchColumn();
     if ($count >= 8) throw new DeckCompanionError('Muitos comandos seguidos. Aguarde alguns segundos.',429);
     $id = bin2hex(random_bytes(16));

@@ -11,6 +11,7 @@ on:
       - 'public/assets/deck-pair.*'
       - 'public/assets/pulse-deck.*'
       - 'database/migrations/*deck_companion.sql'
+      - 'database/migrations/*deck_native_shortcuts.sql'
       - 'tests/pulse_deck_companion_*'
       - '.github/workflows/deck-companion-checks.yml'
 permissions:
@@ -51,6 +52,7 @@ jobs:
           php -l public/login.php
           mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" < database/schema.sql
           mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" < database/migrations/20261207_pulse_deck_companion.sql
+          mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" < database/migrations/20261207_pulse_deck_native_shortcuts.sql
           php tests/pulse_deck_companion_mysql.php
           bash tests/pulse_deck_companion_qr.sh
           node --test tests/pulse_deck_companion_pair.test.cjs

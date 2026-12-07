@@ -6,7 +6,7 @@ const {chromium}=require('playwright');
 const boot={name:'Conta de teste',csrf:'synthetic',registry:{active:'personal',spaces:[{id:'personal',type:'personal',access:'owner',revision:1,members:[],data:{version:2,tasks:[],projects:[],notes:[],goals:[],habits:[],transactions:[],accounts:[],budgets:[],reminders:[],occurrences:[],focus:[],files:[],trash:[],activity:[],favorites:[]}}]}};
 const shell=fs.readFileSync('resources/pulse-shell.html','utf8').replace('<!--PULSE_BOOT-->','<script>window.__PULSE__='+JSON.stringify(boot)+'</script>');
 let layout=null, revision=0, reject=false, writes=0, submitted=false;
-const companionDevice='a'.repeat(32), companionCommand='b'.repeat(32);
+const companionDevice='a'.repeat(32), companionCommand='b'.repeat(32), localShortcut='c'.repeat(32);
 const companionRequests=[];
 let companionDevices=[], companionResult='done';
 const server=http.createServer(async (req,res)=>{
@@ -29,6 +29,7 @@ const server=http.createServer(async (req,res)=>{
   const ops={devices:()=>({devices:companionDevices}),code:()=>({code:'ABC123-DEF456-012345-6789AB'}),
    approve:()=>{companionDevices=[{id:companionDevice,name:b.name,online:true}];return {id:companionDevice};},
    run:()=>({id:companionCommand}),result:()=>({status:companionResult}),
+   catalog:()=>({catalog:companionDevices.map(d=>({...d,entries:[{id:localShortcut,name:'OBS do PC',kind:'program',icon:'https://example.org/obs.png'}]}))}),
    revoke:()=>{companionDevices=[];return {ok:true};}};
   return res.end(JSON.stringify(ops[b.op]()));
  }
@@ -78,6 +79,22 @@ const server=http.createServer(async (req,res)=>{
  companionResult='declined';
  await pairPage.getByRole('button',{name:/^Copiar/}).click();
  await pairPage.getByText('A ação não está habilitada neste PC.',{exact:true}).waitFor();
+ companionResult='done';
+ const oldLayout=layout, oldRevision=revision, oldWrites=writes;
+ await pairPage.getByRole('button',{name:'Ver atalhos do PC'}).click();
+ await pairPage.getByText('OBS do PC',{exact:true}).waitFor();
+ await pairPage.getByRole('button',{name:'Adicionar ao Deck'}).click();
+ assert.equal(await pairPage.locator('#deckKeyForm [name=icon]').inputValue(),'https://example.org/obs.png');
+ await pairPage.getByRole('button',{name:'Salvar botão'}).click();
+ await pairPage.waitForFunction(()=>document.querySelector('.deck-sync').textContent==='Salvo na conta');
+ const native=layout.profiles[0].pages[0].keys.find(k=>k.kind==='native');
+ assert.equal(native.target,companionDevice+':'+localShortcut);
+ assert.equal(native.icon,'https://example.org/obs.png');
+ await pairPage.getByRole('button',{name:'Concluir edição',exact:true}).click();
+ await pairPage.getByRole('button',{name:/OBS do PC/}).click();
+ await pairPage.getByText('Windows aceitou a ação: OBS do PC.',{exact:true}).waitFor();
+ assert.ok(companionRequests.some(([csrf,b])=>csrf==='synthetic'&&b.op==='run'&&b.device===companionDevice&&b.target===native.target));
+ layout=oldLayout;revision=oldRevision;writes=oldWrites;
  pairPage.once('dialog',d=>d.accept());
  await pairPage.getByRole('button',{name:'Desvincular PC'}).click();
  await pairPage.getByText('Nenhum PC vinculado nesta conta.',{exact:true}).waitFor();
