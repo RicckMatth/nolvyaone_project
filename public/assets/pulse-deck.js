@@ -40,7 +40,7 @@
  async function loadWindowsDownload(){
   if(releaseChecked)return;
   releaseChecked=true;
-  try{const trialResponse=await companion('trial_status');trial=trialResponse.trial||null;}catch{}
+  try{const trialResponse=await request({op:'trial_status'});trial=trialResponse.trial||null;}catch{}
   try{
    const url='/downloads/nolvya-deck/releases.json';
    const response=await fetch(url,{cache:'no-cache',redirect:'error',signal:AbortSignal.timeout(3500)});
@@ -55,7 +55,7 @@
  async function claimTrial(){
   if(trialLoading||trial?.claimed)return;
   trialLoading=true;const el=root()?.querySelector('[data-windows-download]');if(el)el.innerHTML=windowsDownload();
-  try{const response=await companion('trial_claim');trial=response.trial||null;}
+  try{const response=await request({op:'trial_claim'});trial=response.trial||null;}
   catch(e){status(e.message||'Não foi possível ativar o teste gratuito.');}
   finally{trialLoading=false;const current=root()?.querySelector('[data-windows-download]');if(current)current.innerHTML=windowsDownload();}
  }
