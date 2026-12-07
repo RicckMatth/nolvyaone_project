@@ -76,6 +76,13 @@ for p in changed:
         raise
 ftp.cwd(base)
 assert env_digest() == before, '.env alterado'
+# Verify the private executable bytes on the destination, not via a public URL.
+for binary in sorted((root / 'app/deck-beta').glob('*.exe')):
+    rel = binary.relative_to(root).as_posix()
+    actual = hashlib.sha256()
+    ftp.retrbinary('RETR ' + rel, actual.update)
+    assert actual.hexdigest() == fingerprints[rel], f'Arquivo Companion diferente do pacote aprovado: {binary.name}'
+
 if fingerprints != previous:
     tmp_manifest = manifest + '.next'
     ftp.storbinary('STOR ' + tmp_manifest, io.BytesIO(json.dumps(fingerprints, sort_keys=True).encode()))

@@ -38,6 +38,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.11'
+          cache-dependency-path: companion/windows/go.sum
 
       - name: Confirmar que o commit aprovado ainda e a master
         shell: bash
@@ -119,6 +123,15 @@ jobs:
           curl --fail --silent --show-error --location --retry 2 --max-time 45 -A 'Mozilla/5.0 (Nolvya deploy check)' https://nolvyaone.com.br/login.php -o "$RUNNER_TEMP/login.html"
           grep -qi '<form' "$RUNNER_TEMP/login.html"
           echo 'Homepage e login responderam.'
+
+      - name: Validar página do beta e rejeição sem convite
+        run: |
+          set -euo pipefail
+          base=https://nolvyaone.com.br
+          curl --fail --silent --show-error --retry 2 --max-time 30 "$base/deck-beta.php?deploy=$GITHUB_SHA" -o "$RUNNER_TEMP/deck-beta.html"
+          grep -Fq 'Deck Companion' "$RUNNER_TEMP/deck-beta.html"
+          code="$(curl --silent --show-error --max-time 30 --data 'architecture=x64' -o /dev/null -w '%{http_code}' "$base/deck-beta.php")"
+          test "$code" = 403
 
       - name: Validar arquivos de instalacao PWA publicados
         shell: bash

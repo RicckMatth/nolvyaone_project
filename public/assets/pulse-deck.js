@@ -32,7 +32,7 @@
   const links=[['x64','Baixar para Windows x64'],['arm64','Baixar para Windows ARM64']].filter(([key])=>downloadAsset(releases?.[key],key));
   return '<h3>Companion para Windows</h3><p>Abre os programas no PC e pode ficar na bandeja.</p>'+
    (links.length?'<div class="deck-form-actions">'+links.map(([key,label])=>'<a class="deck-btn" download href="'+esc(releases[key])+'">'+esc(label)+'</a>').join('')+'</div>':
-    '<p class="deck-download-note">O download público estará aqui quando uma versão assinada for disponibilizada.</p>');
+    '<p class="deck-download-note">O download público ficará disponível quando houver uma versão assinada.</p><a class="deck-btn" href="/deck-beta.php">Testar beta com convite</a>');
  }
  async function loadWindowsDownload(){
   if(releaseChecked)return;

@@ -45,6 +45,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.11'
+          cache-dependency-path: companion/windows/go.sum
       - name: Verificar PHP 8.3 e banco de teste descartavel
         shell: bash
         env:
@@ -73,6 +77,8 @@ jobs:
       - name: PHP lint
         shell: bash
         run: find app public resources tests -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+      - name: Verificar download privado do Companion
+        run: bash tests/deck_beta_http_smoke.sh
       - name: JavaScript e conversor
         shell: bash
         run: |
@@ -171,6 +177,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.11'
+          cache-dependency-path: companion/windows/go.sum
       - name: Validar e reconstruir o pacote aprovado pelo CI
         shell: bash
         env:

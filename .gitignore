@@ -23,3 +23,6 @@ storage/cache/*
 database/*.sqlite
 
 /public/tools/scan/ocr-v1/
+
+# Generated beta executables live only in the checked deployment package.
+/app/deck-beta/*.exe

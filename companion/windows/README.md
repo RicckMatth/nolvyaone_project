@@ -1,15 +1,16 @@
-# Nolvya Deck Companion 0.4 beta · Windows
+# Nolvya Deck Companion beta · Windows
 
 Versão de teste para Windows 10/11 x64 e ARM64. Não pede administrador nem
-abre portas. Em **Instalar no Windows**, o Companion é copiado para o perfil
-do usuário e recebe um atalho no menu Iniciar. Fechar a janela minimiza para
-a bandeja, ao lado do relógio. Use **Sair do Companion** no menu do ícone
-para parar de receber comandos. A opção **Iniciar com o Windows** continua
-opcional. A instalação não altera o pareamento salvo no perfil.
+abre portas. Clique em **Instalar e iniciar com o Windows** e confirme.
+Isso copia o Companion para seu perfil, cria um atalho no menu Iniciar
+e configura o início automático na bandeja. O vínculo e os atalhos locais
+são mantidos. **Desativar início** remove o início automático sem
+desinstalar. Fechar a janela mantém o ícone ao lado do relógio; para
+encerrar de verdade, use **Sair do Companion** no menu desse ícone.
 
 ## Atalhos do PC
 
-1. Com o PC vinculado, abra **Editar atalhos do PC** no Companion.
+1. Com o PC vinculado, abra **Meus atalhos** na barra lateral do Companion.
 2. Selecione um programa registrado no Windows ou use **Procurar…** para
    escolher um executável já instalado em disco local. Também há ações de
    mídia e links HTTPS (habilite a categoria antes de executar).
@@ -116,3 +117,16 @@ as assinaturas Authenticode, o publicador e as arquiteturas antes de
 preparar os arquivos públicos. Nenhum pacote beta sem assinatura deve
 ser colocado nessa pasta. Não altere as proteções do Windows para instalar
 um beta que o sistema bloquear.
+
+## Convite de beta 0.5
+
+O teste privado usa o link de convite em `/deck-beta.php`. A página entrega
+o `.exe` direto (x64 ou ARM64), sem ZIP. O código expira e não habilita o
+botão de distribuição pública. Em máquinas de trabalho, confirme a
+permissão da empresa. Se a política do Windows bloquear o beta sem
+assinatura, não altere as proteções; use uma versão aprovada pela TI.
+
+O fluxo de publicação compila apenas as duas arquiteturas do Companion
+com o Go fixado, verifica o mesmo pacote nas duas etapas e mantém os
+binários em `app/deck-beta/`, fora da raiz pública. Use a instrução da
+seção de downloads assinados para a distribuição normal.

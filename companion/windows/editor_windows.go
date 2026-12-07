@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -25,6 +26,10 @@ const (
 	idIconLocal   = 130
 	idURLLocal    = 131
 	idSyncLocal   = 132
+	idNameLabel   = 133
+	idActionLabel = 134
+	idURLLabel    = 135
+	idIconLabel   = 136
 )
 
 type editorState struct {
@@ -52,19 +57,24 @@ func addToWinList(h, msg uintptr, label string) {
 func (u *deckUI) editorControls() {
 	ed := &u.editor
 	ed.saved = -1
-	ed.controls = map[int]uintptr{
-		idLocalList:   u.create("LISTBOX", "", 0x40A10001, idLocalList, 31, 212, 203, 192),
-		idTargetList:  u.create("COMBOBOX", "", 0x40210003, idTargetList, 255, 261, 219, 240),
-		idNameLocal:   u.create("EDIT", "", 0x40810080, idNameLocal, 255, 211, 321, 30),
-		idIconLocal:   u.create("EDIT", "", 0x40810080, idIconLocal, 255, 357, 321, 30),
-		idURLLocal:    u.create("EDIT", "", 0x40810080, idURLLocal, 255, 311, 321, 30),
-		idNewLocal:    u.button(idNewLocal, 31, 404, 100, 30, "Novo atalho"),
-		idDeleteLocal: u.button(idDeleteLocal, 137, 404, 97, 30, "Excluir"),
-		idPickLocal:   u.button(idPickLocal, 483, 258, 93, 31, "Procurar…"),
-		idSaveLocal:   u.button(idSaveLocal, 255, 399, 110, 35, "Salvar"),
-		idTestLocal:   u.button(idTestLocal, 371, 399, 85, 35, "Testar no PC"),
-		idSyncLocal:   u.button(idSyncLocal, 462, 399, 114, 35, "Sincronizar"),
-	}
+	ed.controls = make(map[int]uintptr)
+	add := func(id int, h uintptr) { ed.controls[id] = h }
+	caption := func(id, x, y, w int, text string) { add(id, u.create("STATIC", text, 0x40000000, id, x, y, w, 18)) }
+	add(idLocalList, u.create("LISTBOX", "", 0x40A10001, idLocalList, 228, 209, 162, 176))
+	add(idNewLocal, u.button(idNewLocal, 228, 401, 82, 39, "Novo"))
+	add(idDeleteLocal, u.button(idDeleteLocal, 317, 401, 73, 39, "Excluir"))
+	caption(idNameLabel, 424, 181, 278, "Nome do atalho")
+	add(idNameLocal, u.create("EDIT", "", 0x40810080, idNameLocal, 424, 202, 281, 30))
+	caption(idActionLabel, 424, 241, 278, "Programa instalado ou ação")
+	add(idTargetList, u.create("COMBOBOX", "", 0x40210003, idTargetList, 424, 264, 182, 240))
+	add(idPickLocal, u.button(idPickLocal, 613, 263, 92, 31, "Procurar…"))
+	caption(idURLLabel, 424, 302, 278, "Endereço do site (HTTPS)")
+	add(idURLLocal, u.create("EDIT", "", 0x40810080, idURLLocal, 424, 324, 281, 30))
+	caption(idIconLabel, 424, 354, 278, "Link do ícone (HTTPS, opcional)")
+	add(idIconLocal, u.create("EDIT", "", 0x40810080, idIconLocal, 424, 376, 281, 30))
+	add(idSaveLocal, u.button(idSaveLocal, 424, 420, 75, 36, "Salvar"))
+	add(idTestLocal, u.button(idTestLocal, 506, 420, 94, 36, "Testar no PC"))
+	add(idSyncLocal, u.button(idSyncLocal, 607, 420, 98, 36, "Sincronizar"))
 	localMessage(ed.controls[idNameLocal], 0xc5, 40, 0)
 	localMessage(ed.controls[idIconLocal], 0xc5, 500, 0)
 	localMessage(ed.controls[idURLLocal], 0xc5, 500, 0)
@@ -288,7 +298,7 @@ func askWindows(parent uintptr, title, message string) bool {
 func (u *deckUI) adjustEditor() {
 	ed := &u.editor
 	for id, h := range ed.controls {
-		visible := ed.open && (id != idURLLocal || u.choice().Kind == "website")
+		visible := ed.open && ((id != idURLLocal && id != idURLLabel) || u.choice().Kind == "website")
 		u.show(h, visible)
 		if visible {
 			u.enable(h, (id != idSyncLocal || !u.busy) && (id != idDeleteLocal || ed.saved >= 0))
@@ -296,15 +306,12 @@ func (u *deckUI) adjustEditor() {
 	}
 }
 func (u *deckUI) drawEditor(hdc uintptr) {
-	title, content, subtle := rgb(184, 248, 154), rgb(23, 31, 29), rgb(176, 197, 183)
-	u.panel(hdc, 29, 172, 207, 228, 12, content, rgb(49, 63, 56))
-	u.write(hdc, 31, 181, 195, 24, "MEUS ATALHOS NESTE PC", u.small, title)
-	u.write(hdc, 255, 181, 315, 24, "EDITAR AÇÃO", u.small, title)
-	u.write(hdc, 255, 242, 313, 23, "PROGRAMA INSTALADO OU OUTRA AÇÃO", u.small, subtle)
-	if u.choice().Kind == "website" {
-		u.write(hdc, 255, 292, 313, 23, "ENDEREÇO DO SITE (HTTPS)", u.small, subtle)
-	} else {
-		u.write(hdc, 255, 301, 313, 40, "Escolha na lista ou localize um .exe instalado neste PC.", u.font, subtle)
+	u.panel(hdc, 214, 148, 188, 317, 16, deckSurface, deckBorder)
+	u.panel(hdc, 411, 148, 309, 317, 16, deckSurface, deckBorder)
+	u.write(hdc, 228, 168, 163, 20, "ATALHOS SALVOS", u.small, deckAccent)
+	u.write(hdc, 228, 189, 163, 17, fmt.Sprintf("%02d / %02d NESTE PC", len(u.cfg.Shortcuts), maxShortcuts), u.small, deckQuiet)
+	u.write(hdc, 424, 159, 281, 18, "DETALHES DO ATALHO", u.small, deckAccent)
+	if u.choice().Kind != "website" {
+		u.write(hdc, 424, 302, 279, 42, "Escolha na lista ou localize um programa já instalado neste PC.", u.small, deckQuiet)
 	}
-	u.write(hdc, 255, 339, 313, 23, "EDITAR ÍCONE  ·  LINK HTTPS", u.small, subtle)
 }
