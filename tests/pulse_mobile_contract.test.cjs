@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const css=fs.readFileSync('public/assets/pulse.css','utf8'),js=fs.readFileSync('public/assets/pulse.js','utf8'),shell=fs.readFileSync('resources/pulse-shell.html','utf8');
 test('mobile stylesheet loaded after desktop, with viewport safe areas',()=>{
  assert.match(shell,/viewport-fit=cover/);
- assert.match(shell,/assets\/pulse\.css\?v=20261209-routine-redesign/); assert.doesNotMatch(shell,/pulse-mobile\.css/);
+ assert.match(shell,/assets\/pulse\.css\?v=20261209-projects-v1/); assert.doesNotMatch(shell,/pulse-mobile\.css/);
  assert.match(css,/@media\(max-width:820px\)/);
  assert.match(css,/env\(safe-area-inset-bottom/);
  assert.match(css,/prefers-reduced-motion:reduce/);
