@@ -5,6 +5,9 @@ const today=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_
 const brDate=v=>{if(!v)return 'Sem data';let d=new Date(v+'T12:00:00');return Number.isNaN(+d)?v:d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short'});};
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const icon=(n)=>'<svg class="icon"><use href="#i-'+n+'"/></svg>';
+const rtIcon=(kind)=>{const paths={check:'M5 12l4 4L19 6',water:'M12 3s-5 5.2-5 9a5 5 0 0010 0c0-3.8-5-9-5-9z',book:'M4 5.5A2.5 2.5 0 016.5 3H20v16H6.5A2.5 2.5 0 014 16.5v-11zM8 7h8M8 11h8',dumbbell:'M6 9v6M9 7v10M15 7v10M18 9v6M3 11h18',study:'M4 5h16v14H4zM8 9h8M8 13h5',work:'M5 7h14v12H5zM9 7V5h6v2M8 11h8',calendar:'M5 5h14v14H5zM8 3v4M16 3v4M5 10h14',target:'M12 4a8 8 0 108 8M12 8a4 4 0 104 4',spark:'M12 3l1.6 5.4L19 10l-5.4 1.6L12 17l-1.6-5.4L5 10l5.4-1.6z',default:'M12 4v16M4 12h16'};return '<span class="rt-icon rt-icon-'+kind+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(paths[kind]||paths.default)+'"></path></svg></span>';};
+const rtTaskKind=x=>{const s=((x?.title||'')+' '+(x?.category||'')).toLowerCase();if(/água|beber|hidr/.test(s))return 'water';if(/ler|livro|leitura|estud|curso|inglês|ingles/.test(s))return /estud|curso|inglês|ingles/.test(s)?'study':'book';if(/exerc|treino|academ|corrida|caminh/.test(s))return 'dumbbell';if(/reuni|trabalho|projeto|relat|apresent/.test(s))return 'work';if(/meta|objetivo|planej/.test(s))return 'target';return 'check';};
+const rtHabitKind=h=>{const s=((h?.name||'')+' '+(h?.unit||'')).toLowerCase();if(/água|beber|hidr/.test(s))return 'water';if(/ler|livro|leitura/.test(s))return 'book';if(/exerc|treino|academ|corrida/.test(s))return 'dumbbell';if(/estud|curso|idioma/.test(s))return 'study';return 'spark';};
 const types={task:{title:'Tarefa',plural:'tarefas',store:'tasks',fields:[['title','Título','text',1],['description','Detalhes','textarea'],['dueDate','Data','date'],['time','Horário','time'],['priority','Prioridade','select',['Baixa','Média','Alta']],['category','Categoria','text'],['projectId','Projeto','text']]},project:{title:'Projeto',plural:'projetos',store:'projects',fields:[['name','Nome','text',1],['description','Descrição','textarea'],['dueDate','Prazo','date'],['status','Status','select',['Ativo','Pausado','Concluído']],['color','Cor','color'],['icon','Ícone','text']]},note:{title:'Anotação',plural:'anotações',store:'notes',fields:[['title','Título','text',1],['content','Conteúdo','textarea',1],['pinned','Fixar no início','checkbox']]},goal:{title:'Objetivo',plural:'objetivos',store:'goals',fields:[['name','Objetivo','text',1],['type','Tipo','select',['Pessoal','Financeiro','Hábito']],['target','Meta','number',1],['current','Progresso atual','number'],['unit','Unidade','text'],['dueDate','Prazo','date']]},transaction:{title:'Lançamento',plural:'lançamentos',store:'transactions',fields:[['description','Descrição','text',1],['type','Movimentação','select',['Despesa','Receita']],['amount','Valor (R$)','number',1],['category','Categoria','text'],['date','Data','date',1],['note','Observação','textarea']]},reminder:{title:'Lembrete',plural:'lembretes',store:'reminders',fields:[['title','Lembrete','text',1],['date','Data','date',1],['time','Horário','time'],['repeat','Repetição','select',['Não repetir','Diário','Semanal','Mensal']],['category','Categoria','text'],['completed','Concluído','checkbox']]}};
 let bridge=()=>window.NolvyaBridge;let data=()=>{let b=bridge();let st=b?.state?.();if(!st)return null;if(!st.personal)st.personal={tasks:[],projects:[],notes:[],goals:[],transactions:[],reminders:[]};for(const t of Object.values(types)){if(!Array.isArray(st.personal[t.store]))st.personal[t.store]=[];if(Array.isArray(st.personal[t.plural])&&st.personal[t.plural].length){st.personal[t.store].push(...st.personal[t.plural]);delete st.personal[t.plural];}}return st.personal;};
 let active='home',query='',working=false;
@@ -97,6 +100,13 @@ function routineView(){
  const selDateObj=parseDate(sel);
  const dateTitle=sel===todayKey?'Hoje':sel===addDays(todayKey,1)?'Amanhã':sel===addDays(todayKey,-1)?'Ontem':selDateObj.toLocaleDateString('pt-BR',{weekday:'long'});
  const dateSub=selDateObj.toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+ const plannedMinutes=dayTasks.reduce((sum,t)=>sum+(t.time?30:0),0);
+ const summaryHtml='<section class="rt-summary-grid" aria-label="Resumo da rotina">'+
+  '<article class="rt-summary-card is-mint"><div><span class="rt-summary-label">Tarefas do dia</span><strong>'+dayDone+' <small>/ '+dayTotal+'</small></strong><span class="rt-summary-caption">'+dayPct+'% concluídas</span></div><div class="rt-summary-ring" style="--value:'+dayPct+'%"><b>'+dayPct+'%</b></div></article>'+
+  '<article class="rt-summary-card is-amber"><div><span class="rt-summary-label">Atrasadas</span><strong>'+overdue.length+'</strong><span class="rt-summary-caption">'+(overdue.length?'Precisam de atenção':'Tudo em dia')+'</span></div>'+rtIcon(overdue.length?'target':'check')+'</article>'+
+  '<article class="rt-summary-card is-sky"><div><span class="rt-summary-label">Tempo planejado</span><strong>'+Math.floor(plannedMinutes/60)+'h '+String(plannedMinutes%60).padStart(2,'0')+' min</strong><span class="rt-summary-caption">Estimativa do dia</span></div><div class="rt-summary-bar"><i style="width:'+Math.min(100,plannedMinutes?Math.round(plannedMinutes/480*100):0)+'%"></i></div></article>'+
+  '<article class="rt-summary-card is-lilac"><div><span class="rt-summary-label">Hábitos</span><strong>'+habits.filter(h=>Number(h.current||0)>=Number(h.target||1)).length+' <small>/ '+habits.length+'</small></strong><span class="rt-summary-caption">Registros na data selecionada</span></div>'+rtIcon('spark')+'</article>'+
+ '</section>';
 
  const dayStripHtml=week.map(dk=>{
   const dObj=parseDate(dk);
@@ -125,7 +135,7 @@ function routineView(){
   if(x.category)metaParts.push(esc(x.category));
   if(proj)metaParts.push(esc(proj.name));
   return '<div class="rt-task '+prioCls+(x.completed?' is-done':'')+(isFocused?' is-focused':'')+'">'+
-   '<input class="rt-check" type="checkbox" data-life-toggle="task" data-id="'+esc(x.id)+'" '+(x.completed?'checked':'')+' aria-label="Alternar tarefa">'+
+   rtIcon(rtTaskKind(x))+'<input class="rt-check" type="checkbox" data-life-toggle="task" data-id="'+esc(x.id)+'" '+(x.completed?'checked':'')+' aria-label="Alternar tarefa">'+
    '<div class="rt-task-body">'+
     '<div class="rt-task-title-row"><strong>'+esc(x.title)+'</strong><span class="rt-prio '+prioCls+'">'+esc(prio)+'</span></div>'+
     (x.description?'<p class="rt-task-desc">'+esc(x.description)+'</p>':'')+
@@ -151,12 +161,12 @@ function routineView(){
   {label:'Dia todo',items:dayAgendaItems.filter(i=>!i.time)}
  ].filter(g=>g.items.length);
 
- const agendaHtml=periods.length?periods.map(g=>'<div class="rt-period"><div class="rt-period-label">'+g.label+'</div>'+g.items.map(it=>'<div class="rt-agenda-row'+(it.completed?' is-done':'')+'"><span class="rt-agenda-time">'+esc(it.time||'—')+'</span><input class="rt-check sm" type="checkbox" data-life-toggle="'+it.kind+'" data-id="'+esc(it.id)+'" '+(it.completed?'checked':'')+'><div class="rt-agenda-copy"><strong>'+esc(it.title)+'</strong><small>'+esc(it.meta)+'</small></div><button type="button" class="rt-act-link" data-life-edit="'+it.kind+'" data-id="'+esc(it.id)+'">Editar</button></div>').join('')+'</div>').join(''):'<div class="rt-empty compact"><span>Sem horários ou lembretes para este dia.</span><button type="button" class="rt-link-btn" data-rt-add-reminder>＋ Adicionar lembrete</button></div>';
+ const agendaHtml=periods.length?periods.map(g=>'<div class="rt-period"><div class="rt-period-label">'+g.label+'</div>'+g.items.map(it=>'<div class="rt-agenda-row'+(it.completed?' is-done':'')+'">'+rtIcon(it.kind==='reminder'?'calendar':rtTaskKind(it))+'<span class="rt-agenda-time">'+esc(it.time||'—')+'</span><input class="rt-check sm" type="checkbox" data-life-toggle="'+it.kind+'" data-id="'+esc(it.id)+'" '+(it.completed?'checked':'')+'><div class="rt-agenda-copy"><strong>'+esc(it.title)+'</strong><small>'+esc(it.meta)+'</small></div><button type="button" class="rt-act-link" data-life-edit="'+it.kind+'" data-id="'+esc(it.id)+'">Editar</button></div>').join('')+'</div>').join(''):'<div class="rt-empty compact"><span>Sem horários ou lembretes para este dia.</span><button type="button" class="rt-link-btn" data-rt-add-reminder>＋ Adicionar lembrete</button></div>';
 
  const focusedTask=timerState.taskId?tasks.find(t=>t.id===timerState.taskId):null;
  const habitsHtml=habits.length?habits.map(h=>{
   const cur=Number(h.current||0),tgt=Math.max(1,Number(h.target||1)),pct=Math.min(100,Math.round(cur/tgt*100));
-  return '<div class="rt-habit'+(cur>=tgt?' is-complete':'')+'"><div class="rt-habit-top"><div><strong>'+esc(h.name)+'</strong><small>'+cur+' / '+tgt+(h.unit?' '+esc(h.unit):'')+'</small></div><div class="rt-habit-btns"><button type="button" class="rt-step-btn" data-rt-habit-step="-1" data-id="'+esc(h.id)+'" aria-label="Diminuir">−</button><button type="button" class="rt-step-btn" data-rt-habit-step="1" data-id="'+esc(h.id)+'" aria-label="Aumentar">+</button><button type="button" class="rt-act-link" data-life-edit="goal" data-id="'+esc(h.id)+'">•••</button></div></div><div class="rt-habit-bar"><i style="width:'+pct+'%"></i></div></div>';
+  return '<div class="rt-habit'+(cur>=tgt?' is-complete':'')+'">'+rtIcon(rtHabitKind(h))+'<div class="rt-habit-top"><div><strong>'+esc(h.name)+'</strong><small>'+cur+' / '+tgt+(h.unit?' '+esc(h.unit):'')+'</small></div><div class="rt-habit-btns"><button type="button" class="rt-step-btn" data-rt-habit-step="-1" data-id="'+esc(h.id)+'" aria-label="Diminuir">−</button><button type="button" class="rt-step-btn" data-rt-habit-step="1" data-id="'+esc(h.id)+'" aria-label="Aumentar">+</button><button type="button" class="rt-act-link" data-life-edit="goal" data-id="'+esc(h.id)+'">•••</button></div></div><div class="rt-habit-bar"><i style="width:'+pct+'%"></i></div></div>';
  }).join(''):'<div class="rt-empty compact"><span>Nenhum hábito diário cadastrado.</span><button type="button" class="rt-link-btn" data-rt-add-habit>＋ Criar hábito</button></div>';
 
  return '<div class="life-page rt-page">'+
@@ -176,7 +186,7 @@ function routineView(){
      '<button type="button" class="rt-btn primary" data-rt-add-task>＋ Nova tarefa</button>'+
     '</div>'+
    '</div>'+
-  '</header>'+
+  '</header>'+summaryHtml+
 
   '<section class="rt-week-bar" aria-label="Navegação da semana">'+
    '<div class="rt-week-nav">'+
