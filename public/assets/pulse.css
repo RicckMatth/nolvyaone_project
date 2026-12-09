@@ -310,3 +310,45 @@ body{background:var(--bg);color:var(--ink)}body.dark{color-scheme:dark}body.dark
  .topbar .search-btn,.topbar .icon-btn{width:36px;min-width:36px}
  .topbar .mobile-space-copy small{font-size:7px}
 }
+
+/* Minha rotina Pulse — compact planning dashboard */
+#page[data-current-view="routine"]{padding-top:20px}
+#page[data-current-view="routine"] .page-head{margin-bottom:14px}
+#page[data-current-view="routine"] .page-head h1{letter-spacing:-1.9px}
+#page[data-current-view="routine"] .grid.g4{gap:10px}
+#page[data-current-view="routine"] .metric{min-height:88px;padding:12px 14px;border-radius:14px;box-shadow:0 4px 16px rgba(34,71,53,.035)}
+#page[data-current-view="routine"] .metric:nth-child(1){background:linear-gradient(135deg,var(--panel),#f0fff8)}
+#page[data-current-view="routine"] .metric:nth-child(2){background:linear-gradient(135deg,var(--panel),#fffaf0)}
+#page[data-current-view="routine"] .metric:nth-child(3){background:linear-gradient(135deg,var(--panel),#f3fbff)}
+#page[data-current-view="routine"] .metric:nth-child(4){background:linear-gradient(135deg,var(--panel),#faf5ff)}
+#page[data-current-view="routine"] .metric-value{margin-top:7px;font-size:27px}
+#page[data-current-view="routine"] .metric-icon{width:29px;height:29px;border-radius:9px}
+#page[data-current-view="routine"] .selection-line{padding:9px 2px;color:var(--muted);font-size:11px}
+#page[data-current-view="routine"] .selection-line b{color:var(--ink)}
+#page[data-current-view="routine"] .panel{border-radius:14px;box-shadow:0 4px 16px rgba(34,71,53,.03)}
+#page[data-current-view="routine"] .week{padding:8px;gap:7px}
+#page[data-current-view="routine"] .day{padding:9px 2px;border-radius:9px;background:var(--soft)}
+#page[data-current-view="routine"] .day.active{background:#27c58b!important;border-color:#27c58b!important;color:#fff;box-shadow:0 5px 12px rgba(39,197,139,.2)}
+#page[data-current-view="routine"] .day.active b{color:#fff}
+#page[data-current-view="routine"] .split{gap:12px}
+#page[data-current-view="routine"] .stack{gap:12px}
+#page[data-current-view="routine"] .panel-head{padding:12px 14px}
+#page[data-current-view="routine"] .panel-body{padding:10px 14px}
+#page[data-current-view="routine"] .quick{padding:10px;border-bottom:1px solid var(--line)}
+#page[data-current-view="routine"] .quick .btn.primary{background:#27c58b!important;border-color:#27c58b!important;color:#fff!important}
+#page[data-current-view="routine"] .list-row{padding:9px 0;gap:9px}
+#page[data-current-view="routine"] .list-row .grow{min-width:0}
+#page[data-current-view="routine"] .empty{padding:18px 12px}
+#page[data-current-view="routine"] .routine-item-icon-wrap{display:grid;place-items:center;flex:none}
+#page[data-current-view="routine"] .routine-item-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#eef8f1;color:#2bb383}
+#page[data-current-view="routine"] .routine-item-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#page[data-current-view="routine"] .routine-icon-water{background:#e8f6ff;color:#329ad0}
+#page[data-current-view="routine"] .routine-icon-book{background:#ebfbf3;color:#35ad7d}
+#page[data-current-view="routine"] .routine-icon-move{background:#fff5dd;color:#d6a135}
+#page[data-current-view="routine"] .routine-icon-study{background:#f6edff;color:#9864c7}
+#page[data-current-view="routine"] .routine-icon-work{background:#eaf1ff;color:#5681ce}
+#page[data-current-view="routine"] .routine-icon-target{background:#fff0ec;color:#d87358}
+#page[data-current-view="routine"] .routine-icon-spark{background:#f7edff;color:#a66cce}
+#page[data-current-view="routine"] .list-row input[type=checkbox]{margin-left:1px}
+@media(max-width:1050px){#page[data-current-view="routine"] .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){#page[data-current-view="routine"]{padding-top:12px}#page[data-current-view="routine"] .grid.g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#page[data-current-view="routine"] .metric{min-height:76px;padding:10px}#page[data-current-view="routine"] .metric-value{font-size:22px}}
