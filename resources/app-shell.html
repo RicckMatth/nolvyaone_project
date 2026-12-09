@@ -20,6 +20,39 @@
 
 <link rel="stylesheet" href="/assets/nolvya-taste.css?v=20261202">
 <link rel="stylesheet" href="/assets/nolvya-life.css?v=20261209-routine-redesign">
+<style id="routine-redesign-critical">
+body.nolvya-life .rt-page{gap:12px}
+body.nolvya-life .rt-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+body.nolvya-life .rt-summary-card{min-height:82px;padding:14px 15px;border:1px solid #e3eae5;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(34,71,53,.035)}
+body.nolvya-life .rt-summary-card.is-mint{background:linear-gradient(135deg,#fff,#f1fffa)}
+body.nolvya-life .rt-summary-card.is-amber{background:linear-gradient(135deg,#fff,#fffaf0)}
+body.nolvya-life .rt-summary-card.is-sky{background:linear-gradient(135deg,#fff,#f3fbff)}
+body.nolvya-life .rt-summary-card.is-lilac{background:linear-gradient(135deg,#fff,#faf5ff)}
+body.nolvya-life .rt-summary-card strong{font-size:24px;line-height:1;color:#18241d;letter-spacing:-.04em}
+body.nolvya-life .rt-summary-label{font-size:11px;font-weight:700;color:#637169}
+body.nolvya-life .rt-summary-caption{font-size:10px;color:#85918a}
+body.nolvya-life .rt-summary-ring{width:47px;height:47px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#25be88 var(--value),#e5f3eb 0);position:relative}
+body.nolvya-life .rt-summary-ring:after{content:"";position:absolute;inset:5px;border-radius:50%;background:#f5fffb}
+body.nolvya-life .rt-summary-ring b{position:relative;z-index:1;font-size:10px;color:#249e74}
+body.nolvya-life .rt-btn.primary{background:#27c58b!important;border-color:#27c58b!important;color:#fff!important}
+body.nolvya-life .rt-btn.primary:hover{background:#1daf7b!important;border-color:#1daf7b!important}
+body.nolvya-life .rt-day.is-selected{background:#27c58b!important;border-color:#27c58b!important;color:#fff;box-shadow:0 5px 12px rgba(39,197,139,.2)}
+body.nolvya-life .rt-layout{gap:12px}
+body.nolvya-life .rt-panel,body.nolvya-life .rt-quick-add{border-radius:13px;border-color:#e3eae5;box-shadow:0 4px 16px rgba(34,71,53,.03)}
+body.nolvya-life .rt-task{padding:10px 12px}
+body.nolvya-life .rt-icon{width:28px;height:28px;display:grid;place-items:center;flex:none;border-radius:9px;background:#eef8f1;color:#2bb383}
+body.nolvya-life .rt-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.nolvya-life .rt-icon-water{background:#e8f6ff;color:#329ad0}
+body.nolvya-life .rt-icon-book{background:#ebfbf3;color:#35ad7d}
+body.nolvya-life .rt-icon-dumbbell{background:#fff5dd;color:#d6a135}
+body.nolvya-life .rt-icon-study{background:#f6edff;color:#9864c7}
+body.nolvya-life .rt-icon-work{background:#eaf1ff;color:#5681ce}
+body.nolvya-life .rt-icon-calendar{background:#fff5d8;color:#c99b2c}
+body.nolvya-life .rt-icon-target{background:#fff0ec;color:#d87358}
+body.nolvya-life .rt-icon-spark{background:#f7edff;color:#a66cce}
+@media(max-width:900px){body.nolvya-life .rt-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){body.nolvya-life .rt-summary-grid{grid-template-columns:1fr 1fr;gap:8px}}
+</style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
