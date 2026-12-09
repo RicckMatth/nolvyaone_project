@@ -544,3 +544,63 @@ body.nolvya-life #view.view .life-finance-hero>.life-balance{
     clip-path:inset(50%);
   }
 }
+
+/* Minha rotina — visual refresh inspired by the compact planning reference */
+body.nolvya-life .rt-page{gap:12px}
+body.nolvya-life .rt-header{padding:2px 0 12px;border-bottom:0}
+body.nolvya-life .rt-kicker{color:#7a8d84;letter-spacing:.14em}
+body.nolvya-life .rt-title-block h1{font-size:clamp(28px,3vw,38px);letter-spacing:-.055em}
+body.nolvya-life .rt-header-right{gap:10px}
+body.nolvya-life .rt-progress-box{min-width:190px;padding:10px 12px;border-radius:12px;box-shadow:0 4px 14px rgba(31,58,43,.04)}
+body.nolvya-life .rt-btn{height:34px;border-radius:9px}
+body.nolvya-life .rt-btn.primary{background:#27c58b;border-color:#27c58b;color:#fff}
+body.nolvya-life .rt-btn.primary:hover{background:#1daf7b;border-color:#1daf7b}
+body.nolvya-life .rt-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+body.nolvya-life .rt-summary-card{min-height:82px;padding:14px 15px;border:1px solid #e3eae5;border-radius:13px;background:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(34,71,53,.035);overflow:hidden}
+body.nolvya-life .rt-summary-card>div:first-child{display:grid;gap:4px;min-width:0}
+body.nolvya-life .rt-summary-card.is-mint{background:linear-gradient(135deg,#fff 0%,#f1fffa 100%)}
+body.nolvya-life .rt-summary-card.is-amber{background:linear-gradient(135deg,#fff 0%,#fffaf0 100%)}
+body.nolvya-life .rt-summary-card.is-sky{background:linear-gradient(135deg,#fff 0%,#f3fbff 100%)}
+body.nolvya-life .rt-summary-card.is-lilac{background:linear-gradient(135deg,#fff 0%,#faf5ff 100%)}
+body.nolvya-life .rt-summary-label{font-size:11px;font-weight:700;color:#637169}
+body.nolvya-life .rt-summary-card strong{font-size:24px;line-height:1;color:#18241d;letter-spacing:-.04em}
+body.nolvya-life .rt-summary-card strong small{font-size:15px;color:#8b9790}
+body.nolvya-life .rt-summary-caption{font-size:10px;color:#85918a}
+body.nolvya-life .rt-summary-card>.rt-icon{width:28px;height:28px;padding:6px;border-radius:9px;background:#e9f8ee;color:#2db982}
+body.nolvya-life .rt-summary-ring{width:47px;height:47px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#25be88 var(--value),#e5f3eb 0);position:relative}
+body.nolvya-life .rt-summary-ring:after{content:"";position:absolute;inset:5px;border-radius:50%;background:#f5fffb}
+body.nolvya-life .rt-summary-ring b{position:relative;z-index:1;font-size:10px;color:#249e74}
+body.nolvya-life .rt-summary-bar{width:94px;height:6px;border-radius:99px;background:#e6f1f7;overflow:hidden}
+body.nolvya-life .rt-summary-bar i{display:block;height:100%;border-radius:99px;background:#42b995}
+body.nolvya-life .rt-week-bar{padding:8px 10px;border-radius:13px;box-shadow:0 4px 16px rgba(34,71,53,.035)}
+body.nolvya-life .rt-day{height:42px;border-radius:9px}
+body.nolvya-life .rt-day.is-selected{background:#27c58b;border-color:#27c58b;box-shadow:0 5px 12px rgba(39,197,139,.2)}
+body.nolvya-life .rt-layout{grid-template-columns:minmax(0,1.55fr) minmax(330px,.75fr);gap:12px}
+body.nolvya-life .rt-main-col,body.nolvya-life .rt-side-col{gap:12px}
+body.nolvya-life .rt-quick-add{padding:10px 12px;border-radius:13px;box-shadow:0 4px 16px rgba(34,71,53,.035)}
+body.nolvya-life .rt-panel{border-radius:13px;border-color:#e3eae5;box-shadow:0 4px 16px rgba(34,71,53,.03)}
+body.nolvya-life .rt-toolbar{padding:9px 12px;background:#fbfdfb}
+body.nolvya-life .rt-task{align-items:center;gap:10px;padding:10px 12px}
+body.nolvya-life .rt-task-body{padding:1px 0}
+body.nolvya-life .rt-task-title-row strong{font-size:12px}
+body.nolvya-life .rt-task-meta{margin-top:3px}
+body.nolvya-life .rt-side-panel{padding:13px 14px}
+body.nolvya-life .rt-agenda-list{gap:8px}
+body.nolvya-life .rt-agenda-row{padding:7px 8px;border-radius:9px;background:#fbfdfb}
+body.nolvya-life .rt-timer-readout{border-radius:12px;background:#fbfdfb}
+body.nolvya-life .rt-habit{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:9px;align-items:center;padding:10px;border-radius:10px}
+body.nolvya-life .rt-habit .rt-icon{grid-row:span 2}
+body.nolvya-life .rt-habit-top{margin-bottom:6px}
+body.nolvya-life .rt-icon{width:28px;height:28px;display:grid;place-items:center;flex:none;border-radius:9px;background:#eef8f1;color:#2bb383}
+body.nolvya-life .rt-icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+body.nolvya-life .rt-task .rt-icon{margin-top:0}
+body.nolvya-life .rt-icon-water{background:#e8f6ff;color:#329ad0}
+body.nolvya-life .rt-icon-book{background:#ebfbf3;color:#35ad7d}
+body.nolvya-life .rt-icon-dumbbell{background:#fff5dd;color:#d6a135}
+body.nolvya-life .rt-icon-study{background:#f6edff;color:#9864c7}
+body.nolvya-life .rt-icon-work{background:#eaf1ff;color:#5681ce}
+body.nolvya-life .rt-icon-calendar{background:#fff5d8;color:#c99b2c}
+body.nolvya-life .rt-icon-target{background:#fff0ec;color:#d87358}
+body.nolvya-life .rt-icon-spark{background:#f7edff;color:#a66cce}
+@media(max-width:900px){body.nolvya-life .rt-summary-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){body.nolvya-life .rt-summary-grid{grid-template-columns:1fr 1fr;gap:8px}body.nolvya-life .rt-summary-card{min-height:74px;padding:11px 10px}body.nolvya-life .rt-summary-card strong{font-size:20px}body.nolvya-life .rt-summary-ring{width:38px;height:38px}body.nolvya-life .rt-summary-bar{width:60px}body.nolvya-life .rt-layout{gap:10px}}
