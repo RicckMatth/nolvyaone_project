@@ -86,7 +86,15 @@ const server=http.createServer(async (req,res)=>{
  companionResult='done';
  const oldLayout=layout, oldRevision=revision, oldWrites=writes;
  await pairPage.getByRole('button',{name:'Ver atalhos do PC'}).click();
- await pairPage.getByText('OBS do PC',{exact:true}).waitFor();
+ try { await pairPage.getByText('OBS do PC',{exact:true}).waitFor(); }
+ catch (error) {
+  console.error('Estado do catálogo', await pairPage.evaluate(() => {
+   const item=[...document.querySelectorAll('strong')].find(n=>n.textContent==='OBS do PC');
+   const chain=[];for(let n=item;n&&chain.length<12;n=n.parentElement)chain.push({tag:n.tagName,cls:n.className,hidden:n.hidden,display:getComputedStyle(n).display});
+   return {chain,catalog:document.querySelector('[data-native-catalog]')?.innerText.slice(0,1200),active:document.activeElement?.outerHTML.slice(0,250)};
+  }));
+  throw error;
+ }
  await pairPage.getByRole('button',{name:'Adicionar OBS do PC ao Deck'}).click();
  assert.equal(await pairPage.locator('#deckKeyForm [name=icon]').inputValue(),'https://example.org/obs.png');
  await pairPage.getByRole('button',{name:'Salvar botão'}).click();
