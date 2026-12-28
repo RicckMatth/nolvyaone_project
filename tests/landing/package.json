@@ -1,0 +1,6 @@
+{
+  "name": "nolvya-landing-tests",
+  "private": true,
+  "scripts": {"test": "node --test interaction.test.cjs"},
+  "devDependencies": {"jsdom": "31.3.0"}
+}
