@@ -188,3 +188,15 @@ body.nolvya-life .life-upgrade{display:none!important}
 .nv-clock{font:700 28px/1.3 ui-monospace,monospace;color:var(--nv-accent)!important}
 .nv-planet-scene{filter:drop-shadow(0 7px 14px color-mix(in srgb,var(--nv-accent) 35%,transparent))}
 .nv-setting select{border:1px solid var(--nv-line);border-radius:9px;padding:6px 10px;background:var(--nv-panel);color:var(--nv-ink)}
+/* Keep the PC catalog readable inside the narrow Stream Deck sidebar. */
+#nolvyaDeck .deck-catalog-item {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+}
+#nolvyaDeck .deck-catalog-item > span:nth-child(2) {
+  flex:1 1 90px; min-width:70px;
+}
+#nolvyaDeck .deck-catalog-item strong {
+  display:block; min-height:1.4em; font-size:13px; line-height:1.4;
+}
+#nolvyaDeck .deck-catalog-item > button { flex:0 0 auto; }
+#nolvyaDeck .deck-catalog-item strong { visibility:visible; content-visibility:visible; }
