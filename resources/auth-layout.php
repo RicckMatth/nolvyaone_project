@@ -21,6 +21,7 @@ $isRegister = $mode === 'register';
   <link rel="stylesheet" href="/assets/auth.css?v=studio-v3-20261201">
   <link rel="stylesheet" href="/assets/nolvya-taste.css?v=20261202">
   <script src="/assets/auth-cosmos.js?v=cosmos-20261110-login-refresh" defer></script>
+<link rel="stylesheet" href="/assets/universe-auth.css?v=1">
 </head>
 <body class="auth-page auth-page--v3 <?= $isRegister ? 'auth-page--register' : 'auth-page--login' ?>">
   <main class="auth-layout">

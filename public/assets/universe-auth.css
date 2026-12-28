@@ -1,0 +1,24 @@
+/* The existing PHP form and its CSRF handling remain unchanged. */
+:root{--paper:#fff8e6;--ink:#211744;--muted:#62557d;--border:#d9cfee;--dark:#211744;--accent:#7656f4;--green:#5540c6;color-scheme:light}
+body.auth-page{background:radial-gradient(ellipse at 100% 0%,#dfd3ff,transparent 55%),#fff8e6;color:var(--ink)}
+.auth-layout{gap:clamp(12px,2vw,28px);padding:clamp(12px,2vw,28px)}
+.auth-brand{border-radius:26px;background:radial-gradient(ellipse at 90% 35%,#7253dc 0,transparent 57%),linear-gradient(145deg,#342164,#211744 60%,#181335);color:#fff;border:1px solid #6b53a0;box-shadow:0 12px 32px #45278428}
+.auth-brand h1{font-weight:780;letter-spacing:-.06em}.auth-brand h1 em{font:italic 400 1em Georgia,serif;color:#d1baff}
+.auth-orbit{background:radial-gradient(ellipse at 50% 50%,#785bf455,transparent 58%),#251a4a;border:1px solid #bfa9ff55;border-radius:22px}
+.orbit-core{border-radius:20px;background:linear-gradient(145deg,#d6baff,#7656f4 55%,#44318c);color:#fff;box-shadow:0 0 65px #ae8aff66}
+.orbit-ring{border-color:#bbaaff66}.orbit-grid{background-image:linear-gradient(#c4b3ff19 1px,transparent 1px),linear-gradient(90deg,#c4b3ff19 1px,transparent 1px)}
+.orbit-node{background:#46327c;color:#e5d9ff;border-color:#a996ec88;border-radius:12px}.orbit-label,.brand-edition{color:#d5c9f4}
+.auth-panel{background:#fff;border:1px solid #ddd3ee;border-radius:26px;box-shadow:0 12px 36px #48317816}
+.auth-panel h2{letter-spacing:-.055em;color:#211744}.panel-kicker{color:#6041c4}
+.auth-form input{border-color:#d9cfee;background:#fcfaff;color:#211744;border-radius:13px}
+.auth-form input:focus{border-color:#7656f4;box-shadow:0 0 0 3px #7656f426}
+.auth-form .primary{background:#6545e7;border-color:#6545e7;color:white;border-radius:14px;box-shadow:3px 3px 0 #211744}
+.auth-form .primary:hover{background:#5435cf}.auth-panel a{color:#5536c5}
+@media(prefers-reduced-motion:reduce){.auth-page *,.auth-page *::before,.auth-page *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+.auth-page .auth-layout{background:transparent}
+.auth-page .auth-brand{background:radial-gradient(ellipse at 90% 35%,#7253dc 0,transparent 57%),linear-gradient(145deg,#342164,#211744 60%,#181335);border-color:#6b53a0;border-radius:26px;color:#fff}
+.auth-page .auth-brand h1 em{color:#d1baff;font:italic 400 1em Georgia,serif}
+.auth-page .auth-orbit{background:radial-gradient(ellipse at 50% 50%,#785bf455,transparent 58%),#251a4a;border-color:#bfa9ff55}
+.auth-page .auth-panel{background:#fff;border-color:#ddd3ee;border-radius:26px;color:#211744}
+.auth-page .auth-form .primary{background:#6545e7;color:#fff;border-color:#6545e7}
+.auth-page .panel-kicker{color:#6041c4}

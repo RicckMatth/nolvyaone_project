@@ -94,7 +94,7 @@ function treePage(pg){const current=currentView==='editor'&&currentPageId===pg.i
 function renderTop(){const bc=$('#breadcrumb');if(currentView==='editor'){const pg=findPage(currentPageId);const proj=pageProject(pg);bc.innerHTML=`<span class="hide-small">${esc(workspace().name)}</span><span class="crumb-sep hide-small">/</span><span class="hide-small">${esc(proj?.name||'Projeto')}</span><span class="crumb-sep">/</span><strong>${esc(pg.title)}</strong>`;}else{let title={home:'Visão geral',routine:'Minha rotina',projects:'Projetos',notes:'Anotações',goals:'Objetivos',finance:'Finanças',reminders:'Lembretes',search:'Buscar',galaxy:'Galáxia de ideias',favorites:'Favoritos',tools:'Ferramentas'}[currentView]||'Visão geral';bc.innerHTML=`<span class="hide-small">${esc(workspace().name)}</span><span class="crumb-sep hide-small">/</span><strong>${title}</strong>`;}}
 function renderMobileNav(){$$('.life-mobile-nav [data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===currentView));}
 const card=(pg)=>`<button class="content-card" data-action="openPage" data-id="${pg.id}"><span class="card-icon">${icon('file')}</span><h3>${esc(pg.title)}</h3><p>${esc(pg.blocks.map(textOf).join(' ').slice(0,125)||'Uma página esperando por ideias...')}</p><div class="card-meta">${icon('folder')} ${esc(pageProject(pg)?.name||'Projeto')} &nbsp;·&nbsp; ${fmt(pg.updatedAt)}</div></button>`;
-function renderHome(){
+function renderHome(){if(window.NolvyaUniverseUI){$('#view').innerHTML=window.NolvyaUniverseUI.dashboard(state.personal,'legacy');return;}
   const cur=pages().sort((a,b)=>b.updatedAt-a.updatedAt);
   const recent=state.recents.map(findPage).filter(p=>p&&pageProject(p)?.workspaceId===workspace().id);
   const last=recent[0]||cur[0]||null;

@@ -1,0 +1,15 @@
+:root{color-scheme:light;--ink:#211744;--muted:#615477;--violet:#5b2bff;--line:#d9ccee;--paper:#fff8e6;--teal:#007c78;--pink:#d6136a;font:16px/1.5 system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 90% 10%,#dfd2ff,transparent 55%),var(--paper);min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 5vw;border-bottom:1px solid var(--line);background:#fff9}
+header div,.brand,nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}a{color:inherit;text-decoration:none}button,a.primary{font:600 15px system-ui;cursor:pointer;border:1px solid var(--ink);border-radius:20px;padding:9px 15px;background:#fff;color:var(--ink)}
+.primary,button[aria-pressed=true]{background:var(--violet);color:white}.brand{font-weight:800;letter-spacing:-.04em}.brand img{border-radius:9px}
+main{width:min(1050px,100%);margin:auto;padding:clamp(24px,5vw,64px) 5vw}
+.kicker{font:700 11px ui-monospace,monospace;letter-spacing:.14em;color:var(--teal)}
+h1{font-size:clamp(38px,7vw,80px);letter-spacing:-.06em;line-height:1.05;margin:10px 0}h1 em{font:italic 400 1em Georgia,serif;color:var(--violet)}
+p{color:var(--muted)}nav{margin:24px 0}
+#preview-view{background:#fff;border:2px solid var(--ink);border-radius:24px;box-shadow:7px 7px 0 #ffb557,14px 14px 0 #79dfd5;padding:clamp(16px,3vw,30px);min-height:230px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+.card{background:#f3edff;border:1px solid var(--line);border-radius:17px;padding:16px}.card h2{font-size:20px;margin:0 0 6px}.card p{margin:6px 0}
+label.task{display:flex;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}input{accent-color:var(--violet);width:19px;height:19px}
+progress{width:100%;accent-color:var(--violet)}.back{display:inline-block;margin-top:28px;text-decoration:underline}:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+@media(max-width:480px){header{padding:10px 4vw}header a{font-size:13px}header .primary{padding:8px 10px}nav{gap:6px}nav button{font-size:13px;padding:7px 10px}}
